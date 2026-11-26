@@ -13,6 +13,9 @@ import { SceneFrameLayers } from './SceneFrameLayers.tsx';
 import { SceneLayerPanel } from './SceneLayerPanel.tsx';
 import { useSceneLayerSources } from './useSceneLayerSources.ts';
 import { SceneRolePanel } from './SceneRolePanel.tsx';
+import { GameCapture } from './GameCapture.tsx';
+import { SceneSuggestions } from './SceneSuggestions.tsx';
+import { RegionAdjustment } from './RegionAdjustment.tsx';
 
 /** server 側 bodyLimit (8MiB) と sources 上限 (20件) に余裕を見た取り込み上限。 */
 const MAX_REFERENCE_BYTES=6*1024*1024;
@@ -43,10 +46,38 @@ export function SceneWorkspace({pid,lid,name,initial,canEdit}:{pid:string;lid:st
   const hasFrame=(frameId:string)=>history.canvas.frames.some(frame=>frame.id===frameId);
   const save=useMutation({mutationFn:()=>sceneApi.save(pid,lid,{canvas:history.canvas,sources:sources.filter(source=>hasFrame(source.frameId)),web:{...web.value,variants:web.value.variants.filter(variant=>hasFrame(variant.frameId))},layers:layers.filter(layer=>hasFrame(layer.frameId))}),
     onSuccess:({document})=>{history.reset(document.canvas);setSources(document.sources);web.reset(document.web??emptyWebScene);setLayers(document.layers??[]);setSaved(JSON.stringify({canvas:document.canvas,sources:document.sources,web:document.web??emptyWebScene,layers:document.layers??[]}));}});
+  const [adjusting,setAdjusting] = React.useState(false);
+  const [imageId,setImageId] = React.useState('');
+  const images = sources.filter(s => s.image && hasFrame(s.frameId));
+  const current = images.find(s => s.id === imageId) ?? images[0];
+  const addImage = (image:string,width:number,height:number,label:string):boolean => {
+    if (!canEdit || save.isPending) return false;
+    const liveSources = sources.filter(s=>hasFrame(s.frameId));
+    if (image.length > 3_000_000 || liveSources.length >= MAX_SOURCES || history.canvas.frames.length >= 200 ||
+        width > 100000 || height > 100000 || liveSources.reduce((sum,s)=>sum+(s.image?.length??0),image.length)>MAX_REFERENCE_BYTES) {
+      setImportError('画像または画面数が保存上限を超えます。画像を縮小するか、不要な画面を整理してください。'); return false;
+    }
+    const id = crypto.randomUUID();
+    const source = {id:crypto.randomUUID(),frameId:id,image,runtime:null,fingerprint:null,notes:[]};
+    const x = Math.min(100000, Math.max(0,...history.canvas.frames.map(f=>f.x+f.width))+80);
+    history.replace({...history.canvas,frames:[...history.canvas.frames,{id,name:label.slice(0,200),description:'',
+      states:[],x,y:70,width,height,viewport:{width,height}}]});
+    setSources(previous=>[...previous,source]); setSelection({kind:'frame',id}); setImageId(source.id);
+    setImportError(''); return true;
+  };
   return <div className="scene-workspace">
     <div className="scene-heading"><span>{dirty?'未保存の変更があります':history.canvas.revision===0?'既存の配置を表示しています。保存するとシーン設計として記録します。':'保存済みの画面を表示しています'}</span><label><input type="checkbox" checked={showReferences} onChange={e=>setShowReferences(e.target.checked)}/>元画像を重ねる</label><button type="button" className="ghost" disabled={!canEdit||save.isPending} onClick={()=>setShowImport(!showImport)}>キャプチャ・ノードを取り込む</button><button type="button" className="ghost web-ui-edit-open" onClick={uiEditing.open}>UIを全画面で編集</button></div>
     {save.error?<p role="alert" className="err-text">保存できませんでした。権限・入力内容を確認してください。他の変更と競合した場合は、編集内容を控えてから開き直してください。</p>:null}
     {importError?<p role="alert" className="err-text">{importError}</p>:null}
+    {canEdit && <GameCapture pid={pid} disabled={save.isPending} onApply={addImage}/>}
+    <SceneSuggestions pid={pid} lid={lid} canvas={history.canvas} onChange={history.replace} disabled={!canEdit || save.isPending}/>
+    {images.length > 0 && <section className="panel"><button aria-expanded={adjusting} onClick={()=>setAdjusting(!adjusting)}>シーン調整画像調整</button>
+      {adjusting && current && <><label>対象画像 <select value={current.id} onChange={e=>setImageId(e.target.value)}>
+        {images.map(s=><option key={s.id} value={s.id}>{history.canvas.frames.find(f=>f.id===s.frameId)?.name}</option>)}</select></label>
+        <RegionAdjustment key={current.id} pid={pid} lid={lid} source={current} revision={history.canvas.revision}
+          name={history.canvas.frames.find(f=>f.id===current.frameId)!.name} disabled={!canEdit || save.isPending}
+          saved={!dirty && history.canvas.revision>0} onApply={(img,w,h)=>addImage(img,w,h,(history.canvas.frames.find(f=>f.id===current.frameId)?.name??'画面')+'（調整案）')}/></>}
+    </section>}
     {showImport?<SceneImport pid={pid} lid={lid} disabled={!canEdit||save.isPending} onApply={(canvas,source)=>{
       // 保存要求は 8MiB 上限。 取り込み時点で超過を知らせ、 保存時に編集ごと失うのを避ける。
       const total=[...sources,source].reduce((sum,item)=>sum+(item.image?.length??0),0);

@@ -12,6 +12,8 @@ import { projects } from '../db/schema/project.ts';
 import { AppError } from '../lib/errors.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { seedScene } from '../lib/scene-seed.ts';
+import { readRequiredParts } from '../lib/scene-required-parts.ts';
+import { suggestTextParts } from '../lib/scene-text-parts.ts';
 import { assertSceneLayerReferences } from '../lib/scene-layer-references.ts';
 import { analyzeLayoutImage } from '../lib/ux-image-analysis.ts';
 import { runtimeSnapshotSchema, sceneSaveSchema } from '../../../shared/scene-editor.ts';
@@ -36,6 +38,14 @@ export function makeSceneEditorRouter(claudeBin: string): Hono {
     await next();
   });
   r.use('*', bodyLimit({ maxSize: 8 * 1024 * 1024, onError: () => { throw new AppError('scene_request_too_large',413); } }));
+  r.get('/required-parts', async c => c.json(await readRequiredParts(c.req.param('pid')!, c.req.param('lid')!)));
+  r.post('/suggest-parts', requireRole(edit), async c => {
+    const pid = c.req.param('pid')!;
+    if (activeAnalyses.has(pid)) throw new AppError('scene_analysis_busy',429);
+    activeAnalyses.add(pid);
+    try { return c.json(await suggestTextParts(claudeBin,pid,c.req.param('lid')!)); }
+    finally { activeAnalyses.delete(pid); }
+  });
   r.get('/', async c => {
     const pid=c.req.param('pid')!; const lid=c.req.param('lid')!;
     const name = c.get('sceneName');

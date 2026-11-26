@@ -119,7 +119,7 @@ export function ProjectShowPage(): React.ReactElement {
       }} />
 
       {tab === 'dashboard' && <ProjectDashboard key={`dashboard:${pid}`} pid={pid} onOpenTab={(next) => openTab(next)} />}
-      {tab === 'flow-diagram' && <SceneMapView key={`scene-map:${pid}`} pid={pid} onOpenSpec={(code) => openTab('spec-review', code)} />}
+      {tab === 'flow-diagram' && <SceneMapView key={`scene-map:${pid}`} pid={pid} discoverScenes={!!p.anatomiaRepo} onOpenSpec={(code) => openTab('spec-review', code)} />}
       {tab === 'ux-definition' && <UxDefinitionView key={`ux-definition:${pid}`} pid={pid} />}
       {tab === 'spec-review' && <SpecReviewHome key={`spec-review:${pid}`} pid={pid} focus={focus} onOpenSpecs={openSpecs} />}
       {tab === 'ux-goal' && <ProjectUxGoal key={`ux-goal:${pid}`} pid={pid} />}

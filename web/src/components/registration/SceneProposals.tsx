@@ -85,7 +85,7 @@ export function SceneProposals({ pid, onRegistered }: { pid: string; onRegistere
   const query = useQuery({
     queryKey: ['scene-proposals', pid],
     queryFn: () => api.listSceneProposals(pid),
-    enabled: false,
+    staleTime: 60_000,
     retry: false,
   });
   const pending = query.data?.proposals.filter((p) => !p.registered_layout_id) ?? [];

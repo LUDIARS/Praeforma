@@ -72,3 +72,7 @@
 .scene-role-transitions { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
 .scene-role-transitions li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .scene-role-transitions input { flex:1 1 120px; min-width:0; }
+
+.region-stage { position:relative; max-width:100%; background:#ddd; }
+.region-stage canvas { display:block; width:100%; height:auto; cursor:crosshair; touch-action:none; }
+.region-outline { position:absolute; pointer-events:none; box-sizing:border-box; border:2px dashed #fff; outline:1px solid #182840; }

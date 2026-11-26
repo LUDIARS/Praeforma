@@ -27,11 +27,13 @@ export function runClaude(
   claudeBin: string,
   prompt: string,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  options: { textOnly?: boolean } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     let child;
     try {
       const args = ['-p', '--model', getClaudeModel()];
+      if (options.textOnly) args.push('--tools', '', '--no-session-persistence');
       child = spawn(claudeBin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       reject(new AppError('llm_spawn_failed', 503, { reason: String(e) }));

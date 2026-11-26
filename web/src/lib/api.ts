@@ -61,6 +61,7 @@ export interface MeResponse {
 }
 
 export interface Project {
+  anatomiaRepo?: string | null;
   id: string;
   name: string;
   description: string | null;

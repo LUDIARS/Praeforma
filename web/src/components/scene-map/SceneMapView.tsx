@@ -15,9 +15,9 @@ import '../../styles/project-home.css';
  * 基本は読み取り専用。「配置を編集」でノードを動かして位置を保存する (PF-MAP-10)。
  * ボタン配置と遷移の編集は ScreenFlow で行う (PF-MAP-12)。
  */
-export function SceneMapView({ pid, onOpenSpec }: { pid: string; onOpenSpec: (code: string) => void }): React.ReactElement {
+export function SceneMapView({ pid, discoverScenes, onOpenSpec }: { pid: string; discoverScenes?: boolean; onOpenSpec: (code: string) => void }): React.ReactElement {
   const client = useQueryClient();
-  const [importing, setImporting] = React.useState(false);
+  const [importing, setImporting] = React.useState(!!discoverScenes);
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState<Map<string, ScenePosition>>(new Map());
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
