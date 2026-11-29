@@ -22,3 +22,12 @@ GameView にフォーカスがない間は表示を隠す。停止・ウイン�
 GameView 内部の `viewInWindow` / `targetInView` を参照するため、未対応 Editor バージョンは明示エラーになる。
 構造の参照元: [Unity GameView source](https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/GameView/GameView.cs)。
 DPI・ドッキング・Play mode を含む実表示の確認状況は `spec/verification/scenario-experience-overlay.md` に記録する。
+
+## パッケージの更新
+
+Git URL で導入したパッケージは Unity が読み取り専用として扱います。Unity が各ファイルや
+フォルダを取り込めるように、対応する `.meta` を同梱してください。リポジトリの
+Node.js 依存関係を準備し、ファイルを追加・変更した際にルートから
+`node scripts/unity-package-meta.mjs` を実行して、
+生成された `.meta` をコミットしてください。既存の GUID は保持されます。
+提出前は `node scripts/unity-package-meta.mjs --check` で確認します。

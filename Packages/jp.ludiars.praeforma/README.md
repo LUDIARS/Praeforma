@@ -26,6 +26,15 @@ https://github.com/LUDIARS/Praeforma.git?path=Packages/jp.ludiars.praeforma
 }
 ```
 
+## パッケージの更新
+
+Git URL で導入したパッケージは Unity が読み取り専用として扱います。Unity が各ファイルや
+フォルダを取り込めるように、対応する `.meta` を同梱してください。リポジトリの
+Node.js 依存関係を準備し、ファイルを追加・変更した際にルートから
+`node scripts/unity-package-meta.mjs` を実行して、
+生成された `.meta` をコミットしてください。既存の GUID は保持されます。
+提出前は `node scripts/unity-package-meta.mjs --check` で確認します。
+
 ## 使い方
 
 1. Unity Editor で **Window > LUDIARS > Praeforma** を開く

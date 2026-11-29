@@ -25,6 +25,21 @@ Excubitor 経由で native overlay を起動し、Scene view を開き、Overlay
 Editor の起動やテスト実行は行わない。Unity Test Runner でのテスト実行には
 プロジェクトmanifestの `testables` に `jp.ludiars.praeforma` を追加する。
 
+## Git URL 配布時の Unity メタデータ
+
+Actio `actio:ad6c5235-6141-49cb-95a1-79ae1fb6baf2`。
+
+`Packages/jp.ludiars.praeforma` と `Packages/jp.ludiars.praeforma.tela` の配下では、
+マニフェストや README を含む各ファイルと各フォルダに対応する `.meta` を同梱する。
+Git URL で導入したパッケージは読み取り専用のため、Unity が不足する `.meta` を生成できない。
+UnityFoundation PR #4362 の Revisor `unity-compile` では、メタデータがないアセットを
+読み飛ばす警告が 196 件報告された。
+
+リポジトリの Node.js 依存関係を準備した環境で、ルートから
+`node scripts/unity-package-meta.mjs` を実行すると、既存の
+`.meta` を保持したまま欠落分を生成する。`--check` は書き込みを行わず、
+欠落、形式が不正な GUID、両パッケージ間の GUID 重複があれば終了コード 1 を返す。
+
 ## スコープ
 
 ### v0.1 (実装済)
