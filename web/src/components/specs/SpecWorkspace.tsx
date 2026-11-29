@@ -27,7 +27,7 @@ export function SpecWorkspace({ pid, children }: { pid: string; children: React.
     </div>
     {kind === 'view' ? <SpecVisualizationView key={pid} pid={pid} />
       : kind === 'manual' ? <ManualWorkspace key={pid} pid={pid} />
-      : kind === 'sprint' ? <SprintWorkspace key={pid} pid={pid} />
+      : kind === 'sprint' ? <SprintWorkspace key={`${pid}:${search.get('sprint') ?? ''}`} pid={pid} linkedSprint={search.get('sprint')} />
       : kind === 'structured' ? children : <FragmentList key={pid} pid={pid} />}
   </div>;
 }

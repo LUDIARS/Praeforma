@@ -6,12 +6,12 @@ import { SprintCreateForm } from './SprintCreateForm.tsx';
 import { SprintDetail } from './SprintDetail.tsx';
 
 /** PF-SPRINT: bundle fragments, check them, and structure them once they come together. */
-export function SprintWorkspace({ pid }: { pid: string }): React.ReactElement {
+export function SprintWorkspace({ pid, linkedSprint }: { pid: string; linkedSprint?: string | null }): React.ReactElement {
   const client = useQueryClient();
   const [selected, setSelected] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
   const query = useQuery({ queryKey: ['spec-sprints', pid], queryFn: () => sprintApi.list(pid) });
-  const current = selected ?? query.data?.items[0]?.id ?? null;
+  const current = selected ?? linkedSprint ?? query.data?.items[0]?.id ?? null;
   return <>
     <p>断片をスプリントにまとめて実装状態を確認し、まとまったらそのスプリントだけを体系化します。</p>
     {query.data?.canEdit && <div className="simple-actions">

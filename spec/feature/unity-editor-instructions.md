@@ -35,3 +35,17 @@ launch a native executable or embed HWND content inside Unity's EditorWindow.
 Acceptance: request snapshot/deduplication contracts; page/project switch; failure
 preserves draft; optional package absent; Scene connect/disconnect/reload. Compilation
 does not substitute for Unity/Pf/native end-to-end acceptance.
+
+## Scene requirements
+
+Actio reference `actio:797498ae-a186-4bfd-98ec-cdaa72ba523b`.
+In the Scene Requirements tab, a saved active Unity scene is identified by its asset GUID.
+Its path is stored with each binding so a rename does not break bindings. The selected Pf
+project's owner or planner can add or remove bindings to its structured specifications.
+Other project members can read them. The editor uses the existing connection and token.
+
+`GET /api/projects/:pid/unity-scene-specs/:guid` returns the linked specifications with
+acceptance criteria, measurements, contracts, versions and implementation states, plus a
+page of project-wide pending fragments. `PUT` and `DELETE` at `/:guid/:specId` register
+and remove the binding. Unsaved scenes have no asset GUID. Scene, project or endpoint
+changes invalidate the current view and late responses. Scene authoring stays in Unity.

@@ -22,6 +22,7 @@ import { SceneMapView } from '../components/scene-map/SceneMapView.tsx';
 import { UxDefinitionView } from '../components/ux-definition/UxDefinitionView.tsx';
 import { SpecWorkspace } from '../components/specs/SpecWorkspace.tsx';
 import { StructuredSpecList } from '../components/specs/StructuredSpecList.tsx';
+import { NotionSyncSettings } from '../components/specs/NotionSyncSettings.tsx';
 import { ConceptSheetWorkspace } from '../components/concept-sheets/ConceptSheetWorkspace.tsx';
 import { ProjectVisuals } from '../components/visuals/ProjectVisuals.tsx';
 
@@ -142,6 +143,7 @@ export function ProjectShowPage(): React.ReactElement {
             {p.id} / platforms: {p.platforms.join(', ')}
           </div>
           <ProjectTodos key={`todos:${pid}`} pid={pid} />
+          <NotionSyncSettings key={`notion-sync:${pid}`} pid={pid} />
           <div className="panel">
             <h3>メンバー ({membersQ.data?.items.length ?? 0})</h3>
             <ul className="item-list">

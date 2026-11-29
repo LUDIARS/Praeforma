@@ -14,6 +14,9 @@ import { Hono } from 'hono';
 import { makeSpecFragmentRouter } from './routes/spec-fragments.ts';
 import { makeSpecVersionRouter } from './routes/spec-versions.ts';
 import { makeSpecSprintRouter } from './routes/spec-sprints.ts';
+import { makeNotionSyncRouter } from './routes/notion-sync.ts';
+import { makeUnitySceneSpecRouter } from './routes/unity-scene-specs.ts';
+import { NotionSync, notionIntervalMs } from './lib/notion-sync.ts';
 import { makeDomainProposalRouter } from './routes/domain-proposals.ts';
 import { makeLlmChatRouter } from './routes/llm-chat.ts';
 import { noStoreResponses } from './middleware/no-store.ts';
@@ -68,6 +71,8 @@ import { resolveCodexBin, runAstra } from './lib/astra-cli.ts';
 import { setClaudeModel } from './lib/llm.ts';
 
 const config = loadConfig();
+const notionSync = new NotionSync(new URL(config.publicUrl), process.env.PRAEFORMA_NOTION_TOKEN,
+  notionIntervalMs(process.env.PRAEFORMA_NOTION_SYNC_INTERVAL_SECONDS));
 setClaudeModel(config.claudeModel);
 
 // DB 接続 (失敗しても起動継続)。 個人用モードの既定は SQLite、 PRAEFORMA_LOCAL_STORAGE=postgres と通常モードは Postgres。
@@ -187,6 +192,8 @@ app.route('/api/projects/:pid/specs', makeSpecRouter(onMaterialChange));
 app.route('/api/projects/:pid/spec-fragments', makeSpecFragmentRouter());
 app.route('/api/projects/:pid/spec-versions', makeSpecVersionRouter(config.claudeBin));
 app.route('/api/projects/:pid/spec-sprints', makeSpecSprintRouter());
+app.route('/api/projects/:pid/notion-sync', makeNotionSyncRouter(notionSync));
+app.route('/api/projects/:pid/unity-scene-specs', makeUnitySceneSpecRouter());
 app.route('/api/projects/:pid/manuals', makeManualRouter(config.claudeBin));
 app.route('/api/projects/:pid/concept-sheets', makeConceptSheetRouter(conceptSheetWriter, conceptSheetJobs, conceptSheetAutoUpdater));
 app.route('/api/projects/:pid/constraints', makeProjectConstraintRouter(onMaterialChange));
@@ -281,6 +288,7 @@ const httpServer: ServerType = serve({ fetch: app.fetch, port: config.port, ...(
 httpServer.on('close', () => conceptSheetAutoUpdater.stop());
 httpServer.on('close', stopManagementEvents);
 if (dbState.ok) {
+  httpServer.on('close', notionSync.start());
   conceptSheetAutoUpdater.rescheduleOutdated()
     .catch((e) => console.warn(`[concept-sheet] auto-update reschedule failed: ${String(e)}`));
 }

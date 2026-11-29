@@ -12,16 +12,19 @@ using System.Threading.Tasks;
 using Ludiars.Praeforma.Editor.Views;
 using Ludiars.Praeforma.Models;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Ludiars.Praeforma.Editor
 {
     public class PraeformaWindow : EditorWindow
     {
-        private enum Tab { Login, Projects, Specifications, Instructions, Overlay, Feedback, References }
+        private enum Tab { Login, Projects, Specifications, Instructions, Overlay, Feedback, References, SceneRequirements }
         private CancellationTokenSource lifetime;
         internal CancellationToken Lifetime => lifetime.Token;
         private SpecificationsView specifications;
+        private SceneRequirementsView sceneRequirements;
         private InstructionsView instructions;
         private OverlayView overlay;
 
@@ -44,20 +47,25 @@ namespace Ludiars.Praeforma.Editor
         {
             lifetime = new CancellationTokenSource();
             specifications = new SpecificationsView(this);
+            sceneRequirements = new SceneRequirementsView(this);
             instructions = new InstructionsView(this);
             overlay = new OverlayView();
             _login = new LoginView(this);
             _projects = new ProjectListView(this);
             _feedback = new FeedbackView(this);
             _references = new ReferenceView(this);
+            EditorSceneManager.activeSceneChangedInEditMode += OnSceneChanged;
             if (!AuthStorage.CanConnect) _tab = Tab.Login;
         }
 
         private void OnDisable()
         {
+            EditorSceneManager.activeSceneChangedInEditMode -= OnSceneChanged;
             lifetime?.Cancel();
             lifetime?.Dispose();
         }
+
+        private void OnSceneChanged(Scene previous, Scene current) => Repaint();
 
         private void OnGUI()
         {
@@ -73,6 +81,7 @@ namespace Ludiars.Praeforma.Editor
                 case Tab.Overlay: overlay.OnGUI(); break;
                 case Tab.Feedback:   _feedback.OnGUI(); break;
                 case Tab.References: _references.OnGUI(); break;
+                case Tab.SceneRequirements: sceneRequirements.OnGUI(); break;
             }
         }
 
@@ -93,7 +102,7 @@ namespace Ludiars.Praeforma.Editor
 
         private void DrawTabs()
         {
-            var labels = new[] { "Login", "Projects", "Specifications", "Instructions", "Overlay", "Feedback", "References" };
+            var labels = new[] { "Login", "Projects", "Specifications", "Instructions", "Overlay", "Feedback", "References", "Scene Requirements" };
             var idx = (int)_tab;
             var newIdx = GUILayout.SelectionGrid(idx, labels, 3);
             if (newIdx != idx)
@@ -111,6 +120,7 @@ namespace Ludiars.Praeforma.Editor
                 case Tab.Specifications: _ = SafeRun(specifications.Refresh); break;
                 case Tab.Feedback:   _ = SafeRun(_feedback.Refresh); break;
                 case Tab.References: _ = SafeRun(_references.Refresh); break;
+                case Tab.SceneRequirements: _ = SafeRun(sceneRequirements.Refresh); break;
             }
             Repaint();
         }

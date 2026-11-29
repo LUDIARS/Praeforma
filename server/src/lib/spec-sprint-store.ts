@@ -32,8 +32,8 @@ function toSprint(row: Record<string, unknown>): SpecSprint {
     createdBy: String(row.created_by), createdAt: String(row.created_at), counts, stage: sprintStage(counts) };
 }
 
-export async function listSprints(pid: string): Promise<SpecSprint[]> {
-  const rows = await versionRows(`${SPRINT_SUMMARY_SQL} WHERE s.project_id=? GROUP BY s.id,s.project_id,s.title,s.goal,s.created_by,s.created_at ORDER BY s.created_at DESC, s.id DESC LIMIT ${SPRINT_LIST_LIMIT}`, [pid]);
+export async function listSprints(pid: string, limit = SPRINT_LIST_LIMIT, offset = 0): Promise<SpecSprint[]> {
+  const rows = await versionRows(`${SPRINT_SUMMARY_SQL} WHERE s.project_id=? GROUP BY s.id,s.project_id,s.title,s.goal,s.created_by,s.created_at ORDER BY s.created_at DESC, s.id DESC LIMIT ? OFFSET ?`, [pid, limit, offset]);
   return rows.map(toSprint);
 }
 
