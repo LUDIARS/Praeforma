@@ -10,9 +10,9 @@ export function verifyDompurifyLockUpdate(before: Lock, after: Lock): boolean {
   const target = expected.packages['node_modules/dompurify'];
   if (!target || before.packages['node_modules/mermaid']?.dependencies?.['dompurify'] !== '^3.3.3') return false;
   Object.assign(target, {
-    version: '3.4.17',
-    resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz',
-    integrity: 'sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==',
+    version: '3.4.18',
+    resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.18.tgz',
+    integrity: 'sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg==',
   });
   return isDeepStrictEqual(expected, after);
 }
