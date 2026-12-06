@@ -53,7 +53,7 @@
   .web-scene-editor.is-editing { position:fixed; inset:0; z-index:150; margin:0; border:0; border-radius:0; box-shadow:none; overflow:auto; overscroll-behavior:contain; padding:0 12px max(12px, env(safe-area-inset-bottom)); }
   .web-scene-editor.is-editing .web-ui-edit-bar { position:sticky; top:0; z-index:2; background:var(--panel); padding:8px 0; border-bottom:1px solid var(--border); }
   body.pf-ui-editing { overflow:hidden; }
-  body.pf-ui-editing .topbar, body.pf-ui-editing .pf-llm-window { display:none; }
+  body.pf-ui-editing .topbar { display:none; }
 }
 /* PF-SCENE-9: the canvas draws only visual objects; roles live in their own panel below it. */
 .ux-inspector-group { margin:8px 0 2px; font-size:.85rem; color:var(--muted, #64748b); border-bottom:1px solid var(--border); padding-bottom:2px; }

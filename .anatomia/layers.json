@@ -134,10 +134,6 @@
       "layer": "presentation"
     },
     {
-      "glob": "web/src/components/llm-chat/*",
-      "layer": "presentation"
-    },
-    {
       "glob": "web/src/components/manuals/*",
       "layer": "presentation"
     },

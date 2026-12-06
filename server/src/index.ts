@@ -18,7 +18,6 @@ import { makeNotionSyncRouter } from './routes/notion-sync.ts';
 import { makeUnitySceneSpecRouter } from './routes/unity-scene-specs.ts';
 import { NotionSync, notionIntervalMs } from './lib/notion-sync.ts';
 import { makeDomainProposalRouter } from './routes/domain-proposals.ts';
-import { makeLlmChatRouter } from './routes/llm-chat.ts';
 import { noStoreResponses } from './middleware/no-store.ts';
 import { resolveServiceVersion } from './service-version.ts';
 import { cors } from 'hono/cors';
@@ -216,7 +215,6 @@ app.route(
 
 // Screen Flow: 遷移 / 書き出し / LLM トークエリア / Anatomia 突合 / Cc 接続 (spec/feature/screen-flow.md)
 const anatomiaOpts = { anatomiaUrl: config.anatomiaUrl };
-app.route('/api/projects/:pid/llm-chat', makeLlmChatRouter(config));
 app.route('/api/projects/:pid/domain-proposals', makeDomainProposalRouter(config.claudeBin,anatomiaOpts));
 app.route('/api/projects/:pid/domain-definitions', makeDomainDefinitionsRouter(anatomiaOpts));
 const ccOpts = { ccUrl: config.ccUrl, ccToken: config.ccToken, ccTemplate: config.ccTemplate };
