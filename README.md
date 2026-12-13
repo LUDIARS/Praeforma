@@ -18,6 +18,8 @@ Ccからの自動登録、レコンストラクション、構造化仕様の実
 
 UX・コアドメイン設計: [spec/feature/ux-core-design.md](spec/feature/ux-core-design.md)
 
+Pf は Figma ライクな画面の上で仕様をパズルのように画面・要素へはめ込み、過不足を見つける。組み上がった画面と仕様から UX の改善案も提案する (計画中): [画面上の仕様パズルと UX 改善サジェスト](spec/feature/spec-puzzle-ux-suggestions.md)。
+
 プロジェクトの「データ設計」から、データセット・項目・型・参照・保護方針と、
 Cernere を含む項目ごとの論理保存先を設計できます。版付きで保存し、設計 JSON と保存先一覧を
 書き出せます。詳細: [データスキーマと論理保存先](spec/feature/data-design.md)。

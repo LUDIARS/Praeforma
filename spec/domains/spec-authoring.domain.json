@@ -26,7 +26,8 @@
     "spec/feature/spec-review-home.md",
     "spec/feature/scene-map.md",
     "spec/feature/ux-definition.md",
-    "spec/schema/scene-map-positions.md"
+    "spec/schema/scene-map-positions.md",
+    "spec/feature/spec-puzzle-ux-suggestions.md"
   ],
   "presetRules": [],
   "templateRules": [],
