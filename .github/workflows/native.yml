@@ -1,0 +1,35 @@
+# Praeforma native (C++, native/): Linux でのビルド・単体テストと、Node 版との応答突き合わせ。
+# harness.yml は AIFormat から配信されるので、ここでは編集しない。
+name: native
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'server/src/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['native/**', 'server/src/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev libsqlite3-dev ninja-build
+      - name: Configure
+        run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-native --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native --output-on-failure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Node dependencies
+        run: npm ci --include=dev
+      - name: Build web
+        run: npm run build:web
+      - name: Parity with the Node server (personal mode)
+        run: node native/tests/parity/local-parity.mjs --native build-native/praeforma-native

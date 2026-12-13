@@ -1,8 +1,32 @@
-# Praeforma の C++ 移行 (調査と計画案)
+# Praeforma の C++ 移行
 
 依頼: 2026-12-13「Pf (Praeforma) を C++ にする。クラウドで調査対応する」。
-この文書は調査の結果と計画の案で、§6 の判断が決まるまで実装には入らない。
-決まったら「決まったこと」の節を足して正本にする (Excubitor `spec/plan/native-migration.md` と同じ形)。
+この文書は移行の正本。§0 が決まったこと、§1 以降は調査と計画。
+
+## 0. 決まったこと (2026-12-13)
+
+1. Portus と Lorica は、それぞれの部分で必要に応じて使う (D1)。HTTP は Portus C++、ハードニングと入力上限は Lorica。
+2. 画面 (`web/`) は移植しない。ビルド済み `web/dist` を C++ が配信する。
+3. Genius (Gn) 連携は使っていないので移植しない (`genius-client.ts` と UX 設計の判断カード取得)。Node 版からの削除は別 PR で判断する。
+4. それ以外は §6 の推奨どおり: 個人用 SQLite モードを先に移す (D2)、Node 版の退役は全ルートの一致と実運用 1 週間の後 (D4)、
+   augur 契約は移した関数ごとに C++ の ctest へ移す (D5)、PASETO は Lapilli へ移して共有する (D6、Lapilli 側の PR は段5で)。
+5. D3 (移行中の振り分け) は「C++ を前段に置く」から**「Node 版を前段に置き、移したルートだけを C++ へ転送する」**に変えた。
+   Portus のルータは段数の決まったパスしか一致させず (ワイルドカード無し)、ハンドラに生のクエリ文字列を渡さないので、
+   移していない任意のルートをそのまま Node 版へ中継できない。Node 版 (Hono) なら転送の middleware を足すだけで済む。
+   全ルートを移し終えた段6で C++ が 8889 を受ける。
+
+段の状態:
+
+| 段 | 状態 |
+|---|---|
+| 0 土台と物差し | 済 (2026-12-13)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
+| 1〜6 | 未着手。段1で Node 版に「移したルートを C++ へ転送する」middleware を足す |
+
+段0で分かったこと:
+
+- Portus main (`a3cf046`) の `cpp/src/log/sink.cpp` は、augur が足した include が `#ifdef _WIN32` の中にあり、Windows 以外でビルドできない。
+  Pf では取得時に `native/cmake/patch-portus-sink.cmake` で直して使う。Portus 側で直ったら外す (Portus への修正は未提出)。
+- Node 版は `new URL()` で解いたパス (`..`・`%2e`・`\` を段として解く) で web/dist を引く。native も同じ正規化をしてから引く。
 
 ## 1. 前例と共通部品 (2026-12-13 時点の LUDIARS)
 
@@ -73,7 +97,7 @@ native/
 ```
 
 - 書き方の規約は Discutere `native/docs/PORTING.md` を土台にする (std::regex を使わない・async は同期 + ワーカー・外部入力は確保前に上限・JSON のフィールド名とキー順は TS のまま)。
-- 移行中は Node 版を残し、C++ が前段で 8889 を受けて、移していないルートを Node 版へ転送する (Excubitor 段4 と同じ)。転送先の Node は別ポートで loopback のみ。
+- 移行中は Node 版が 8889 を受け、移したルートだけを loopback の C++ へ転送する (§0 の 5)。段6で C++ が 8889 を受ける。
 
 ## 5. shared/ の扱い
 
@@ -89,7 +113,7 @@ native/
 |---|---|---|---|
 | D1 | HTTP/WS の基盤 | **Portus C++**。WebSocket を同じポートで受けられるのは Portus だけで、Actio が同じ構成 (Portus + libpq) で動いている。子プロセス・one-shot は Lapilli native から必要分だけ使うか、Portus 側へ足す | Lapilli native (Beast)。Excubitor / Discutere と揃うが、WebSocket サーバを新たに作る必要がある |
 | D2 | 移す順番と範囲 | **個人用 SQLite モード (Excubitor catalog の起動経路) を先に全部移す**。Postgres・Cernere PASETO・`requireAuth` / `requireRole` の複数人経路は後段。後段まで複数人モードは Node 版で動かす | 両モードを群ごとに同時に移す (SQL を 2 方言同時に書くので 1 段が重くなる) |
-| D3 | 移行方式 | **C++ を前段にし、未移植ルートを Node へ転送**。群ごとに parity を取りながら切り替えられ、切り戻しは catalog の command を戻すだけ | 全部移してから一度に切り替え |
+| D3 | 移行方式 | (決定は §0 の 5) 当初の推奨は C++ を前段にして未移植ルートを Node へ転送 | 全部移してから一度に切り替え |
 | D4 | Node 版の退役 | 全ルートの parity と 1 週間の実運用で問題が無ければ `server/` の TS を消す。`server/scripts` の migrate・sqlite-to-postgres は退役まで Node のまま | Postgres の複数人経路が移るまで `server/` を残し続ける |
 | D5 | augur 契約 (log-weaver observe 18 件) | 対象関数を C++ に移したら契約も C++ の ctest に移し、`augur.contracts.json` から外す | Augur に C++ 対応を入れる (Augur リポ側の作業) |
 | D6 | PASETO の置き場 | Discutere の実装を Lapilli へ移して Pf と Discutere で共有 (Lapilli 側の PR) | Pf にコピー |
@@ -98,8 +122,8 @@ native/
 
 | 段 | 中身 | 完了条件 |
 |---|---|---|
-| 0 土台と物差し | `native/` の CMake・依存の固定 (Portus・Lorica・Lapilli・SQLite・OpenSSL)・CI (Linux / Windows)・`/api/health` (DB 停止時も `db: "down"` で返す)・`web/dist` の静的配信と SPA の `/*`・Node への転送。parity 用に、固定した SQLite fixture に対する Node 版の応答を記録するスクリプト | 空の `praeforma` が両 OS でビルドでき、health と画面が出て、他は全部 Node 版の応答と一致 |
-| 1 読み取りの中核 | projects・domains・objects・layouts・specs・transitions・widgets の GET、`/api/auth/me` (個人用) | 記録した GET が全件一致 (キー順まで) |
+| 0 土台と物差し | `native/` の CMake・依存の固定 (Portus・Lorica・Lapilli・SQLite・OpenSSL)・CI・`/api/health` (DB 停止時も `db: "down"` で返す)・`web/dist` の静的配信と SPA の `/*`。Node 版と同じ DB・web/dist で応答を突き合わせるスクリプト | `praeforma-native` がビルドでき、health と配信が Node 版の応答と一致 |
+| 1 読み取りの中核 | Node 版に転送の middleware (移したルートの表、`PRAEFORMA_NATIVE_URL` が無ければ何もしない)。projects・domains・objects・layouts・specs・transitions・widgets の GET、`/api/auth/me` (個人用) | 記録した GET が全件一致 (キー順まで) |
 | 2 書き込みの中核 | 同じ群の POST/PATCH/DELETE、audit、楽観ロック、ULID | 同じ初期 DB に同じ操作列を流して、応答と DB の行が一致 |
 | 3 仕様・設計の群 | spec-fragments・spec-versions・spec-sprints・ux-design (workspace・contracts・todos)・data-design・domain-definitions・project-constraints・visuals・ux-goal・concept-sheets・manuals・export・acceptance-summary と、それが使う `shared/` | 群ごとの parity と、移した TS テストが ctest で通る |
 | 4 外部連携 | one-shot (`claude -p`) を使うルート、Notion sync (outbox 含む)、reference-content (Notion/Confluence/Google Docs)、Anatomia、Cc・管理イベント、branch-snapshot (git)、astra-cli、project-events | 偽のサーバ / 記録した応答で一致。本物には繋がない。token をログに出さない |

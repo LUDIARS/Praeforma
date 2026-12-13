@@ -1,0 +1,17 @@
+#pragma once
+//index.ts の app.use('*', ...) を同じ順で写したもの: no-store → 個人用 Origin 検査 → CORS
+#include "pf/config.hpp"
+#include "portus/http.hpp"
+
+namespace pf::http {
+
+//UI調整期間のキャッシュ無効化 (middleware/no-store.ts)
+portus::Middleware no_store_responses();
+
+//個人用モード: 許可外の Origin は 403 local_origin_rejected、Origin 無しの状態変更は 403 local_origin_required
+portus::Middleware local_origin_guard(const AppConfig& config);
+
+//hono/cors (origin は関数指定)。許可した Origin だけ Access-Control-Allow-Origin を返し、応答に Vary: Origin を足す
+portus::Middleware local_cors(const AppConfig& config);
+
+}

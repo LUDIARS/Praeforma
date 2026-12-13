@@ -1,0 +1,59 @@
+#Praeforma native (C++): Node 版 server/ の C++ 移植。計画は spec/plan/native-migration.md
+#
+#  praeforma_native_core   設定・ローカルアクセス判定・版・DB 状態・HTTP の組み立て (静的ライブラリ)
+#  praeforma-native        実行ファイル (個人用 SQLite モード)
+#  praeforma_native_test_* ctest
+cmake_minimum_required(VERSION 3.24)
+project(PraeformaNative VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+option(PRAEFORMA_NATIVE_TESTS "Build the Praeforma native tests" ON)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PraeformaNativeDependencies.cmake")
+
+function(praeforma_configure_target target)
+	target_compile_features(${target} PUBLIC cxx_std_23)
+	if(MSVC)
+		target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive-)
+		target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+	else()
+		target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+	endif()
+	lorica_harden_target(${target})
+endfunction()
+
+add_library(praeforma_native_core STATIC
+	src/pf/config.cpp
+	src/pf/local_access.cpp
+	src/pf/origin.cpp
+	src/pf/repo_root.cpp
+	src/pf/service_version.cpp
+	src/pf/db/local_sqlite.cpp
+	src/pf/http/app.cpp
+	src/pf/http/middleware.cpp
+	src/pf/http/responses.cpp
+	src/pf/http/static_web.cpp)
+target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(praeforma_native_core PUBLIC portus::portus PRIVATE lapilli::sqlite Lorica::boundary)
+praeforma_configure_target(praeforma_native_core)
+
+add_executable(praeforma-native src/main.cpp)
+target_link_libraries(praeforma-native PRIVATE praeforma_native_core)
+praeforma_configure_target(praeforma-native)
+
+if(PRAEFORMA_NATIVE_TESTS)
+	enable_testing()
+	foreach(name local_access config service_version app)
+		add_executable(praeforma_native_test_${name} tests/${name}_tests.cpp)
+		target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core lapilli::sqlite)
+		praeforma_configure_target(praeforma_native_test_${name})
+		add_test(NAME praeforma_native_${name} COMMAND praeforma_native_test_${name})
+	endforeach()
+endif()
