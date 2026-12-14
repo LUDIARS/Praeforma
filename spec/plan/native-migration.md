@@ -20,13 +20,20 @@
 | 段 | 状態 |
 |---|---|
 | 0 土台と物差し | 済 (2026-12-13)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
-| 1〜6 | 未着手。段1で Node 版に「移したルートを C++ へ転送する」middleware を足す |
+| 1 読み取りの中核 | 途中 (2026-12-14)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs 一覧の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で 35 件一致。残り: spec 詳細 (`shared/spec-terms` を移す)・layouts/{lid}・projects 一覧 (git の活動)・widgets |
+| 2〜6 | 未着手 |
 
 段0で分かったこと:
 
 - Portus main (`a3cf046`) の `cpp/src/log/sink.cpp` は、augur が足した include が `#ifdef _WIN32` の中にあり、Windows 以外でビルドできない。
   Pf では取得時に `native/cmake/patch-portus-sink.cmake` で直して使う。Portus 側で直ったら外す (Portus への修正は未提出)。
 - Node 版は `new URL()` で解いたパス (`..`・`%2e`・`\` を段として解く) で web/dist を引く。native も同じ正規化をしてから引く。
+
+段1で分かったこと:
+
+- Lorica は Lapilli native と同じ `cab4f12` に揃えた (`8ca65b8` では Lapilli native の `lines.cpp` が `input_budget` の代入削除でビルドできない)。JSON の出し方 (JS と同じ数値表記・キー順) は Lapilli native `Lapilli::core` を使う。
+- Portus はクエリの同じキーを最後の値で取る (Hono は最初の値)。Node の転送 middleware は最初の値だけを付け直して渡すので、Node 経由では一致する。段6で C++ が直接受ける前に、Portus に生のクエリ文字列を渡す口が要る。
+- Node 版 `GET /api/projects/:pid/layouts/:lid` は layout を project で絞らない (別 project の layout が読める)。SQLite の DDL に `cameras` が無く、個人用モードでは失敗する見込み。C++ へはまだ移さず、直し方は判断待ち。
 
 ## 1. 前例と共通部品 (2026-12-13 時点の LUDIARS)
 

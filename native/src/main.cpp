@@ -46,8 +46,7 @@ int main() {
 	std::signal(SIGINT, [](int) { g_loop->stop(); });
 	std::signal(SIGTERM, [](int) { g_loop->stop(); });
 
-	portus::HttpServerOptions options = pf::http::make_server_options(app);
-	options.log = log.child("http");
+	portus::HttpServerOptions options = pf::http::make_server_options(app, log.child("http"));
 	portus::HttpServer server(loop, std::move(options));
 	int port = 0;
 	try {

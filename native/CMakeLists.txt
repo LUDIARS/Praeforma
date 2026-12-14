@@ -35,12 +35,16 @@ add_library(praeforma_native_core STATIC
 	src/pf/repo_root.cpp
 	src/pf/service_version.cpp
 	src/pf/db/local_sqlite.cpp
+	src/pf/db/rows.cpp
+	src/pf/db/schema.cpp
+	src/pf/http/api.cpp
 	src/pf/http/app.cpp
 	src/pf/http/middleware.cpp
 	src/pf/http/responses.cpp
-	src/pf/http/static_web.cpp)
+	src/pf/http/static_web.cpp
+	src/pf/routes/read_core.cpp)
 target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(praeforma_native_core PUBLIC portus::portus PRIVATE lapilli::sqlite Lorica::boundary)
+target_link_libraries(praeforma_native_core PUBLIC portus::portus lapilli::sqlite Lapilli::core PRIVATE Lorica::boundary)
 praeforma_configure_target(praeforma_native_core)
 
 add_executable(praeforma-native src/main.cpp)
@@ -49,10 +53,10 @@ praeforma_configure_target(praeforma-native)
 
 if(PRAEFORMA_NATIVE_TESTS)
 	enable_testing()
-	foreach(name local_access config service_version app)
+	foreach(name local_access config service_version db_rows app)
 		add_executable(praeforma_native_test_${name} tests/${name}_tests.cpp)
 		target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
-		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core lapilli::sqlite)
+		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core)
 		praeforma_configure_target(praeforma_native_test_${name})
 		add_test(NAME praeforma_native_${name} COMMAND praeforma_native_test_${name})
 	endforeach()

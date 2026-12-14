@@ -23,6 +23,8 @@ import { resolveServiceVersion } from './service-version.ts';
 import { cors } from 'hono/cors';
 import { serve, type ServerType } from '@hono/node-server';
 import { attachCollab } from './ws/collab.ts';
+import { nativeForward } from './middleware/native-forward.ts';
+import { parseNativeUrl } from './lib/native-forward.ts';
 
 import { loadConfig } from './config.ts';
 import { initDb, initLocalDb, getDbState, markDbUnavailable } from './db/connection.ts';
@@ -129,6 +131,15 @@ app.use(
     allowHeaders: ['content-type', 'authorization'],
   }),
 );
+
+// C++ 移行中: 移したルートだけを praeforma-native へ転送する (個人用 SQLite モードだけ。spec/plan/native-migration.md)。
+const nativeOrigin = parseNativeUrl(process.env.PRAEFORMA_NATIVE_URL);
+if (nativeOrigin && sqliteStorage) {
+  app.use('*', nativeForward(nativeOrigin));
+  console.log(`[praeforma] native forward: ${nativeOrigin}`);
+} else if (nativeOrigin) {
+  console.warn('[praeforma] PRAEFORMA_NATIVE_URL は個人用 SQLite モードでだけ使う。転送しない');
+}
 
 // AppError → JSON
 app.onError((err, c) => {

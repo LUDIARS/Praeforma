@@ -20,7 +20,8 @@ struct AppContext {
 //GET /api/health の本文 (AIFormat RULE_SRE.md §2: ok / service / version)
 portus::Json health_body(const AppContext& app);
 
-//ルートとミドルウェアを入れた HttpServerOptions。log と並列数は呼び出し側が決める
-portus::HttpServerOptions make_server_options(const AppContext& app);
+//ルートとミドルウェアを入れた HttpServerOptions。並列数は呼び出し側が決める
+//  ルートのハンドラは app を参照で持つので、app はサーバより長く生かす
+portus::HttpServerOptions make_server_options(const AppContext& app, const portus::Logger& log = portus::Logger());
 
 }

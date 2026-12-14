@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // 個人用モードで Node 版 (server/src/local.ts) と praeforma-native を同じ SQLite・同じ web/dist で立て、
-// native が受け持つ要求 (GET /api/health と web/dist の配信) の応答を突き合わせる。
+// native が受け持つ要求 (GET /api/health・web/dist の配信・段1の読み取り API) の応答を突き合わせる。
+// 読み取り API は Node 版の API でデータを入れてから、次の 3 つを比べる:
+//   node   = Node 版だけ (転送なし)
+//   native = praeforma-native に直接
+//   fwd    = PRAEFORMA_NATIVE_URL で native へ転送する Node 版 (移行中の実際の構成)
 //
 //   node native/tests/parity/local-parity.mjs --native <praeforma-native の実行ファイル>
 //
@@ -36,7 +40,7 @@ function freePort() {
 }
 
 // fetch は URL の ".." を潰すので、生のパスを送れる node:http を使う。
-function send(port, method, path, headers) {
+function send(port, method, path, headers, body) {
   return new Promise((ok, ng) => {
     const req = request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
       const chunks = [];
@@ -45,7 +49,7 @@ function send(port, method, path, headers) {
     });
     req.on('error', ng);
     req.setTimeout(10_000, () => req.destroy(new Error(`timeout ${method} ${path}`)));
-    req.end();
+    req.end(body);
   });
 }
 
@@ -139,7 +143,76 @@ try {
       console.log(`ok   ${label} (${a.status})`);
     }
   }
-  console.log(`${cases.length - failures}/${cases.length} matched`);
+  console.log(`${cases.length - failures}/${cases.length} matched (health / web)`);
+
+  // ── 段1: 読み取り API ──
+  const fwdPort = await freePort();
+  const fwd = start('fwd', process.execPath, ['--import', 'tsx', 'server/src/local.ts'],
+    { ...common, PRAEFORMA_PORT: String(fwdPort), PRAEFORMA_NATIVE_URL: `http://127.0.0.1:${nativePort}` });
+  children.push(fwd);
+  await waitHealthy(fwdPort, fwd, 'fwd');
+
+  const post = async (method, path, payload, expect = [200, 201]) => {
+    const res = await send(nodePort, method, path, { origin: `http://127.0.0.1:${nodePort}`, 'content-type': 'application/json' },
+      JSON.stringify(payload));
+    if (!expect.includes(res.status)) throw new Error(`seed ${method} ${path} -> ${res.status} ${res.body}`);
+    return JSON.parse(res.body);
+  };
+  const project = (await post('POST', '/api/projects', { name: 'Parity 日本語', org_id: 'org-a', platforms: ['web', 'unity'] })).project;
+  const other = (await post('POST', '/api/projects', { name: 'Other', org_id: 'org-b' })).project;
+  const P = `/api/projects/${project.id}`;
+  const root = (await post('POST', `${P}/domains`, { name: 'B root', color: '#112233',
+    required_attrs: [{ name: 'hp', type: 'number', default: 10 }, { name: 'tag', type: 'string' }] })).domain;
+  const child = (await post('POST', `${P}/domains`, { name: 'A child', parent_id: root.id,
+    required_attrs: [{ name: 'hp', type: 'number', default: 0.1 }, { name: 'mp', type: 'number', default: 1e21 }] })).domain;
+  const obj1 = (await post('POST', `${P}/objects`, { domain_id: child.id, label: 'ラベル', description: ' 説明 ' })).object;
+  await post('POST', `${P}/objects`, { domain_id: root.id, label: 'b-object' });
+  await post('PUT', `${P}/objects/${obj1.id}/attrs`, { attrs: [
+    { key: 'k', value: { a: 0.1, b: 1e21, c: '\u2028\u00e9"q"', d: [1.5, -0, 123456789012], e: null } },
+    { key: 'flag', value: true }] });
+  const lay1 = (await post('POST', `${P}/layouts`, { name: 'Main', is_default: true })).layout;
+  const lay2 = (await post('POST', `${P}/layouts`, { name: 'Alpha', kind: 'ui-2d' })).layout;
+  const tr = (await post('POST', `${P}/transitions`, { from_layout_id: lay1.id, to_layout_id: lay2.id, label: 'go', ordinal: 1 })).transition;
+  await post('POST', `${P}/transitions`, { from_layout_id: lay2.id, to_layout_id: lay1.id, ordinal: 0 });
+  await post('POST', `${P}/specs`, { code: 'S-1', title: '一つ目', status: 'review', preconditions: ['前提'], targets: [{ kind: 'domain', ref_id: root.id }] });
+  await post('POST', `${P}/specs`, { code: 'S-2', title: 'two', targets: [{ kind: 'domain', ref_id: child.id }] });
+
+  const apiPaths = [
+    '/api/auth/me', P, `${P}/members`, `/api/projects/${other.id}`, '/api/projects/missing',
+    `${P}/domains`, `${P}/domains/${root.id}`, `${P}/domains/${child.id}`, `${P}/domains/missing`, `/api/projects/${other.id}/domains`,
+    `${P}/objects`, `${P}/objects?limit=1`, `${P}/objects?limit=1&offset=1`, `${P}/objects?domain=${root.id}`,
+    `${P}/objects?limit=0`, `${P}/objects?limit=abc`, `${P}/objects?offset=-1`, `${P}/objects?limit=500`, `${P}/objects?limit=1.5`,
+    `${P}/objects?limit=0x2`, `${P}/objects?limit=%201%20`, `${P}/objects?limit=1&limit=2`, `${P}/objects?domain=`,
+    `${P}/objects/${obj1.id}`, `${P}/objects/missing`,
+    `${P}/layouts`, `${P}/transitions`, `${P}/transitions?from_layout_id=${lay2.id}`, `${P}/transitions/${tr.id}`, `${P}/transitions/missing`,
+    `${P}/specs`, `${P}/specs?status=review`, `${P}/specs?limit=1&offset=1`,
+    `${P}/domains/`, `${P}//domains`,
+  ];
+  // native に直接送ったときだけ違ってよいもの (理由つき)。fwd は必ず一致させる。
+  // 同じキーのクエリ: Hono は最初の値、Portus は最後の値を読む。移行中は Node 版が最初の値だけにそろえて転送する。
+  // C++ が 8889 を受ける段6までに、Portus で生のクエリを読めるようにする。
+  const nativeDirectKnown = new Set([`${P}/objects?limit=1&limit=2`]);
+  let apiFailures = 0;
+  for (const path of apiPaths) {
+    const [a, b, c] = await Promise.all([send(nodePort, 'GET', path, {}), send(nativePort, 'GET', path, {}), send(fwdPort, 'GET', path, {})]);
+    const diffs = [];
+    for (const [name, other] of nativeDirectKnown.has(path) ? [['fwd', c]] : [['native', b], ['fwd', c]]) {
+      if (a.status !== other.status) diffs.push(`${name}: status ${a.status} != ${other.status}`);
+      if (a.body !== other.body) diffs.push(`${name}: body differs\n    node:   ${a.body.slice(0, 300)}\n    ${name}: ${other.body.slice(0, 300)}`);
+      for (const h of ['content-type', 'cache-control', 'vary']) {
+        if ((a.headers[h] ?? null) !== (other.headers[h] ?? null)) diffs.push(`${name}: header ${h}: ${a.headers[h]} != ${other.headers[h]}`);
+      }
+    }
+    if (diffs.length) {
+      apiFailures += 1;
+      console.log(`FAIL GET ${path}\n  ${diffs.join('\n  ')}`);
+    } else {
+      console.log(`ok   GET ${path} (${a.status})`);
+    }
+  }
+  failures += apiFailures;
+  console.log(`${apiPaths.length - apiFailures}/${apiPaths.length} matched (read API)`);
+  if (!fwd.log().includes('native forward')) { failures += 1; console.log('FAIL fwd did not enable the native forward'); }
 } catch (e) {
   failures += 1;
   console.error(String(e?.stack ?? e));

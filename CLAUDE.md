@@ -25,6 +25,7 @@
 
 - 計画と段の状態は `spec/plan/native-migration.md`。C++ は `native/` (CMake・C++23・Portus・Lorica・Lapilli `cpp/sqlite`)。
 - C++ に移した部分の Node 側 (`server/src`・server が使う `shared/`) を変えたら、同じ PR で C++ 側か突き合わせ (`native/tests/parity/`) も直す。
+- C++ にルートを移したら、同じ PR で `server/src/lib/native-forward.ts` の `NATIVE_ROUTES` (Node から C++ へ転送する表) も足す。
 - `web/` は移植しない (ビルド済み `web/dist` を C++ が配信する)。Genius 連携は移植の対象外。
 
 ## やらないこと (現フェーズ)
