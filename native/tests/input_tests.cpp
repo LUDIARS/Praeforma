@@ -7,6 +7,7 @@
 #include "pf/http/hono_query.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/routes/domain_schemas.hpp"
+#include "pf/routes/spec_schemas.hpp"
 #include "pf/zod/zod.hpp"
 
 using lapilli::Json;
@@ -50,6 +51,9 @@ TEST_CASE("js_parse_body: JSON.parse と同じ値") {
 	CHECK_EQ(parse("\"\t\""), std::string("<null>"));
 	CHECK_EQ(parse("\v1"), std::string("<null>"));
 	CHECK_EQ(parse("{\"__proto__\":{\"x\":1}}"), std::string("{\"__proto__\":{\"x\":1}}"));
+	//配列の添字になるキーは数の昇順で先に (JSON.parse → JSON.stringify と同じ)
+	CHECK_EQ(parse("{\"b\":1,\"2\":1,\"a\":1,\"10\":2,\"01\":3,\"4294967295\":4,\"4294967294\":5,\"-1\":6,\"1.5\":7,\"2\":8}"),
+		std::string("{\"2\":8,\"10\":2,\"4294967294\":5,\"b\":1,\"a\":1,\"01\":3,\"4294967295\":4,\"-1\":6,\"1.5\":7}"));
 }
 
 TEST_CASE("zod: safeParse の出力と error.flatten() が zod と同じ") {
@@ -68,12 +72,17 @@ TEST_CASE("zod: safeParse の出力と error.flatten() が zod と同じ") {
 			{ "n", optional(number()->int_()->min(0)) },
 		}))) },
 	});
+	const auto spec_terms = object({
+		{ "measurements", optional(pf::routes::spec_measurements_schema()) },
+		{ "contracts", optional(pf::routes::spec_contracts_schema()) },
+	});
 	const Json f = fixtures();
 	for (const Json& c : f.at("zod")) {
 		const std::string name = c.at("schema").get<std::string>();
 		const Schema& schema = name == "domainRegistration" ? static_cast<const Schema&>(*pf::routes::domain_registration_schema())
 			: name == "domainUpdate" ? static_cast<const Schema&>(*pf::routes::domain_update_schema())
 			: name == "unions" ? static_cast<const Schema&>(*unions)
+			: name == "specTerms" ? static_cast<const Schema&>(*spec_terms)
 			: static_cast<const Schema&>(*arrays);
 		const Result r = safe_parse(schema, &c.at("input"));
 		if (c.contains("data")) {

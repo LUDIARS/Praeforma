@@ -4,9 +4,11 @@
 // C++ に繋がらないときは Node 版の実装で応える (移したルートは Node 側にも残っている)。
 // ただし書き込みは、C++ に届いていないと分かるとき (接続を断られた) だけ Node で応える。
 // 届いたかもしれない (時間切れなど) ときに Node でもう一度書くと二重になるので 502 を返す。
+// 企画概要書の自動更新の予約は Node 版が持つので、材料が変わる書き込みが C++ で成功したらここで知らせる。
 
 import type { MiddlewareHandler } from 'hono';
-import { isNativeRoute, nativeQuery, shouldForward } from '../lib/native-forward.ts';
+import { isNativeRoute, materialChangeProject, nativeQuery, shouldForward } from '../lib/native-forward.ts';
+import type { MaterialChangeListener } from '../lib/concept-sheet-auto-update.ts';
 import { isManagementEventsEnabled } from '../lib/management-events.ts';
 
 const FORWARD_TIMEOUT_MS = 30_000;
@@ -16,7 +18,7 @@ function refused(e: unknown): boolean {
   return cause?.code === 'ECONNREFUSED';
 }
 
-export function nativeForward(nativeOrigin: string): MiddlewareHandler {
+export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialChangeListener): MiddlewareHandler {
   return async (c, next) => {
     const method = c.req.method;
     if (!isNativeRoute(method, c.req.path) || !shouldForward(method, isManagementEventsEnabled())) {
@@ -51,6 +53,10 @@ export function nativeForward(nativeOrigin: string): MiddlewareHandler {
       return;
     }
     const resBody = await res.arrayBuffer();
+    if (res.ok && onMaterialChange) {
+      const projectId = materialChangeProject(method, c.req.path);
+      if (projectId) onMaterialChange(projectId);
+    }
     const resHeaders: Record<string, string> = {};
     const type = res.headers.get('content-type');
     if (type) resHeaders['content-type'] = type;

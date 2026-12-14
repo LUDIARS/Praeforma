@@ -33,7 +33,32 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras$/ },
   { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/specs$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/targets$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/acceptance$/ },
 ];
+
+/**
+ * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs ルートは成功時に onChange(pid) を呼ぶ。
+ * 自動更新の予約は Node 版が持つので、C++ へ転送して 2xx が返ったら Node 版がこの pid で知らせる。
+ */
+const MATERIAL_CHANGE_ROUTES: readonly { method: string; path: RegExp }[] = [
+  { method: 'POST', path: /^\/api\/projects\/([^/]+)\/specs$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/([^/]+)\/specs\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/specs\/[^/]+$/ },
+];
+
+/** 材料が変わる書き込みならその project id、違えば null。 */
+export function materialChangeProject(method: string, path: string): string | null {
+  for (const route of MATERIAL_CHANGE_ROUTES) {
+    if (route.method !== method) continue;
+    const m = route.path.exec(path);
+    if (m) return m[1]!;
+  }
+  return null;
+}
 
 export function isNativeRoute(method: string, path: string): boolean {
   return NATIVE_ROUTES.some((route) => route.method === method && route.path.test(path));

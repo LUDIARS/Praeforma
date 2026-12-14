@@ -1,6 +1,10 @@
 #include "pf/json/js_parse.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <optional>
+#include <vector>
 #include <cstdlib>
 #include <string>
 
@@ -60,6 +64,31 @@ private:
 		}
 	}
 
+	//JS のオブジェクトは配列の添字になるキー ("0"〜"4294967294" の正準形) を数の昇順で先に、残りを入れた順に並べる
+	static std::optional<std::uint32_t> array_index(const std::string& key) {
+		if (key.empty() || key.size() > 10 || (key.size() > 1 && key[0] == '0')) return std::nullopt;
+		std::uint64_t n = 0;
+		for (const char c : key) {
+			if (c < '0' || c > '9') return std::nullopt;
+			n = n * 10 + static_cast<std::uint64_t>(c - '0');
+		}
+		if (n >= 4294967295ULL) return std::nullopt;
+		return static_cast<std::uint32_t>(n);
+	}
+
+	static void order_like_js(Json& object) {
+		std::vector<std::pair<std::uint32_t, std::string>> indices;
+		for (auto it = object.begin(); it != object.end(); ++it)
+			if (const auto n = array_index(it.key())) indices.emplace_back(*n, it.key());
+		if (indices.empty()) return;
+		std::sort(indices.begin(), indices.end());
+		Json ordered = Json::object();
+		for (const auto& [n, key] : indices) ordered[key] = std::move(object[key]);
+		for (auto it = object.begin(); it != object.end(); ++it)
+			if (!array_index(it.key())) ordered[it.key()] = std::move(it.value());
+		object = std::move(ordered);
+	}
+
 	bool parse_object(Json& out, int depth) {
 		++pos_;
 		out = Json::object();
@@ -89,6 +118,7 @@ private:
 			}
 			if (s_[pos_] == '}') {
 				++pos_;
+				order_like_js(out);
 				return true;
 			}
 			return false;

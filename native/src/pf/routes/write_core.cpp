@@ -10,6 +10,7 @@
 #include "pf/routes/domain_schemas.hpp"
 #include "pf/routes/layout_schemas.hpp"
 #include "pf/routes/object_schemas.hpp"
+#include "pf/routes/spec_schemas.hpp"
 
 namespace pf::routes {
 
@@ -613,6 +614,222 @@ Reply delete_camera(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "ok", true } });
 }
 
+// ── specs (routes/specs.ts) ─────────────────────────────────────────────
+
+void require_spec_in_project(Connection& db, const std::string& pid, const std::string& sid) {
+	auto stmt = db.prepare("SELECT \"id\" FROM \"specs\" WHERE (\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL) LIMIT ?");
+	stmt.bind_all(sid, pid, 1);
+	if (!stmt.first([](const db::Row&) { return true; })) throw AppError::not_found();
+}
+
+std::vector<std::string> domain_refs(const Json& targets) {
+	std::vector<std::string> refs;
+	for (const Json& t : targets)
+		if (t.at("kind").get<std::string>() == "domain") refs.push_back(t.at("ref_id").get<std::string>());
+	return refs;
+}
+
+//spec_targets へ一度の INSERT で入れる
+void insert_spec_targets(Connection& db, const std::string& sid, const Json& targets) {
+	std::string sql = "INSERT INTO \"spec_targets\" (\"id\", \"spec_id\", \"kind\", \"ref_id\") VALUES ";
+	for (std::size_t n = 0; n < targets.size(); ++n) sql += n == 0 ? "(default, ?, ?, ?)" : ", (default, ?, ?, ?)";
+	auto insert = db.prepare(sql);
+	int i = 1;
+	for (const Json& t : targets) {
+		insert.bind_text(i++, sid);
+		insert.bind_text(i++, t.at("kind").get<std::string>());
+		insert.bind_text(i++, t.at("ref_id").get<std::string>());
+	}
+	insert.run();
+}
+
+//spec_acceptance へ一度の INSERT で入れる (ordinal が無ければ位置)。
+//id は、作成 (POST) では常に ULID、置き換え (PUT) では本文の id があればそれ (Node 版と同じ)
+void insert_spec_acceptance(Connection& db, const std::string& sid, const Json& items, bool use_given_id) {
+	std::string sql = "INSERT INTO \"spec_acceptance\" (\"id\", \"spec_id\", \"ordinal\", \"text\", \"level\", \"expression\", \"kind\", \"enabled\", "
+		"\"created_at\", \"updated_at\") VALUES ";
+	for (std::size_t n = 0; n < items.size(); ++n) sql += n == 0 ? "(?, ?, ?, ?, ?, ?, ?, ?, default, default)" : ", (?, ?, ?, ?, ?, ?, ?, ?, default, default)";
+	auto insert = db.prepare(sql);
+	int i = 1;
+	for (std::size_t n = 0; n < items.size(); ++n) {
+		const Json& a = items[n];
+		const auto value_or = [&](const char* key, Json fallback) {
+			const Json* v = field(a, key);
+			return v && !v->is_null() ? *v : fallback;
+		};
+		const Json* id = field(a, "id");
+		insert.bind_text(i++, use_given_id && id ? id->get<std::string>() : new_ulid());
+		insert.bind_text(i++, sid);
+		bind_value(insert, i++, value_or("ordinal", static_cast<double>(n)));
+		insert.bind_text(i++, a.at("text").get<std::string>());
+		bind_value(insert, i++, value_or("level", "manual"));
+		bind_value(insert, i++, value_or("expression", nullptr));
+		bind_value(insert, i++, value_or("kind", "positive"));
+		bind_value(insert, i++, value_or("enabled", true));
+	}
+	insert.run();
+}
+
+Reply create_spec(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const Json data = parse_body(ctx, *spec_create_schema());
+	const Json* targets = field(data, "targets");
+	//domain の target が 1 つも無ければ domain_required (Node 版と同じ)
+	require_project_domains(db, pid, targets ? domain_refs(*targets) : std::vector<std::string>{});
+
+	const std::string code = data.at("code").get<std::string>();
+	auto existing = db.prepare("SELECT \"id\" FROM \"specs\" WHERE (\"specs\".\"project_id\" = ? AND \"specs\".\"code\" = ?) LIMIT ?");
+	existing.bind_all(pid, code, 1);
+	if (existing.first([](const db::Row&) { return true; })) throw AppError::conflict("spec_code_exists");
+
+	const std::string sid = new_ulid();
+	const auto value_or = [&](const char* key, Json fallback) {
+		const Json* v = field(data, key);
+		return v && !v->is_null() ? *v : fallback;
+	};
+	auto insert = db.prepare("INSERT INTO \"specs\" (\"id\", \"project_id\", \"code\", \"title\", \"description\", \"priority\", \"category\", "
+		"\"preconditions\", \"postconditions\", \"measurements\", \"contracts\", \"status\", \"created_by\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, sid);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, code);
+	insert.bind_text(4, data.at("title").get<std::string>());
+	bind_value(insert, 5, value_or("description", nullptr));
+	bind_value(insert, 6, value_or("priority", "should"));
+	bind_value(insert, 7, value_or("category", "behavior"));
+	bind_value(insert, 8, value_or("preconditions", Json::array()), true);
+	bind_value(insert, 9, value_or("postconditions", Json::array()), true);
+	bind_value(insert, 10, value_or("measurements", Json::array()), true);
+	bind_value(insert, 11, value_or("contracts", Json::array()), true);
+	bind_value(insert, 12, value_or("status", "draft"));
+	insert.bind_text(13, local_identity().user_id);
+	insert.run();
+	if (targets && !targets->empty()) insert_spec_targets(db, sid, *targets);
+	if (const Json* acceptance = field(data, "acceptance"); acceptance && !acceptance->empty()) insert_spec_acceptance(db, sid, *acceptance, false);
+	record_audit(db, { pid, "spec.create", "spec", sid, Json{ { "code", code }, { "title", data.at("title") } } });
+	const auto row = select_by_id(db, db::specs(), sid);
+	Json body = Json::object();
+	body["spec"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+std::optional<Json> select_spec_in_project(Connection& db, const std::string& pid, const std::string& sid) {
+	auto stmt = db.prepare(db::select_from(db::specs())
+		+ " WHERE (\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL) LIMIT ?");
+	stmt.bind_all(sid, pid, 1);
+	return stmt.first([](const db::Row& row) { return db::read_row(row, db::specs()); });
+}
+
+//楽観ロック: prev_version が今の version でなければ 409 version_conflict
+Reply update_spec(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string sid = path_param(ctx, "sid");
+	const Json data = parse_body(ctx, *spec_update_schema());
+	const auto before = select_spec_in_project(db, pid, sid);
+	if (!before) throw AppError::not_found();
+	const Json& version = before->at("version");
+	const Json& prev = data.at("prev_version");
+	if (lapilli::json::js_number_value(version) != lapilli::json::js_number_value(prev))
+		throw AppError::conflict("version_conflict", Json{ { "server_version", version }, { "provided_version", prev } });
+	const double next = lapilli::json::js_number_value(version) + 1;
+
+	std::string set = "\"version\" = ?, \"updated_at\" = ?";
+	static const std::vector<SetColumn> columns = {
+		{ "title", "title", false }, { "description", "description", false }, { "priority", "priority", false },
+		{ "category", "category", false }, { "preconditions", "preconditions", true }, { "postconditions", "postconditions", true },
+		{ "measurements", "measurements", true }, { "contracts", "contracts", true }, { "status", "status", false },
+	};
+	std::vector<std::pair<const Json*, bool>> values;
+	for (const SetColumn& c : columns) {
+		const Json* v = field(data, c.key);
+		if (!v) continue;
+		set += std::string(", \"") + c.column + "\" = ?";
+		values.emplace_back(v, c.jsonb);
+	}
+	const std::string scope = "(\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL)";
+	auto update = db.prepare("UPDATE \"specs\" SET " + set + " WHERE " + scope);
+	int i = 1;
+	update.bind_number(i++, next);
+	update.bind_text(i++, now_timestamp());
+	for (const auto& [v, jsonb] : values) bind_value(update, i++, *v, jsonb);
+	update.bind_text(i++, sid);
+	update.bind_text(i++, pid);
+	update.run();
+	record_audit(db, { pid, "spec.update", "spec", sid, Json{ { "from_version", version }, { "to_version", next } } });
+	const auto row = select_spec_in_project(db, pid, sid);
+	//行が無ければ Node 版は { spec: undefined } → {}
+	return json_reply(row ? Json{ { "spec", *row } } : Json::object());
+}
+
+Reply delete_spec(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string sid = path_param(ctx, "sid");
+	const std::string now = now_timestamp();
+	auto stmt = db.prepare("UPDATE \"specs\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE (\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ?)");
+	stmt.bind_all(now, now, sid, pid);
+	stmt.run();
+	record_audit(db, { pid, "spec.delete", "spec", sid, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
+Reply replace_spec_targets(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string sid = path_param(ctx, "sid");
+	const Json data = parse_body(ctx, *spec_targets_replace_schema());
+	require_spec_in_project(db, pid, sid);
+	const Json& targets = data.at("targets");
+	if (const auto refs = domain_refs(targets); !refs.empty()) require_project_domains(db, pid, refs);
+	auto del = db.prepare("DELETE FROM \"spec_targets\" WHERE \"spec_targets\".\"spec_id\" = ?");
+	del.bind_text(1, sid);
+	del.run();
+	if (!targets.empty()) insert_spec_targets(db, sid, targets);
+	record_audit(db, { pid, "spec.targets_replace", "spec", sid, Json{ { "count", targets.size() } } });
+	auto rows = db.prepare(db::select_from(db::spec_targets()) + " WHERE \"spec_targets\".\"spec_id\" = ?");
+	rows.bind_text(1, sid);
+	Json items = Json::array();
+	rows.for_each([&](const db::Row& row) { items.push_back(db::read_row(row, db::spec_targets())); });
+	return json_reply(Json{ { "targets", items } });
+}
+
+Reply replace_spec_acceptance(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string sid = path_param(ctx, "sid");
+	const Json data = parse_body(ctx, *spec_acceptance_replace_schema());
+	const Json& items = data.at("items");
+	//level が manual 以外なら expression が要る
+	for (const Json& item : items) {
+		const Json* level = field(item, "level");
+		const Json* expression = field(item, "expression");
+		const bool has_expression = expression && expression->is_string() && !expression->get<std::string>().empty();
+		if (level && level->get<std::string>() != "manual" && !has_expression) throw AppError::bad_request("expression_required_for_non_manual");
+	}
+	require_spec_in_project(db, pid, sid);
+	auto del = db.prepare("DELETE FROM \"spec_acceptance\" WHERE \"spec_acceptance\".\"spec_id\" = ?");
+	del.bind_text(1, sid);
+	del.run();
+	if (!items.empty()) insert_spec_acceptance(db, sid, items, true);
+	record_audit(db, { pid, "spec.acceptance_replace", "spec", sid, Json{ { "count", items.size() } } });
+	auto rows = db.prepare(db::select_from(db::spec_acceptance()) + " WHERE \"spec_acceptance\".\"spec_id\" = ? ORDER BY \"spec_acceptance\".\"ordinal\" ASC");
+	rows.bind_text(1, sid);
+	Json out = Json::array();
+	rows.for_each([&](const db::Row& row) { out.push_back(db::read_row(row, db::spec_acceptance())); });
+	return json_reply(Json{ { "acceptance", out } });
+}
+
 }
 
 std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
@@ -632,6 +849,11 @@ std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
 	r.emplace_back("POST", base + "/layouts/{lid}/cameras", [&app](RequestContext& ctx) { return create_camera(app, ctx); });
 	r.emplace_back("PATCH", base + "/layouts/{lid}/cameras/{cid}", [&app](RequestContext& ctx) { return update_camera(app, ctx); });
 	r.emplace_back("DELETE", base + "/layouts/{lid}/cameras/{cid}", [&app](RequestContext& ctx) { return delete_camera(app, ctx); });
+	r.emplace_back("POST", base + "/specs", [&app](RequestContext& ctx) { return create_spec(app, ctx); });
+	r.emplace_back("PATCH", base + "/specs/{sid}", [&app](RequestContext& ctx) { return update_spec(app, ctx); });
+	r.emplace_back("DELETE", base + "/specs/{sid}", [&app](RequestContext& ctx) { return delete_spec(app, ctx); });
+	r.emplace_back("PUT", base + "/specs/{sid}/targets", [&app](RequestContext& ctx) { return replace_spec_targets(app, ctx); });
+	r.emplace_back("PUT", base + "/specs/{sid}/acceptance", [&app](RequestContext& ctx) { return replace_spec_acceptance(app, ctx); });
 	return r;
 }
 

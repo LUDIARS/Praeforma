@@ -136,7 +136,8 @@ app.use(
 // C++ 版は個人用モード + Postgres だけを持つ。同じ Postgres を読む構成でだけ転送する (SQLite の Node と混ぜない)。
 const nativeOrigin = parseNativeUrl(process.env.PRAEFORMA_NATIVE_URL);
 if (nativeOrigin && config.localMode && !sqliteStorage) {
-  app.use('*', nativeForward(nativeOrigin));
+  // 企画概要書の自動更新の予約は下で作る (転送した書き込みが成功したときに、要求の時点で呼ぶ)
+  app.use('*', nativeForward(nativeOrigin, (projectId) => onMaterialChange(projectId)));
   console.log(`[praeforma] native forward: ${nativeOrigin}`);
 } else if (nativeOrigin) {
   console.warn('[praeforma] PRAEFORMA_NATIVE_URL は個人用モード + PRAEFORMA_LOCAL_STORAGE=postgres でだけ使う。転送しない');

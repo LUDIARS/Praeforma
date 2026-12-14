@@ -77,11 +77,12 @@ public:
 	std::shared_ptr<NumberSchema> positive() const;
 	std::shared_ptr<NumberSchema> min(double n) const;	//gte
 	std::shared_ptr<NumberSchema> max(double n) const;	//lte
+	std::shared_ptr<NumberSchema> finite() const;
 	std::optional<Json> parse(const Json* value, Context& ctx) const override;
 
 private:
 	struct Check {
-		enum Kind { integer, min, max } kind;
+		enum Kind { integer, min, max, finite } kind;
 		double value = 0;
 		bool inclusive = true;
 	};
@@ -96,11 +97,14 @@ public:
 	std::shared_ptr<ObjectSchema> partial() const;
 	std::shared_ptr<ObjectSchema> extend(const Shape& more) const;
 	std::shared_ptr<ObjectSchema> omit(const std::vector<std::string>& keys) const;
+	//.strict(): 知らないキーは捨てずに "Unrecognized key(s) in object: ..." (partial/extend/omit は引き継がない)
+	std::shared_ptr<ObjectSchema> strict() const;
 	std::optional<Json> parse(const Json* value, Context& ctx) const override;
 	const Shape& shape() const { return shape_; }
 
 private:
 	Shape shape_;
+	bool strict_ = false;
 };
 
 std::shared_ptr<StringSchema> string();
@@ -114,6 +118,8 @@ SchemaPtr array(SchemaPtr element, std::optional<double> min = std::nullopt, std
 std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape);
 //z.union([...]): 当たった最初のもの、無ければ最初の dirty の問題、それも無ければ "Invalid input"
 SchemaPtr union_(std::vector<SchemaPtr> options);
+//.superRefine(fn): 中身が aborted でなければ (dirty でも) fn を呼ぶ。fn は ctx に問題を足す (ctx の位置は中身と同じ)
+SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json& value, Context& ctx)> fn);
 SchemaPtr optional(SchemaPtr inner);
 SchemaPtr nullable(SchemaPtr inner);
 SchemaPtr nullish(SchemaPtr inner);

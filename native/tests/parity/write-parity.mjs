@@ -138,6 +138,49 @@ const steps = [
   { label: 'layout create scene after delete', method: 'POST', path: (c) => `${c.P}/layouts`, body: { name: 'Scene 3', anatomia_scene_id: 'scn-1' } },
   { label: 'layout delete other project', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.otherLayout}` },
   { label: 'layout read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}` },
+  // specs (routes/specs.ts): 楽観ロックと targets / acceptance
+  { label: 'spec create', method: 'POST', path: (c) => `${c.P}/specs`, save: 'spec',
+    body: (c) => ({ code: 'S-1', title: 'Jump', description: 'd', priority: 'must', category: 'data', preconditions: ['a'], postconditions: [],
+      measurements: [{ id: ' m1 ', subject: ' FPS ', metric: ' fps ', unit: 'fps', method: '', period: '7d', target: '>= 60', observed: { value: 58.5, unit: 'fps', observedAt: null, ref: 'bench' } }], contracts: [{ id: 'c1', subject: '', condition: 'win', judgement: '', reward: { content: 'coin', amount: 10, unit: null }, grantTiming: '', exceptions: '' }], status: 'review', extra: 1,
+      targets: [{ kind: 'domain', ref_id: c.root }, { kind: 'object', ref_id: c.hero }],
+      acceptance: [{ text: 't1' }, { text: 't2', ordinal: 5, level: 'assertion', expression: 'x > 1', kind: 'negative', enabled: false, id: 'acc-fixed' }] }) },
+  { label: 'spec create minimal', method: 'POST', path: (c) => `${c.P}/specs`, save: 'spec2',
+    body: (c) => ({ code: 'S-2', title: 'Run', description: null, targets: [{ kind: 'domain', ref_id: c.child }] }) },
+  { label: 'spec create duplicate target', method: 'POST', path: (c) => `${c.P}/specs`,
+    body: (c) => ({ code: 'S-4', title: 'Twice', targets: [{ kind: 'domain', ref_id: c.child }, { kind: 'domain', ref_id: c.child }] }) },
+  { label: 'spec create no domain', method: 'POST', path: (c) => `${c.P}/specs`, body: (c) => ({ code: 'S-3', title: 'x', targets: [{ kind: 'object', ref_id: c.hero }] }) },
+  { label: 'spec create foreign domain', method: 'POST', path: (c) => `${c.P}/specs`, body: (c) => ({ code: 'S-3', title: 'x', targets: [{ kind: 'domain', ref_id: c.otherDomain }] }) },
+  { label: 'spec create duplicate code', method: 'POST', path: (c) => `${c.P}/specs`, body: (c) => ({ code: 'S-1', title: 'x', targets: [{ kind: 'domain', ref_id: c.root }] }) },
+  { label: 'spec create bad', method: 'POST', path: (c) => `${c.P}/specs`,
+    raw: (c) => `{"code":"","title":"t","priority":"may","preconditions":[1],"targets":[{"kind":"scene","ref_id":""}],"acceptance":[{"text":"","ordinal":-1}],` +
+      `"measurements":[{"id":"m","metric":"x","unit":"u","b":1,"2":1,"subject":"","method":"","period":"","target":"","observed":null,"10":0},` +
+      `{"id":" m","metric":"","unit":"u","subject":"","method":"","period":"","target":"","observed":null}]}` },
+  { label: 'spec create infinity', method: 'POST', path: (c) => `${c.P}/specs`,
+    raw: (c) => `{"code":"S-9","title":"t","targets":[{"kind":"domain","ref_id":"${c.root}"}],"contracts":[{"id":"c","subject":"","condition":"","judgement":"","reward":{"content":"","amount":1e400,"unit":null},"grantTiming":"","exceptions":""}]}` },
+  { label: 'spec update', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec}`,
+    body: { prev_version: 1, title: 'Jump 2', measurements: [], status: 'approved', description: null, code: 'ignored' } },
+  { label: 'spec update stale', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec}`, body: { prev_version: 1, title: 'late' } },
+  { label: 'spec update again', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec}`, body: { prev_version: 2, contracts: [{ id: 'c1', subject: '', condition: 'win', judgement: '', reward: { content: 'coin', amount: 10, unit: null }, grantTiming: '', exceptions: '' }] } },
+  { label: 'spec update bad', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec}`, body: { prev_version: 0, title: '' } },
+  { label: 'spec update no version', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec}`, body: { title: 'x' } },
+  { label: 'spec update other project', method: 'PATCH', path: (c) => `${c.P}/specs/${c.otherSpec}`, body: { prev_version: 1, title: 'hijack' } },
+  { label: 'spec targets', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec}/targets`,
+    body: (c) => ({ targets: [{ kind: 'layout', ref_id: c.main }, { kind: 'domain', ref_id: c.child }, { kind: 'transition', ref_id: 'tr' }] }) },
+  { label: 'spec targets foreign domain', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec}/targets`, body: (c) => ({ targets: [{ kind: 'domain', ref_id: c.otherDomain }] }) },
+  { label: 'spec targets other project', method: 'PUT', path: (c) => `${c.P}/specs/${c.otherSpec}/targets`, body: { targets: [] } },
+  { label: 'spec targets bad', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec}/targets`, body: { targets: [{ kind: 'x', ref_id: '' }] } },
+  { label: 'spec acceptance', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec}/acceptance`,
+    body: { items: [{ text: 'a', level: 'event', expression: 'e', ordinal: 3 }, { text: 'b', id: 'acc-fixed' }, { text: 'c', expression: null }] } },
+  { label: 'spec acceptance no expression', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec}/acceptance`, body: { items: [{ text: 'a', level: 'assertion', expression: '' }] } },
+  { label: 'spec acceptance taken id', method: 'PUT', path: (c) => `${c.P}/specs/${c.spec2}/acceptance`, body: { items: [{ text: 'x', id: 'acc-foreign' }] } },
+  { label: 'spec acceptance other project', method: 'PUT', path: (c) => `${c.P}/specs/${c.otherSpec}/acceptance`, body: { items: [] } },
+  { label: 'spec read', method: 'GET', path: (c) => `${c.P}/specs/${c.spec}` },
+  { label: 'spec delete', method: 'DELETE', path: (c) => `${c.P}/specs/${c.spec2}` },
+  { label: 'spec delete again', method: 'DELETE', path: (c) => `${c.P}/specs/${c.spec2}` },
+  { label: 'spec delete other project', method: 'DELETE', path: (c) => `${c.P}/specs/${c.otherSpec}` },
+  { label: 'spec update deleted', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec2}`, body: { prev_version: 1, title: 'x' } },
+  { label: 'spec create deleted code', method: 'POST', path: (c) => `${c.P}/specs`, body: (c) => ({ code: 'S-2', title: 'x', targets: [{ kind: 'domain', ref_id: c.root }] }) },
+  { label: 'specs list', method: 'GET', path: (c) => `${c.P}/specs` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -199,6 +242,9 @@ async function runMode(mode, pg, work) {
     ctx.otherDomain = (await seed('POST', `/api/projects/${other.id}/domains`, { name: 'Foreign' })).domain.id;
     ctx.otherObject = (await seed('POST', `/api/projects/${other.id}/objects`, { domain_id: ctx.otherDomain, label: 'Foreign thing' })).object.id;
     ctx.otherLayout = (await seed('POST', `/api/projects/${other.id}/layouts`, { name: 'Foreign layout' })).layout.id;
+    ctx.otherSpec = (await seed('POST', `/api/projects/${other.id}/specs`, {
+      code: 'F-1', title: 'Foreign spec', targets: [{ kind: 'domain', ref_id: ctx.otherDomain }], acceptance: [{ text: 'f', id: 'acc-foreign' }],
+    })).spec.id;
     // designer の経路: 別の project を作り、配置を置いてから自分の役割を designer に下げる
     const dProject = (await seed('POST', '/api/projects', { name: 'Designer', org_id: 'org-w' })).project;
     ctx.D = `/api/projects/${dProject.id}`;
@@ -222,7 +268,7 @@ async function runMode(mode, pg, work) {
 
     const transcript = [];
     for (const step of steps) {
-      const body = step.raw !== undefined ? step.raw
+      const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
       const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body);
@@ -242,6 +288,9 @@ async function runMode(mode, pg, work) {
     transcript.push('-- layouts', ...await dump(`SELECT row_to_json(l) AS row FROM layouts l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.name`));
     transcript.push('-- layout_objects', ...await dump(`SELECT row_to_json(o) AS row FROM layout_objects o JOIN layouts l ON l.id = o.layout_id ORDER BY l.name, o.ordinal, o.position::text`));
     transcript.push('-- cameras', ...await dump(`SELECT row_to_json(c) AS row FROM cameras c JOIN layouts l ON l.id = c.layout_id ORDER BY l.name, c.name`));
+    transcript.push('-- specs', ...await dump(`SELECT row_to_json(s) AS row FROM specs s JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.code`));
+    transcript.push('-- spec_targets', ...await dump(`SELECT row_to_json(t) AS row FROM (SELECT * FROM spec_targets ORDER BY id) t`));
+    transcript.push('-- spec_acceptance', ...await dump(`SELECT row_to_json(a) AS row FROM spec_acceptance a JOIN specs s ON s.id = a.spec_id ORDER BY s.code, a.ordinal, a.text`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');
