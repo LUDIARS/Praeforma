@@ -26,6 +26,13 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+\/attrs$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/objects$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
 ];
 
 export function isNativeRoute(method: string, path: string): boolean {

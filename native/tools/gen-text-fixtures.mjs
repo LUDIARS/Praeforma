@@ -141,7 +141,13 @@ const domainCreate = z.object({
 const domainRegistration = domainCreate.extend({
   definition: z.object({ kind: z.enum(['core', 'business']), value: z.string().trim().min(1).max(4000) }).optional(),
 });
-const zodSchemas = { domainRegistration, domainUpdate: domainCreate.partial(), arrays: z.object({ exact: z.array(z.number()).length(4).optional(), few: z.array(z.string()).min(2).max(3).optional(), n: z.number().min(-1.5).max(10).optional() }) };
+// unions: server/src/routes/layouts.ts の positionSchema と同じ形 (z.union([length(3), length(4)]))
+const position = z.union([z.array(z.number()).length(3), z.array(z.number()).length(4)]);
+const unions = z.object({
+  p: position.optional(),
+  items: z.array(z.object({ p: position.optional(), k: z.enum(['a', 'b']).optional(), n: z.number().int().min(0).optional() })).optional(),
+});
+const zodSchemas = { domainRegistration, domainUpdate: domainCreate.partial(), unions, arrays: z.object({ exact: z.array(z.number()).length(4).optional(), few: z.array(z.string()).min(2).max(3).optional(), n: z.number().min(-1.5).max(10).optional() }) };
 const zodInputs = [
   null, 'x', 1, [], {}, { name: '' }, { name: 'a'.repeat(201) }, { name: '😀'.repeat(100) }, { name: '😀'.repeat(101) }, { name: 1 },
   { name: 'ok', color: '#12345g', icon: null, description: null, parent_id: 3 }, { name: 'ok', color: '#123456\n' }, { name: 'ok', color: '#AbCdEf' },
@@ -151,6 +157,8 @@ const zodInputs = [
   { name: 'ok', definition: { kind: 'other', value: ' v ' } }, { name: 'ok', definition: { kind: 'business', value: ' v ', extra: true }, unknown: 1 },
   { name: 'ok', definition: null }, { name: 'x', description: 'd'.repeat(2001), icon: 'i'.repeat(81) },
   { name: 'ok', exact: [1, 2, 3], few: ['a'], n: -2 }, { exact: [1, 2, 3, 4, 5], few: ['a', 'b', 'c', 'd'], n: 11 }, { exact: 'x', few: [1, 2], n: true },
+  { p: [1, 2, 3] }, { p: [1, 2, 3, 4] }, { p: [1, 2] }, { p: [1, 'x', 3] }, { p: [1, 'x'] }, { p: 'x' }, { p: [1, 2, 3, 4, 5] }, { p: null },
+  { items: [{ p: [1, 2], k: 'c' }, { p: ['a'] }, { k: 'a', n: -1 }, { n: 1.5, p: [0, 0, 0] }, 'x', { p: {} }] },
 ];
 const zodCases = [];
 for (const [schemaName, schema] of Object.entries(zodSchemas)) {

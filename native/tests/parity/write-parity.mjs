@@ -85,6 +85,59 @@ const steps = [
   { label: 'object delete again', method: 'DELETE', path: (c) => `${c.P}/objects/${c.prop}` },
   { label: 'object update deleted', method: 'PATCH', path: (c) => `${c.P}/objects/${c.prop}`, body: { label: 'x' } },
   { label: 'objects list', method: 'GET', path: (c) => `${c.P}/objects` },
+  // layouts (routes/layouts.ts)
+  { label: 'layout create', method: 'POST', path: (c) => `${c.P}/layouts`, save: 'main',
+    body: { name: 'Main', kind: 'world-2d', description: 'd', extra: 1 } },
+  { label: 'layout create scene', method: 'POST', path: (c) => `${c.P}/layouts`, save: 'scene', body: { name: 'Scene', anatomia_scene_id: 'scn-1', is_default: true } },
+  { label: 'layout create scene again', method: 'POST', path: (c) => `${c.P}/layouts`, body: { name: 'Scene 2', anatomia_scene_id: 'scn-1' } },
+  { label: 'layout create bad', method: 'POST', path: (c) => `${c.P}/layouts`, body: { name: '', kind: 'x', is_default: 'y', anatomia_scene_id: '', description: null } },
+  { label: 'layout update', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}`, body: { name: 'Main 2', is_default: true, anatomia_scene_id: 'ignored', description: null } },
+  { label: 'layout update empty', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}`, body: {} },
+  { label: 'layout update bad', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}`, body: { kind: 'ui-3d', name: 3 } },
+  { label: 'layout update other project', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.otherLayout}`, body: { name: 'hijack' } },
+  { label: 'placements insert', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`,
+    pick: (j) => ({ place1: j.layout_objects[0]?.id, place2: j.layout_objects[1]?.id }),
+    body: (c) => ({ items: [
+      { object_id: c.hero, position: [1, 2.5, 3], rotation: [0, 0, 0, 1], ordinal: 2, extra: true },
+      { object_id: c.otherObject, scale: [2, 2, 2], lock_transform: true, parent_layout_object_id: null },
+    ] }) },
+  { label: 'placements update', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`,
+    body: (c) => ({ items: [{ id: c.place1, object_id: 'ignored', position: [9, 9, 9], lock_transform: true, ordinal: 0 }, { id: '', object_id: c.prop }] }) },
+  { label: 'placements bad', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`,
+    body: { items: [{ object_id: '', position: [1, 2], rotation: 'x', scale: [1, 'a', 3], ordinal: -1 }, { lock_transform: 1 }] } },
+  { label: 'placements duplicate object', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`,
+    body: (c) => ({ items: [{ object_id: c.hero }] }) },
+  { label: 'placements missing object', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`, body: { items: [{ object_id: 'missing' }] } },
+  { label: 'placements other project', method: 'PUT', path: (c) => `${c.P}/layouts/${c.otherLayout}/objects`, body: { items: [] } },
+  { label: 'placements read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}` },
+  { label: 'designer moves', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`,
+    body: (c) => ({ items: [{ id: c.dFree, object_id: 'x', position: [5, 5, 5], lock_transform: true, ordinal: 3 }] }) },
+  { label: 'designer moves then hits locked', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`,
+    body: (c) => ({ items: [{ id: c.dFree, object_id: 'x', rotation: [1, 1, 1] }, { id: c.dLocked, object_id: 'x' }] }) },
+  { label: 'designer moves locked', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`,
+    body: (c) => ({ items: [{ id: c.dLocked, object_id: 'x', position: [5, 5, 5] }] }) },
+  { label: 'designer inserts', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`, body: (c) => ({ items: [{ object_id: c.dObject }] }) },
+  { label: 'designer creates layout', method: 'POST', path: (c) => `${c.D}/layouts`, body: { name: 'No' } },
+  { label: 'camera create', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/cameras`, save: 'cam', body: { name: 'main' } },
+  { label: 'camera create full', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/cameras`, save: 'cam2',
+    body: { name: 'ortho', kind: 'orthographic', position: [1, 2, 3], target: [0.1, 0.2, 0.3], up: [0, 0, 1], fov: 0.5, ortho_size: 3.3, near: 1e-7, far: 123456.789, is_default: true } },
+  { label: 'camera create duplicate', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/cameras`, body: { name: 'main' } },
+  { label: 'camera create bad', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/cameras`, body: { name: 'x'.repeat(81), kind: 'fish', position: [1, 2, 3, 4], fov: 0, near: -1 } },
+  { label: 'camera create real overflow', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/cameras`, body: { name: 'far', far: 1e39 } },
+  { label: 'camera create other project', method: 'POST', path: (c) => `${c.P}/layouts/${c.otherLayout}/cameras`, body: { name: 'x' } },
+  { label: 'camera update', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}/cameras/${c.cam}`, body: { fov: 45.5, up: [0, 0, 1], is_default: true } },
+  { label: 'camera update empty', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}/cameras/${c.cam}`, body: {} },
+  { label: 'camera update wrong layout', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.scene}/cameras/${c.cam}`, body: { fov: 1 } },
+  { label: 'camera update missing', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}/cameras/missing`, body: { fov: 1 } },
+  { label: 'camera update bad', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.main}/cameras/${c.cam}`, body: { up: [0, 1] } },
+  { label: 'camera delete', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.main}/cameras/${c.cam2}` },
+  { label: 'camera delete wrong layout', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.scene}/cameras/${c.cam}` },
+  { label: 'layout delete', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.scene}` },
+  { label: 'layout delete again', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.scene}` },
+  { label: 'layout update deleted', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.scene}`, body: { name: 'Revived name' } },
+  { label: 'layout create scene after delete', method: 'POST', path: (c) => `${c.P}/layouts`, body: { name: 'Scene 3', anatomia_scene_id: 'scn-1' } },
+  { label: 'layout delete other project', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.otherLayout}` },
+  { label: 'layout read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -145,6 +198,27 @@ async function runMode(mode, pg, work) {
     const ctx = { P: `/api/projects/${project.id}` };
     ctx.otherDomain = (await seed('POST', `/api/projects/${other.id}/domains`, { name: 'Foreign' })).domain.id;
     ctx.otherObject = (await seed('POST', `/api/projects/${other.id}/objects`, { domain_id: ctx.otherDomain, label: 'Foreign thing' })).object.id;
+    ctx.otherLayout = (await seed('POST', `/api/projects/${other.id}/layouts`, { name: 'Foreign layout' })).layout.id;
+    // designer の経路: 別の project を作り、配置を置いてから自分の役割を designer に下げる
+    const dProject = (await seed('POST', '/api/projects', { name: 'Designer', org_id: 'org-w' })).project;
+    ctx.D = `/api/projects/${dProject.id}`;
+    const dDomain = (await seed('POST', `${ctx.D}/domains`, { name: 'D' })).domain.id;
+    const dObjects = [];
+    for (const label of ['Free', 'Locked', 'Extra']) dObjects.push((await seed('POST', `${ctx.D}/objects`, { domain_id: dDomain, label })).object.id);
+    ctx.dObject = dObjects[2];
+    ctx.dLayout = (await seed('POST', `${ctx.D}/layouts`, { name: 'D layout' })).layout.id;
+    const placed = (await seed('PUT', `${ctx.D}/layouts/${ctx.dLayout}/objects`, { items: [
+      { object_id: dObjects[0], ordinal: 0 }, { object_id: dObjects[1], ordinal: 1, lock_transform: true },
+    ] })).layout_objects;
+    ctx.dFree = placed[0].id;
+    ctx.dLocked = placed[1].id;
+    {
+      const { Client } = serverRequire('pg');
+      const db = new Client({ connectionString: url });
+      await db.connect();
+      await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
+      await db.end();
+    }
 
     const transcript = [];
     for (const step of steps) {
@@ -153,6 +227,7 @@ async function runMode(mode, pg, work) {
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
       const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body);
       if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
+      if (step.pick && res.status < 300) Object.assign(ctx, step.pick(JSON.parse(res.body)));
       transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${normalize(res.body)}`);
     }
 
@@ -164,6 +239,9 @@ async function runMode(mode, pg, work) {
     transcript.push('-- domains', ...await dump(`SELECT row_to_json(d) AS row FROM domains d JOIN projects p ON p.id = d.project_id ORDER BY p.name, d.name`));
     transcript.push('-- objects', ...await dump(`SELECT row_to_json(o) AS row FROM objects o JOIN projects p ON p.id = o.project_id ORDER BY p.name, o.label`));
     transcript.push('-- object_attrs', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM object_attrs ORDER BY id) a`));
+    transcript.push('-- layouts', ...await dump(`SELECT row_to_json(l) AS row FROM layouts l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.name`));
+    transcript.push('-- layout_objects', ...await dump(`SELECT row_to_json(o) AS row FROM layout_objects o JOIN layouts l ON l.id = o.layout_id ORDER BY l.name, o.ordinal, o.position::text`));
+    transcript.push('-- cameras', ...await dump(`SELECT row_to_json(c) AS row FROM cameras c JOIN layouts l ON l.id = c.layout_id ORDER BY l.name, c.name`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

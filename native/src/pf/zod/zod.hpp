@@ -22,7 +22,15 @@ struct Issue {
 
 class Context {
 public:
+	Context() = default;
+	//union の選択肢ごとの検査 (同じ位置から始める)
+	explicit Context(std::vector<Json> path) : path_(std::move(path)) {}
 	void add(std::string message) { issues_.push_back({ path_, std::move(message) }); }
+	//zod の INVALID (aborted)。dirty (検査だけ落ちた) と分ける。入れ物は中身が aborted なら aborted
+	void abort() { aborted_ = true; }
+	bool aborted() const { return aborted_; }
+	const std::vector<Json>& path() const { return path_; }
+	void append(const Context& other) { issues_.insert(issues_.end(), other.issues_.begin(), other.issues_.end()); }
 	void push(Json key) { path_.push_back(std::move(key)); }
 	void pop() { path_.pop_back(); }
 	const std::vector<Issue>& issues() const { return issues_; }
@@ -30,6 +38,7 @@ public:
 private:
 	std::vector<Issue> issues_;
 	std::vector<Json> path_;
+	bool aborted_ = false;
 };
 
 class Schema {
@@ -103,6 +112,8 @@ SchemaPtr enum_(std::vector<std::string> values);
 SchemaPtr array(SchemaPtr element, std::optional<double> min = std::nullopt, std::optional<double> max = std::nullopt,
 	std::optional<double> length = std::nullopt);
 std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape);
+//z.union([...]): 当たった最初のもの、無ければ最初の dirty の問題、それも無ければ "Invalid input"
+SchemaPtr union_(std::vector<SchemaPtr> options);
 SchemaPtr optional(SchemaPtr inner);
 SchemaPtr nullable(SchemaPtr inner);
 SchemaPtr nullish(SchemaPtr inner);
