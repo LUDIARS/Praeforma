@@ -7,7 +7,7 @@
 
 ## 触ってよい / よくない
 
-- 触ってよい: `server/`, `web/`, `spec/`, root `package.json`, README
+- 触ってよい: `server/`, `web/`, `spec/`, `native/`, root `package.json`, README
 - 触らない: 他リポ (Cernere / Memoria 等) — Praeforma は独立
 - DB schema 変更: spec/schema/*.md を **正本** として更新 → Drizzle schema +
   migrations を順番に追加 (= 過去 migration は不可逆、 新 NNN ファイルで進める)
@@ -20,6 +20,13 @@
 - DB 接続失敗時も `/api/health` は返す (`db: "down"` で表示)
 - 稼働設定・起動方法は `excubitor.catalog.yaml` を確認する。既存 bootstrap の env 読込みを理由に、通常起動へ新たな secret 供給経路を追加しない。
 - 個人データ非保管: Cernere user UUID + display_name snapshot のみ持つ
+
+## C++ 移行 (native/)
+
+- 計画と段の状態は `spec/plan/native-migration.md`。C++ は `native/` (CMake・C++23・Portus・Lorica・Lapilli `cpp/sqlite`)。
+- C++ に移した部分の Node 側 (`server/src`・server が使う `shared/`) を変えたら、同じ PR で C++ 側か突き合わせ (`native/tests/parity/`) も直す。
+- C++ にルートを移したら、同じ PR で `server/src/lib/native-forward.ts` の `NATIVE_ROUTES` (Node から C++ へ転送する表) も足す。
+- `web/` は移植しない (ビルド済み `web/dist` を C++ が配信する)。Genius 連携は移植の対象外。
 
 ## やらないこと (現フェーズ)
 

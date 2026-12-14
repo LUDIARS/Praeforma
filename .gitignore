@@ -17,3 +17,7 @@ Thumbs.db
 !.anatomia/layers.json
 build-unity/
 .verification/
+
+# C++ 版 (native/) のビルド
+build-native/
+native/build*/
