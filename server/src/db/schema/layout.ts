@@ -14,7 +14,11 @@ import {
 import { projects } from './project.ts';
 import { objects } from './object.ts';
 import { SQLITE_STORAGE } from '../mode.ts';
-import { layouts as layoutsSqlite, layoutObjects as layoutObjectsSqlite } from '../sqlite-schema.ts';
+import {
+  layouts as layoutsSqlite,
+  layoutObjects as layoutObjectsSqlite,
+  cameras as camerasSqlite,
+} from '../sqlite-schema.ts';
 
 const layoutsPg = pgTable(
   'layouts',
@@ -76,7 +80,7 @@ export const layoutObjects = SQLITE_STORAGE
   ? (layoutObjectsSqlite as unknown as typeof layoutObjectsPg)
   : layoutObjectsPg;
 
-export const cameras = pgTable(
+const camerasPg = pgTable(
   'cameras',
   {
     id: text('id').primaryKey(),
@@ -99,3 +103,7 @@ export const cameras = pgTable(
     idxLayout: index('idx_cameras_layout').on(t.layoutId),
   }),
 );
+
+export const cameras = SQLITE_STORAGE
+  ? (camerasSqlite as unknown as typeof camerasPg)
+  : camerasPg;
