@@ -11,7 +11,7 @@ import { SCENE_MAP_DDL } from './scene-map-sqlite.ts';
 //         integer autoincrement / boolean → integer{boolean}。
 // 永続化対象外 (objects/assets 等も含めた最小集合)。 認証/個人データは持たない。
 
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 import type { CatchcopyOrigin } from '../../../shared/catchcopy.ts';
 import type { Contract, Measurement } from '../../../shared/spec-terms.ts';
 import { featureManualsSqlite, MANUAL_DDL } from './manual-sqlite.ts';
@@ -179,6 +179,22 @@ export const layoutObjects = sqliteTable('layout_objects', {
   ordinal: integer('ordinal').notNull().default(0),
   createdAt: ts('created_at').notNull().$defaultFn(now),
   updatedAt: ts('updated_at').notNull().$defaultFn(now),
+});
+
+// cameras (spec/schema/layout.md)。PG 版と同じ列。個人用モードでも layout 詳細が引けるように置く。
+export const cameras = sqliteTable('cameras', {
+  id: text('id').primaryKey(),
+  layoutId: text('layout_id').notNull(),
+  name: text('name').notNull().default('main'),
+  kind: text('kind').notNull().default('perspective'),
+  position: text('position', { mode: 'json' }).$type<number[]>().notNull().$defaultFn(() => [0, 5, -10]),
+  target: text('target', { mode: 'json' }).$type<number[]>().notNull().$defaultFn(() => [0, 0, 0]),
+  up: text('up', { mode: 'json' }).$type<number[]>().notNull().$defaultFn(() => [0, 1, 0]),
+  fov: real('fov').default(60.0),
+  orthoSize: real('ortho_size').default(10.0),
+  near: real('near').notNull().default(0.1),
+  far: real('far').notNull().default(1000.0),
+  isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
 });
 
 export const transitions = sqliteTable('transitions', {
@@ -474,7 +490,7 @@ export const sqliteTables = {
   projectVisuals: projectVisualsSqlite,
   projectConstraints: projectConstraintsSqlite,
   projects, projectMembers, dataDesigns, specFragments, domains, objects, objectAttrs, assets, objectAssets,
-  layouts, layoutObjects, specs, specTargets, specAcceptance,
+  layouts, layoutObjects, cameras, specs, specTargets, specAcceptance,
   codeGraphNodes, codeGraphEdges, codeGraphRuns, auditLog,
   transitions, specConversations, specMessages, ccLinks,
   uxScenarios, uxUseCases, uxCanvases, uxAnalysisRuns, uxBoundaryProposals,
@@ -543,6 +559,9 @@ export const SQLITE_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS layouts (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT, kind TEXT NOT NULL DEFAULT 'world-3d', is_default INTEGER NOT NULL DEFAULT 0, created_at INTEGER, updated_at INTEGER, deleted_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS layout_objects (id TEXT PRIMARY KEY, layout_id TEXT NOT NULL, object_id TEXT NOT NULL, position TEXT NOT NULL DEFAULT '[0,0,0]', rotation TEXT NOT NULL DEFAULT '[0,0,0]', scale TEXT NOT NULL DEFAULT '[1,1,1]', parent_layout_object_id TEXT, lock_transform INTEGER NOT NULL DEFAULT 0, ordinal INTEGER NOT NULL DEFAULT 0, created_at INTEGER, updated_at INTEGER)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS uq_layout_objects_layout_object ON layout_objects(layout_id, object_id)`,
+  `CREATE TABLE IF NOT EXISTS cameras (id TEXT PRIMARY KEY, layout_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT 'main', kind TEXT NOT NULL DEFAULT 'perspective', position TEXT NOT NULL DEFAULT '[0,5,-10]', target TEXT NOT NULL DEFAULT '[0,0,0]', up TEXT NOT NULL DEFAULT '[0,1,0]', fov REAL DEFAULT 60.0, ortho_size REAL DEFAULT 10.0, near REAL NOT NULL DEFAULT 0.1, far REAL NOT NULL DEFAULT 1000.0, is_default INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_cameras_layout_name ON cameras(layout_id, name)`,
+  `CREATE INDEX IF NOT EXISTS idx_cameras_layout ON cameras(layout_id)`,
   `CREATE TABLE IF NOT EXISTS transitions (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, from_layout_id TEXT NOT NULL, source_object_id TEXT, to_layout_id TEXT NOT NULL, trigger TEXT NOT NULL DEFAULT 'tap', condition TEXT NOT NULL DEFAULT '', label TEXT, ordinal INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 1, created_at INTEGER, updated_at INTEGER)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS uq_transitions_source_condition ON transitions(source_object_id, condition) WHERE source_object_id IS NOT NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS uq_transitions_layout_trigger_condition ON transitions(from_layout_id, trigger, condition) WHERE source_object_id IS NULL`,

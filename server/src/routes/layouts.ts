@@ -64,6 +64,17 @@ const cameraSchema = z.object({
   is_default: z.boolean().optional(),
 });
 
+/** pid の project に属する layout を引く。別 project の layout は無いものとして 404 にする。 */
+async function requireLayoutInProject(pid: string, lid: string) {
+  const [layout] = await getDb()
+    .select()
+    .from(layouts)
+    .where(and(eq(layouts.id, lid), eq(layouts.projectId, pid)))
+    .limit(1);
+  if (!layout) throw AppError.notFound();
+  return layout;
+}
+
 export function makeLayoutRouter(): Hono {
   const r = new Hono();
 
@@ -82,9 +93,9 @@ export function makeLayoutRouter(): Hono {
 
   r.get('/:lid', requireAuth, requireRole(ALL_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
+    const pid = c.req.param('pid')!;
     const lid = c.req.param('lid')!;
-    const [layout] = await getDb().select().from(layouts).where(eq(layouts.id, lid)).limit(1);
-    if (!layout) throw AppError.notFound();
+    const layout = await requireLayoutInProject(pid, lid);
     const placements = await getDb()
       .select()
       .from(layoutObjects)
@@ -150,6 +161,7 @@ export function makeLayoutRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const lid = c.req.param('lid')!;
+    await requireLayoutInProject(pid, lid);
     const body = await c.req.json().catch(() => null);
     const parsed = layoutUpdateSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
@@ -158,7 +170,7 @@ export function makeLayoutRouter(): Hono {
     if (parsed.data.description !== undefined) patch.description = parsed.data.description;
     if (parsed.data.kind !== undefined) patch.kind = parsed.data.kind;
     if (parsed.data.is_default !== undefined) patch.isDefault = parsed.data.is_default;
-    await getDb().update(layouts).set(patch).where(eq(layouts.id, lid));
+    await getDb().update(layouts).set(patch).where(and(eq(layouts.id, lid), eq(layouts.projectId, pid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -176,10 +188,11 @@ export function makeLayoutRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const lid = c.req.param('lid')!;
+    await requireLayoutInProject(pid, lid);
     await getDb()
       .update(layouts)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(eq(layouts.id, lid));
+      .where(and(eq(layouts.id, lid), eq(layouts.projectId, pid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -204,6 +217,7 @@ export function makeLayoutRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const lid = c.req.param('lid')!;
+    await requireLayoutInProject(pid, lid);
     const body = await c.req.json().catch(() => null);
     const parsed = layoutObjectsBulkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
@@ -289,6 +303,7 @@ export function makeLayoutRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const lid = c.req.param('lid')!;
+    await requireLayoutInProject(pid, lid);
     const body = await c.req.json().catch(() => null);
     const parsed = cameraSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
@@ -324,7 +339,9 @@ export function makeLayoutRouter(): Hono {
   r.patch('/:lid/cameras/:cid', requireAuth, requireRole(EDIT_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
+    const lid = c.req.param('lid')!;
     const cid = c.req.param('cid')!;
+    await requireLayoutInProject(pid, lid);
     const body = await c.req.json().catch(() => null);
     const parsed = cameraSchema.partial().safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
@@ -339,7 +356,10 @@ export function makeLayoutRouter(): Hono {
     if (parsed.data.near !== undefined) patch.near = parsed.data.near;
     if (parsed.data.far !== undefined) patch.far = parsed.data.far;
     if (parsed.data.is_default !== undefined) patch.isDefault = parsed.data.is_default;
-    await getDb().update(cameras).set(patch).where(eq(cameras.id, cid));
+    const inLayout = and(eq(cameras.id, cid), eq(cameras.layoutId, lid));
+    const [before] = await getDb().select({ id: cameras.id }).from(cameras).where(inLayout).limit(1);
+    if (!before) throw AppError.notFound();
+    await getDb().update(cameras).set(patch).where(inLayout);
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -348,7 +368,7 @@ export function makeLayoutRouter(): Hono {
       targetId: cid,
       meta: parsed.data,
     });
-    const [row] = await getDb().select().from(cameras).where(eq(cameras.id, cid)).limit(1);
+    const [row] = await getDb().select().from(cameras).where(inLayout).limit(1);
     if (!row) throw AppError.notFound();
     return c.json({ camera: row });
   });
@@ -356,8 +376,10 @@ export function makeLayoutRouter(): Hono {
   r.delete('/:lid/cameras/:cid', requireAuth, requireRole(EDIT_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
+    const lid = c.req.param('lid')!;
     const cid = c.req.param('cid')!;
-    await getDb().delete(cameras).where(eq(cameras.id, cid));
+    await requireLayoutInProject(pid, lid);
+    await getDb().delete(cameras).where(and(eq(cameras.id, cid), eq(cameras.layoutId, lid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
