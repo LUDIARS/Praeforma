@@ -13,6 +13,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/objects$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs$/ },
