@@ -30,8 +30,8 @@ set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #6 の Linux ビルド修正を含む)。ctx.raw_query (PR #8) が要る段で、マージ後の commit に上げる
-	GIT_TAG 0c685221b45284adc28409f7d01e3c82251f614a
+	#main (PR #6 の Linux ビルド修正と、PR #8 の ctx.raw_query を含む)
+	GIT_TAG 1ac5e4937011c871298113fe4038c07e3f83bc64
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 

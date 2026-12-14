@@ -18,10 +18,22 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
+  // 段2: 書き込み
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domains$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/domains\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/domains\/[^/]+$/ },
 ];
 
 export function isNativeRoute(method: string, path: string): boolean {
   return NATIVE_ROUTES.some((route) => route.method === method && route.path.test(path));
+}
+
+/**
+ * 書き込みを C++ へ渡してよいか。C++ はまだ Concordia への管理イベントを送らないので、
+ * 送信が有効なとき (CONCORDIA の送り先がある) は書き込みを Node 版で処理する。読み取りは常に渡す。
+ */
+export function shouldForward(method: string, managementEventsEnabled: boolean): boolean {
+  return method === 'GET' || !managementEventsEnabled;
 }
 
 /**

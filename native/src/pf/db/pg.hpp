@@ -55,6 +55,10 @@ public:
 	}
 
 	void for_each(const std::function<void(const Row&)>& fn);
+	//結果の行を使わない実行 (INSERT / UPDATE / DELETE)
+	void run() {
+		for_each([](const Row&) {});
+	}
 	template <class F>
 	auto first(F&& fn) -> std::optional<std::invoke_result_t<F, const Row&>> {
 		std::optional<std::invoke_result_t<F, const Row&>> out;

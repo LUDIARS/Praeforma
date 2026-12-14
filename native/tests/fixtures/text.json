@@ -3623,5 +3623,1390 @@
    " 000000000 +0000\tcommit",
    "1970-01-01T00:00:00.000Z"
   ]
+ ],
+ "query": [
+  [
+   "",
+   "q",
+   null
+  ],
+  [
+   "q=1",
+   "q",
+   "1"
+  ],
+  [
+   "q=1&q=2",
+   "q",
+   "1"
+  ],
+  [
+   "a=1&q=2",
+   "q",
+   "2"
+  ],
+  [
+   "qq=1&q=2",
+   "q",
+   "2"
+  ],
+  [
+   "q",
+   "q",
+   ""
+  ],
+  [
+   "q&x=1",
+   "q",
+   ""
+  ],
+  [
+   "q=",
+   "q",
+   ""
+  ],
+  [
+   "x=1?q=2",
+   "q",
+   null
+  ],
+  [
+   "q=a+b",
+   "q",
+   "a b"
+  ],
+  [
+   "q=a%20b",
+   "q",
+   "a b"
+  ],
+  [
+   "q=%E6%97%A5",
+   "q",
+   "日"
+  ],
+  [
+   "q=%E6%97",
+   "q",
+   "%E6%97"
+  ],
+  [
+   "q=%ZZ%41",
+   "q",
+   "%ZZA"
+  ],
+  [
+   "q=%41%E6%97%A5%FF%42",
+   "q",
+   "%41%E6%97%A5%FF%42"
+  ],
+  [
+   "%71=1",
+   "q",
+   "1"
+  ],
+  [
+   "%71=1&q=2",
+   "q",
+   "2"
+  ],
+  [
+   "q=2&%71=1",
+   "q",
+   "2"
+  ],
+  [
+   "a+b=1",
+   "a b",
+   "1"
+  ],
+  [
+   "=1&q=3",
+   "q",
+   "3"
+  ],
+  [
+   "&&q=4",
+   "q",
+   "4"
+  ],
+  [
+   "q=%ED%A0%80",
+   "q",
+   "%ED%A0%80"
+  ],
+  [
+   "q=%C0%AF",
+   "q",
+   "%C0%AF"
+  ],
+  [
+   "q=%F4%90%80%80",
+   "q",
+   "%F4%90%80%80"
+  ],
+  [
+   "q=%F0%9F%98%80",
+   "q",
+   "😀"
+  ],
+  [
+   "q=100%",
+   "q",
+   "100%"
+  ],
+  [
+   "q=%2",
+   "q",
+   "%2"
+  ],
+  [
+   "q=a=b",
+   "q",
+   "a=b"
+  ],
+  [
+   "limit=1&limit=2",
+   "limit",
+   "1"
+  ],
+  [
+   "x=%25&q=%2B",
+   "q",
+   "+"
+  ],
+  [
+   "%2=1&q=5",
+   "q",
+   "5"
+  ],
+  [
+   "q=%E3%80%80tie",
+   "q",
+   "　tie"
+  ],
+  [
+   "team=Org-C&q=linked",
+   "team",
+   "Org-C"
+  ]
+ ],
+ "zod": [
+  {
+   "schema": "domainRegistration",
+   "input": null,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received null"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": "x",
+   "flatten": {
+    "formErrors": [
+     "Expected object, received string"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": 1,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received number"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": [],
+   "flatten": {
+    "formErrors": [
+     "Expected object, received array"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {},
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": ""
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at least 1 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at most 200 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at most 200 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": 1
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Expected string, received number"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "color": "#12345g",
+    "icon": null,
+    "description": null,
+    "parent_id": 3
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "color": [
+      "Invalid"
+     ],
+     "parent_id": [
+      "Expected string, received number"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "color": "#123456\n"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "color": [
+      "Invalid"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   },
+   "data": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "max_count": 0
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Number must be greater than 0"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "max_count": -1.5
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected integer, received float",
+      "Number must be greater than 0"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "max_count": 1.5
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected integer, received float"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "max_count": 1e+300
+   },
+   "data": {
+    "name": "ok",
+    "max_count": 1e+300
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "max_count": "1"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected number, received string"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "required_attrs": [
+     {
+      "name": "",
+      "type": "x",
+      "extra": 1
+     },
+     {
+      "name": "n",
+      "type": "enum",
+      "enum": [
+       "a",
+       1
+      ]
+     },
+     "bad",
+     {
+      "type": "number",
+      "default": {
+       "a": [
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "required_attrs": [
+      "String must contain at least 1 character(s)",
+      "Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'enum', received 'x'",
+      "Expected string, received number",
+      "Expected object, received string",
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "required_attrs": {}
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "required_attrs": [
+      "Expected array, received object"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "anatomia_domain": ""
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "anatomia_domain": [
+      "String must contain at least 1 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "core",
+     "value": "  "
+    }
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "definition": [
+      "String must contain at least 1 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "other",
+     "value": " v "
+    }
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "definition": [
+      "Invalid enum value. Expected 'core' | 'business', received 'other'"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "business",
+     "value": " v ",
+     "extra": true
+    },
+    "unknown": 1
+   },
+   "data": {
+    "name": "ok",
+    "definition": {
+     "kind": "business",
+     "value": "v"
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "definition": null
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "definition": [
+      "Expected object, received null"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "x",
+    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "icon": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "description": [
+      "String must contain at most 2000 character(s)"
+     ],
+     "icon": [
+      "String must contain at most 80 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "name": "ok",
+    "exact": [
+     1,
+     2,
+     3
+    ],
+    "few": [
+     "a"
+    ],
+    "n": -2
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "exact": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "few": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "n": 11
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "exact": "x",
+    "few": [
+     1,
+     2
+    ],
+    "n": true
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": null,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received null"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": "x",
+   "flatten": {
+    "formErrors": [
+     "Expected object, received string"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": 1,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received number"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": [],
+   "flatten": {
+    "formErrors": [
+     "Expected object, received array"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {},
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": ""
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at least 1 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at most 200 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "String must contain at most 200 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": 1
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Expected string, received number"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "color": "#12345g",
+    "icon": null,
+    "description": null,
+    "parent_id": 3
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "color": [
+      "Invalid"
+     ],
+     "parent_id": [
+      "Expected string, received number"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "color": "#123456\n"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "color": [
+      "Invalid"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   },
+   "data": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "max_count": 0
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Number must be greater than 0"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "max_count": -1.5
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected integer, received float",
+      "Number must be greater than 0"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "max_count": 1.5
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected integer, received float"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "max_count": 1e+300
+   },
+   "data": {
+    "name": "ok",
+    "max_count": 1e+300
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "max_count": "1"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "max_count": [
+      "Expected number, received string"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "required_attrs": [
+     {
+      "name": "",
+      "type": "x",
+      "extra": 1
+     },
+     {
+      "name": "n",
+      "type": "enum",
+      "enum": [
+       "a",
+       1
+      ]
+     },
+     "bad",
+     {
+      "type": "number",
+      "default": {
+       "a": [
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "required_attrs": [
+      "String must contain at least 1 character(s)",
+      "Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'enum', received 'x'",
+      "Expected string, received number",
+      "Expected object, received string",
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "required_attrs": {}
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "required_attrs": [
+      "Expected array, received object"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "anatomia_domain": ""
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "anatomia_domain": [
+      "String must contain at least 1 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "core",
+     "value": "  "
+    }
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "other",
+     "value": " v "
+    }
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "business",
+     "value": " v ",
+     "extra": true
+    },
+    "unknown": 1
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "definition": null
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "x",
+    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "icon": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "description": [
+      "String must contain at most 2000 character(s)"
+     ],
+     "icon": [
+      "String must contain at most 80 character(s)"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "name": "ok",
+    "exact": [
+     1,
+     2,
+     3
+    ],
+    "few": [
+     "a"
+    ],
+    "n": -2
+   },
+   "data": {
+    "name": "ok"
+   }
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "exact": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "few": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "n": 11
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "exact": "x",
+    "few": [
+     1,
+     2
+    ],
+    "n": true
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": null,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received null"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": "x",
+   "flatten": {
+    "formErrors": [
+     "Expected object, received string"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": 1,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received number"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": [],
+   "flatten": {
+    "formErrors": [
+     "Expected object, received array"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": {},
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": ""
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": 1
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "color": "#12345g",
+    "icon": null,
+    "description": null,
+    "parent_id": 3
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "color": "#123456\n"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "max_count": 0
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "max_count": -1.5
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "max_count": 1.5
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "max_count": 1e+300
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "max_count": "1"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "required_attrs": [
+     {
+      "name": "",
+      "type": "x",
+      "extra": 1
+     },
+     {
+      "name": "n",
+      "type": "enum",
+      "enum": [
+       "a",
+       1
+      ]
+     },
+     "bad",
+     {
+      "type": "number",
+      "default": {
+       "a": [
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "required_attrs": {}
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "anatomia_domain": ""
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "core",
+     "value": "  "
+    }
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "other",
+     "value": " v "
+    }
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "business",
+     "value": " v ",
+     "extra": true
+    },
+    "unknown": 1
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "definition": null
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "x",
+    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "icon": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "name": "ok",
+    "exact": [
+     1,
+     2,
+     3
+    ],
+    "few": [
+     "a"
+    ],
+    "n": -2
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "exact": [
+      "Array must contain exactly 4 element(s)"
+     ],
+     "few": [
+      "Array must contain at least 2 element(s)"
+     ],
+     "n": [
+      "Number must be greater than or equal to -1.5"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "exact": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "few": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "n": 11
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "exact": [
+      "Array must contain exactly 4 element(s)"
+     ],
+     "few": [
+      "Array must contain at most 3 element(s)"
+     ],
+     "n": [
+      "Number must be less than or equal to 10"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "exact": "x",
+    "few": [
+     1,
+     2
+    ],
+    "n": true
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "exact": [
+      "Expected array, received string"
+     ],
+     "few": [
+      "Expected string, received number",
+      "Expected string, received number"
+     ],
+     "n": [
+      "Expected number, received boolean"
+     ]
+    }
+   }
+  }
  ]
 }

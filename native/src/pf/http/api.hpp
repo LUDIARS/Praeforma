@@ -1,5 +1,6 @@
 #pragma once
 //API ハンドラの共通部品: DB の接続を借りる、個人用モードの利用者、requireRole、pagination、JSON 応答
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -39,6 +40,26 @@ struct Page {
 Page parse_pagination(const portus::RequestContext& ctx);
 //limit / offset を bind する (node-postgres と同じく String(n)。整数でなければ Postgres が拒む)
 void bind_number(db::Statement& stmt, int index, double value);
+
+//--- 書き込み ---
+
+//ulid() (ulid パッケージ): 時刻 48 bit + 乱数 80 bit を Crockford の base32 で 26 文字
+std::string new_ulid();
+//new Date() を node-postgres に渡したときと同じ時刻 (ms 精度) の文字列
+std::string now_timestamp();
+//c.req.json().catch(() => null)。読めなければ空
+std::optional<lapilli::Json> request_json(const portus::RequestContext& ctx);
+
+//recordAudit (lib/audit.ts)。失敗しても応答は壊さない (警告を出して続ける)。
+//  管理イベント (Concordia) への送信は持たない: 送信が有効な Node 版は書き込みを C++ へ転送しない
+struct AuditEntry {
+	std::string project_id;
+	std::string action;
+	std::optional<std::string> target_kind;
+	std::optional<std::string> target_id;
+	std::optional<lapilli::Json> meta;	//無ければ {}
+};
+void record_audit(db::Connection& db, const AuditEntry& entry);
 
 //c.req.query(name)。無ければ空
 std::string query_param(const portus::RequestContext& ctx, std::string_view name);

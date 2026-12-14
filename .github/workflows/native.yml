@@ -34,3 +34,6 @@ jobs:
       # 使い捨ての Postgres クラスタを立て、migration を当てて Node 版 (個人用 + Postgres) と突き合わせる
       - name: Parity with the Node server (personal mode + Postgres)
         run: node native/tests/parity/local-parity.mjs --native build-native/praeforma-native
+      # 書き込み (段 2): Node 直・C++ 直・Node 経由転送の 3 通りで、応答と書き込み後の DB 内容を突き合わせる
+      - name: Write parity with the Node server
+        run: node native/tests/parity/write-parity.mjs --native build-native/praeforma-native
