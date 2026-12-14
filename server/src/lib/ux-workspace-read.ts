@@ -46,17 +46,11 @@ export async function readWorkspace(pid: string, scenarioId: string) {
   const scenesCurrent = await scenarioScenesCurrent(pid, canvas.frames);
   const analysisById = new Map(analyses.map((item) => [item.id, item]));
   const latestAnalysis = analyses[0] ?? null;
-  const normalizedLatestAnalysis = latestAnalysis
-    ? {
-      ...latestAnalysis,
-      geniusQuery: Object.keys(latestAnalysis.geniusQuery).length > 0 ? latestAnalysis.geniusQuery : null,
-    }
-    : null;
   return {
     scenario,
     useCases,
     canvas,
-    latestAnalysis: normalizedLatestAnalysis,
+    latestAnalysis,
     proposals: proposals.map((proposal) => {
       const proposalAnalysis = analysisById.get(proposal.analysisId);
       const isCurrent = proposalAnalysis !== undefined

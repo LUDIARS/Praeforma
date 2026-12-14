@@ -233,7 +233,6 @@ app.route('/api/projects/:pid/cc', makeCcRouter(ccOpts));
 app.route('/api/projects/:pid/ux-design', makeUxDesignRouter({
   claudeBin: config.claudeBin,
   anatomia: { baseUrl: config.anatomiaUrl, token: config.anatomiaToken },
-  genius: { baseUrl: config.geniusUrl },
 }));
 // Cc run 状態の取り込み (30s)。 未設定なら何もしない。
 if (config.ccUrl) {

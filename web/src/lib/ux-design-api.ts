@@ -63,7 +63,6 @@ export interface BoundaryProposal {
   unresolvedQuestions: string[];
   alternatives: string[];
   existingDomainRefs: string[];
-  geniusAssessments: Array<{ card_id: string; applicability: string; rationale: string }>;
   humanQuestions: string[];
   rationale: string;
   confidence: number | null;
@@ -74,13 +73,6 @@ export interface BoundaryProposal {
   isCurrent: boolean;
 }
 
-export interface GeniusCardReference {
-  card_id: string;
-  title: string;
-  applicability: string;
-  source_revision: string | null;
-}
-
 export interface BoundaryDecision {
   id: string;
   proposalId: string;
@@ -89,9 +81,6 @@ export interface BoundaryDecision {
   resultBoundaries: BoundaryDefinition[];
   createdAt: string;
   decidedBy: string;
-  geniusPublishStatus?: 'not_requested' | 'publishing' | 'published' | 'failed';
-  geniusCardId?: string | null;
-  geniusError?: string | null;
 }
 
 export interface UxAnalysis {
@@ -103,7 +92,6 @@ export interface UxAnalysis {
   visibility: 'public' | 'sensitive';
   status: 'running' | 'completed' | 'error';
   anatomiaSourceRevision: string | null;
-  geniusQuery: { text: string; cards: Array<{ id: string; situation: string; judgment: string; rationale: string; confidence: number; score: number | null; sourceRef: string | null }> } | null;
   errorCode: string | null;
   requestedBy: string;
   createdAt: string;
@@ -243,7 +231,7 @@ export const uxDesignApi = {
   analyze: (
     projectId: string,
     scenarioId: string,
-    body: { expected_revision: number; use_case_ids?: string[]; note?: string; visibility: 'public' | 'sensitive' },
+    body: { expected_revision: number; use_case_ids?: string[]; note?: string },
   ) => req<{ analysis: UxAnalysis; proposals: BoundaryProposal[] }>(`${root(projectId)}/scenarios/${scenarioId}/analysis`, {
     method: 'POST', body: JSON.stringify(body),
   }),
