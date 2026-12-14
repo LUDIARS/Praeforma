@@ -292,6 +292,26 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 		});
 	});
 
+	//layouts.ts: GET /:lid (別 project の layout は 404。削除済みでも返す)
+	r.emplace_back("GET", base + "/layouts/{lid}", [&app](RequestContext& ctx) -> Reply {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
+			const std::string lid = path_param(ctx, "lid");
+			auto stmt = db.prepare(sql(tables::layouts(), "WHERE (\"id\" = ? AND \"project_id\" = ?) LIMIT ?"));
+			stmt.bind_all(lid, pid, 1);
+			const auto layout = first_row(stmt, tables::layouts());
+			if (!layout) throw AppError::not_found();
+			auto placements = db.prepare(sql(tables::layout_objects(), "WHERE \"layout_id\" = ? ORDER BY \"ordinal\" ASC"));
+			placements.bind_all(lid);
+			auto cams = db.prepare(sql(tables::cameras(), "WHERE \"layout_id\" = ? ORDER BY \"name\" ASC"));
+			cams.bind_all(lid);
+			Json body = Json::object();
+			body["layout"] = *layout;
+			body["layout_objects"] = all_rows(placements, tables::layout_objects());
+			body["cameras"] = all_rows(cams, tables::cameras());
+			return json_reply(body);
+		});
+	});
+
 	//transitions.ts
 	r.emplace_back("GET", base + "/transitions", [&app](RequestContext& ctx) -> Reply {
 		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {

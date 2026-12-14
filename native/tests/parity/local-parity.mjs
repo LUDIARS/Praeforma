@@ -232,7 +232,7 @@ try {
   const child = (await post('POST', `${P}/domains`, { name: 'A child', parent_id: root.id,
     required_attrs: [{ name: 'hp', type: 'number', default: 0.1 }, { name: 'mp', type: 'number', default: 1e21 }] })).domain;
   const obj1 = (await post('POST', `${P}/objects`, { domain_id: child.id, label: 'ラベル', description: ' 説明 ' })).object;
-  await post('POST', `${P}/objects`, { domain_id: root.id, label: 'b-object' });
+  const obj2 = (await post('POST', `${P}/objects`, { domain_id: root.id, label: 'b-object' })).object;
   await post('PUT', `${P}/objects/${obj1.id}/attrs`, { attrs: [
     { key: 'k', value: { a: 0.1, b: 1e21, c: '\u2028\u00e9"q"', d: [1.5, -0, 123456789012], e: null } },
     { key: 'flag', value: true }] });
@@ -240,6 +240,16 @@ try {
   const lay2 = (await post('POST', `${P}/layouts`, { name: 'Alpha', kind: 'ui-2d' })).layout;
   const tr = (await post('POST', `${P}/transitions`, { from_layout_id: lay1.id, to_layout_id: lay2.id, label: 'go', ordinal: 1 })).transition;
   await post('POST', `${P}/transitions`, { from_layout_id: lay2.id, to_layout_id: lay1.id, ordinal: 0 });
+  // 配置とカメラ (real の値・transform の配列)。別 project の layout と削除済みの layout も引く
+  await post('PUT', `${P}/layouts/${lay1.id}/objects`, { items: [
+    { object_id: obj1.id, position: [1.5, -0, 1e21], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ordinal: 2, lock_transform: true },
+    { object_id: obj2.id, position: [0.1, 0.2, 0.3], ordinal: 0 },
+  ] });
+  await post('POST', `${P}/layouts/${lay1.id}/cameras`, { name: 'Side', kind: 'orthographic', ortho_size: 0.1, near: 0.3, far: 1e6 }, [200, 201]);
+  await post('POST', `${P}/layouts/${lay1.id}/cameras`, { name: 'Front', fov: 33.333333, position: [0, 1.6, -5], target: [0, 0, 0], up: [0, 1, 0], is_default: true }, [200, 201]);
+  const otherLay = (await post('POST', `/api/projects/${other.id}/layouts`, { name: 'Elsewhere' })).layout;
+  const goneLay = (await post('POST', `${P}/layouts`, { name: 'Gone layout' })).layout;
+  await post('DELETE', `${P}/layouts/${goneLay.id}`, undefined, [200, 204]);
   await post('POST', `${P}/specs`, { code: 'S-1', title: '一つ目', status: 'review', preconditions: ['前提'], targets: [{ kind: 'domain', ref_id: root.id }] });
   await post('POST', `${P}/specs`, { code: 'S-2', title: 'two', targets: [{ kind: 'domain', ref_id: child.id }] });
   const m = (o) => ({ id: 'm1', subject: '', metric: 'Latency', unit: 'ms', method: '', period: '', target: '', observed: null, ...o });
@@ -277,7 +287,8 @@ try {
     `${P}/objects?limit=0`, `${P}/objects?limit=abc`, `${P}/objects?offset=-1`, `${P}/objects?limit=500`, `${P}/objects?limit=1.5`,
     `${P}/objects?limit=0x2`, `${P}/objects?limit=%201%20`, `${P}/objects?limit=1&limit=2`, `${P}/objects?domain=`,
     `${P}/objects/${obj1.id}`, `${P}/objects/missing`,
-    `${P}/layouts`, `${P}/transitions`, `${P}/transitions?from_layout_id=${lay2.id}`, `${P}/transitions/${tr.id}`, `${P}/transitions/missing`,
+    `${P}/layouts`, `${P}/layouts/${lay1.id}`, `${P}/layouts/${lay2.id}`, `${P}/layouts/${goneLay.id}`, `${P}/layouts/${otherLay.id}`,
+    `/api/projects/${other.id}/layouts/${otherLay.id}`, `${P}/layouts/missing`, `${P}/transitions`, `${P}/transitions?from_layout_id=${lay2.id}`, `${P}/transitions/${tr.id}`, `${P}/transitions/missing`,
     `${P}/specs`, `${P}/specs?status=review`, `${P}/specs?limit=1&offset=1`,
     `${P}/specs/${termsSpec.id}`, `${P}/specs/${rawSpec.id}`, `${P}/specs/${badSpec.id}`, `${P}/specs/missing`,
     `/api/projects/${other.id}/specs/${termsSpec.id}`,
