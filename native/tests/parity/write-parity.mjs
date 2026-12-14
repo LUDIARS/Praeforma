@@ -219,6 +219,61 @@ const steps = [
   { label: 'widget create bad', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/widgets`, body: { widget: 'slider', label: '', action: 'jump' } },
   { label: 'widget create deleted layout', method: 'POST', path: (c) => `${c.P}/layouts/${c.scene}/widgets`, body: { widget: 'button', label: 'x' } },
   { label: 'widget create other project', method: 'POST', path: (c) => `${c.P}/layouts/${c.otherLayout}/widgets`, body: { widget: 'button', label: 'x' } },
+  // 段3: プロジェクトの制約 (routes/project-constraints.ts)。種類ごと・作った順、版一致で更新・削除
+  { label: 'constraints empty', method: 'GET', path: (c) => `${c.P}/constraints` },
+  { label: 'constraint create', method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con1', body: { kind: 'other', title: '  予算  ', detail: '  上限 100  ' } },
+  { label: 'constraint create default detail', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con2', body: { kind: 'technical', title: 'Unity 6' } },
+  { label: 'constraint create planning', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con3', body: { kind: 'planning', title: 'A' } },
+  { label: 'constraint create trimmed newline', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con4', body: { kind: 'planning', title: ' \n B \r\n', detail: '1\n2' } },
+  { label: 'constraint create extra key', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'other', title: 'x', extra: 1 } },
+  { label: 'constraint create bad', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'x', title: 'a\nb', detail: 5 } },
+  { label: 'constraint create long', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'other', title: 'x'.repeat(81), detail: 'y'.repeat(4001) } },
+  { label: 'constraint create blank title', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'other', title: '   ' } },
+  { label: 'constraint create not json', method: 'POST', path: (c) => `${c.P}/constraints`, raw: 'kind=other' },
+  { label: 'constraints list', method: 'GET', path: (c) => `${c.P}/constraints` },
+  { label: 'constraint update', method: 'PUT', path: (c) => `${c.P}/constraints/${c.con1}`, body: { kind: 'technical', title: 'T', detail: 'd', expectedRevision: 1 } },
+  { label: 'constraint update stale', method: 'PUT', path: (c) => `${c.P}/constraints/${c.con1}`, body: { kind: 'technical', title: 'T2', expectedRevision: 1 } },
+  { label: 'constraint update default detail', method: 'PUT', path: (c) => `${c.P}/constraints/${c.con4}`, body: { kind: 'planning', title: 'B2', expectedRevision: 1 } },
+  { label: 'constraint update missing', method: 'PUT', path: (c) => `${c.P}/constraints/missing`, body: { kind: 'other', title: 'x', expectedRevision: 1 } },
+  { label: 'constraint update other project', method: 'PUT', path: (c) => `${c.P}/constraints/${c.otherConstraint}`, body: { kind: 'other', title: 'hijack', expectedRevision: 1 } },
+  { label: 'constraint update bad revision', method: 'PUT', path: (c) => `${c.P}/constraints/${c.con2}`, body: { kind: 'other', title: 'x', expectedRevision: 0 } },
+  { label: 'constraint update missing fields', method: 'PUT', path: (c) => `${c.P}/constraints/${c.con2}`, body: { expectedRevision: 1.5 } },
+  { label: 'constraint delete no revision', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}` },
+  { label: 'constraint delete empty revision', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=` },
+  { label: 'constraint delete text revision', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=abc` },
+  { label: 'constraint delete fraction', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=1.5` },
+  { label: 'constraint delete stale', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=1` },
+  { label: 'constraint delete', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=2` },
+  { label: 'constraint delete again', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con1}?expectedRevision=2` },
+  { label: 'constraint delete spaced', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con3}?expectedRevision=%201%20` },
+  { label: 'constraint delete hex and first wins', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.con4}?expectedRevision=0x2&expectedRevision=9` },
+  { label: 'constraint delete other project', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.otherConstraint}?expectedRevision=1` },
+  { label: 'constraints list after', method: 'GET', path: (c) => `${c.P}/constraints` },
+  { label: 'constraints project not mine', method: 'GET', path: () => '/api/projects/missing/constraints' },
+  { label: 'constraints as programmer', method: 'GET', path: (c) => `${c.V}/constraints` },
+  { label: 'constraint create as programmer', method: 'POST', path: (c) => `${c.V}/constraints`, body: { kind: 'other', title: 'x' } },
+  { label: 'constraints deleted project', method: 'GET', path: (c) => `${c.G}/constraints` },
+  { label: 'constraint create deleted project', method: 'POST', path: (c) => `${c.G}/constraints`, body: { kind: 'bad' } },
+  // UX/Goal (routes/project-ux-goal.ts)。省いた欄は保存済みの値を残す。キャッチコピーの origin
+  { label: 'ux-goal empty', method: 'GET', path: (c) => `${c.P}/ux-goal` },
+  { label: 'ux-goal put', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: ' e ', design: 'd', goal: 'g', expectedRevision: 0 } },
+  { label: 'ux-goal put all', method: 'PUT', path: (c) => `${c.P}/ux-goal`,
+    body: { experience: 'e2', design: 'd2', goal: 'g2', story: 's', emotions: 'em', target: 't', catchcopy: '  コピー  ', expectedRevision: 1 } },
+  { label: 'ux-goal keep omitted', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'e3', design: '', goal: '', expectedRevision: 2 } },
+  { label: 'ux-goal same catchcopy', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'e3', design: '', goal: '', catchcopy: 'コピー', expectedRevision: 3 } },
+  { label: 'ux-goal stale', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'x', design: '', goal: '', expectedRevision: 3 } },
+  { label: 'ux-goal multiline catchcopy', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'x', design: '', goal: '', catchcopy: 'a\nb', expectedRevision: 4 } },
+  { label: 'ux-goal bad', method: 'PUT', path: (c) => `${c.P}/ux-goal`,
+    body: { experience: 1, design: 'x'.repeat(20001), catchcopy: 'c'.repeat(81), story: null, expectedRevision: -1, extra: true } },
+  { label: 'ux-goal not json', method: 'PUT', path: (c) => `${c.P}/ux-goal`, raw: '{' },
+  { label: 'ux-goal clear catchcopy', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'e4', design: 'd4', goal: 'g4', catchcopy: '   ', expectedRevision: 4 } },
+  { label: 'ux-goal after', method: 'GET', path: (c) => `${c.P}/ux-goal` },
+  { label: 'ux-goal project not mine', method: 'PUT', path: () => '/api/projects/missing/ux-goal', body: {} },
+  { label: 'ux-goal as programmer', method: 'GET', path: (c) => `${c.V}/ux-goal` },
+  { label: 'ux-goal put as programmer', method: 'PUT', path: (c) => `${c.V}/ux-goal`, body: { experience: '', design: '', goal: '', expectedRevision: 0 } },
+  { label: 'ux-goal deleted project', method: 'GET', path: (c) => `${c.G}/ux-goal` },
+  { label: 'ux-goal put deleted project', method: 'PUT', path: (c) => `${c.G}/ux-goal`, body: { experience: '', design: '', goal: '', expectedRevision: 0 } },
+  { label: 'ux-goal put deleted project catchcopy', method: 'PUT', path: (c) => `${c.G}/ux-goal`, body: { experience: '', design: '', goal: '', catchcopy: 'x', expectedRevision: 0 } },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -283,6 +338,12 @@ async function runMode(mode, pg, work) {
     ctx.otherSpec = (await seed('POST', `/api/projects/${other.id}/specs`, {
       code: 'F-1', title: 'Foreign spec', targets: [{ kind: 'domain', ref_id: ctx.otherDomain }], acceptance: [{ text: 'f', id: 'acc-foreign' }],
     })).spec.id;
+    ctx.otherConstraint = (await seed('POST', `/api/projects/${other.id}/constraints`, { kind: 'other', title: 'Foreign' })).constraint.id;
+    // 編集できない役割 (programmer) の project と、削除済みの project (メンバーのまま)
+    const vProject = (await seed('POST', '/api/projects', { name: 'Programmer', org_id: 'org-w' })).project;
+    ctx.V = `/api/projects/${vProject.id}`;
+    const gProject = (await seed('POST', '/api/projects', { name: 'Gone', org_id: 'org-w' })).project;
+    ctx.G = `/api/projects/${gProject.id}`;
     // designer の経路: 別の project を作り、配置を置いてから自分の役割を designer に下げる
     const dProject = (await seed('POST', '/api/projects', { name: 'Designer', org_id: 'org-w' })).project;
     ctx.D = `/api/projects/${dProject.id}`;
@@ -301,11 +362,15 @@ async function runMode(mode, pg, work) {
       const db = new Client({ connectionString: url });
       await db.connect();
       await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
+      await db.query(`UPDATE project_members SET role = 'programmer' WHERE project_id = $1`, [vProject.id]);
+      await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
       await db.end();
     }
 
     const transcript = [];
     for (const step of steps) {
+      // 一覧が作成時刻の順で、同じ ms の行は ULID (乱数) の順になるので、時刻をずらす
+      if (step.delay) await new Promise((r) => setTimeout(r, step.delay));
       const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
@@ -330,6 +395,8 @@ async function runMode(mode, pg, work) {
     transcript.push('-- spec_targets', ...await dump(`SELECT row_to_json(t) AS row FROM (SELECT * FROM spec_targets ORDER BY id) t`));
     transcript.push('-- spec_acceptance', ...await dump(`SELECT row_to_json(a) AS row FROM spec_acceptance a JOIN specs s ON s.id = a.spec_id ORDER BY s.code, a.ordinal, a.text`));
     transcript.push('-- transitions', ...await dump(`SELECT row_to_json(t) AS row FROM transitions t JOIN projects p ON p.id = t.project_id ORDER BY p.name, t.ordinal, t.trigger, t.condition`));
+    transcript.push('-- project_constraints', ...await dump(`SELECT row_to_json(k) AS row FROM project_constraints k JOIN projects p ON p.id = k.project_id ORDER BY p.name, k.title`));
+    transcript.push('-- projects ux', ...await dump(`SELECT row_to_json(u) AS row FROM (SELECT name, ux_experience, ux_design, ux_goal, ux_story, ux_emotions, ux_catchcopy, ux_catchcopy_origin, ux_target, ux_goal_revision, updated_at FROM projects ORDER BY name) u`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

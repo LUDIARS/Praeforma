@@ -42,16 +42,27 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/widgets$/ },
+  // 段3: 仕様・設計の群
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/constraints$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/constraints$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/constraints\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/constraints\/[^/]+$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
 ];
 
 /**
- * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs ルートは成功時に onChange(pid) を呼ぶ。
+ * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs・constraints・ux-goal ルートは成功時に onChange(pid) を呼ぶ。
  * 自動更新の予約は Node 版が持つので、C++ へ転送して 2xx が返ったら Node 版がこの pid で知らせる。
  */
 const MATERIAL_CHANGE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/([^/]+)\/specs$/ },
   { method: 'PATCH', path: /^\/api\/projects\/([^/]+)\/specs\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/specs\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/([^/]+)\/constraints$/ },
+  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/ux-goal$/ },
 ];
 
 /** 材料が変わる書き込みならその project id、違えば null。 */

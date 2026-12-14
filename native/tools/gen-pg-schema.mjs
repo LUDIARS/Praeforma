@@ -18,6 +18,7 @@ const TABLES = [
   ['spec', 'specs', 'specs'],
   ['spec', 'specTargets', 'spec_targets'],
   ['spec', 'specAcceptance', 'spec_acceptance'],
+  ['project-constraint', 'projectConstraints', 'project_constraints'],
 ];
 
 const KIND = {

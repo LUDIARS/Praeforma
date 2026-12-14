@@ -41,5 +41,6 @@ const Table& transitions();
 const Table& specs();
 const Table& spec_targets();
 const Table& spec_acceptance();
+const Table& project_constraints();
 
 }

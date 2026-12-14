@@ -206,11 +206,11 @@ std::shared_ptr<StringSchema> StringSchema::with(Check check) const {
 	next->checks_.push_back(std::move(check));
 	return next;
 }
-std::shared_ptr<StringSchema> StringSchema::trim() const { return with({ Check::trim, 0, {} }); }
-std::shared_ptr<StringSchema> StringSchema::min(double n) const { return with({ Check::min, n, {} }); }
-std::shared_ptr<StringSchema> StringSchema::max(double n) const { return with({ Check::max, n, {} }); }
-std::shared_ptr<StringSchema> StringSchema::regex(std::function<bool(const std::string&)> test) const {
-	return with({ Check::regex, 0, std::move(test) });
+std::shared_ptr<StringSchema> StringSchema::trim() const { return with({ Check::trim, 0, {}, {} }); }
+std::shared_ptr<StringSchema> StringSchema::min(double n) const { return with({ Check::min, n, {}, {} }); }
+std::shared_ptr<StringSchema> StringSchema::max(double n) const { return with({ Check::max, n, {}, {} }); }
+std::shared_ptr<StringSchema> StringSchema::regex(std::function<bool(const std::string&)> test, std::string message) const {
+	return with({ Check::regex, 0, std::move(test), std::move(message) });
 }
 
 std::optional<Json> StringSchema::parse(const Json* value, Context& ctx) const {
@@ -231,7 +231,7 @@ std::optional<Json> StringSchema::parse(const Json* value, Context& ctx) const {
 				ctx.add("String must contain at most " + js_number(check.value) + " character(s)");
 			break;
 		case Check::regex:
-			if (!check.test(s)) ctx.add("Invalid");
+			if (!check.test(s)) ctx.add(check.message);
 			break;
 		}
 	}

@@ -45,6 +45,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/http/responses.cpp
 	src/pf/http/static_web.cpp
 	src/pf/json/js_parse.cpp
+	src/pf/routes/design_core.cpp
 	src/pf/routes/domain_schemas.cpp
 	src/pf/routes/layout_schemas.cpp
 	src/pf/routes/object_schemas.cpp
