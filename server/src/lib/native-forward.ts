@@ -5,6 +5,7 @@
 /** 転送するルート。パスは Hono が解いた c.req.path (クエリを除く) に当てる。 */
 export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/auth\/me$/ },
+  { method: 'GET', path: /^\/api\/projects$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/members$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/domains$/ },

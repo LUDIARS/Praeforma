@@ -12,7 +12,7 @@
 // 比べるもの: ステータス、本文 (health は port を除く)、Content-Type・キャッシュ無効化・CORS のヘッダ。
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, chownSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, chownSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -126,6 +126,19 @@ try {
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'],
     { cwd: join(repoRoot, 'server'), env: { ...process.env, PRAEFORMA_DATABASE_URL: pgServer.url }, stdio: 'pipe' });
   const [nodePort, nativePort] = [await freePort(), await freePort()];
+  // プロジェクト一覧は git の更新順に並ぶ。名前 (大文字小文字を問わない) か anatomiaRepo と同じディレクトリの reflog を読む
+  const repos = join(work, 'repos');
+  const reflog = (ts, msg) => `${'0'.repeat(40)} ${'1'.repeat(40)} A <a@example.invalid> ${ts} +0900\t${msg}\n`;
+  const fakeRepo = (name, log) => {
+    mkdirSync(join(repos, name, '.git', 'logs'), { recursive: true });
+    if (log !== null) writeFileSync(join(repos, name, '.git', 'logs', 'HEAD'), log);
+  };
+  fakeRepo('OTHER', reflog(1790000000, 'commit: a') + reflog(1790000500, 'checkout: moving'));
+  fakeRepo('linked-repo', reflog(1790000900, 'commit: b'));
+  fakeRepo('ﾌﾟﾛｼﾞｪｸﾄ', null);
+  mkdirSync(join(repos, 'plain-dir'), { recursive: true });
+  mkdirSync(join(repos, 'Gitfile'), { recursive: true });
+  writeFileSync(join(repos, 'Gitfile', '.git'), 'gitdir: ../linked-repo/.git\n');
   const common = {
     PRAEFORMA_LOCAL_MODE: '1',
     PRAEFORMA_LOCAL_STORAGE: 'postgres',
@@ -135,6 +148,7 @@ try {
     EXCUBITOR_SERVICE_VERSION: '',
     PRAEFORMA_SERVICE_VERSION: '',
     npm_package_version: '',
+    PRAEFORMA_GIT_REPOS_ROOT: repos,
   };
   const node = start('node', process.execPath, ['--import', 'tsx', 'server/src/local.ts'], { ...common, PRAEFORMA_PORT: String(nodePort) });
   children.push(node);
@@ -206,6 +220,13 @@ try {
   const project = (await post('POST', '/api/projects', { name: 'Parity 日本語', org_id: 'org-a', platforms: ['web', 'unity'] })).project;
   const other = (await post('POST', '/api/projects', { name: 'Other', org_id: 'org-b' })).project;
   const P = `/api/projects/${project.id}`;
+  // 一覧の検索 (NFKC + 小文字)・チーム・並び (git の更新順 → 更新時刻 → id) を試すプロジェクト
+  const kana = (await post('POST', '/api/projects', { name: 'ﾌﾟﾛｼﾞｪｸﾄ', org_id: 'org-b', description: 'ＦＵＬＬ　ｗｉｄｔｈ ① ﬁle' })).project;
+  const linked = (await post('POST', '/api/projects', { name: 'Linked', org_id: 'Org-C' })).project;
+  const gitfile = (await post('POST', '/api/projects', { name: 'gitfile', org_id: 'org-a' })).project;
+  const tieA = (await post('POST', '/api/projects', { name: 'Tie A', org_id: 'org-z' })).project;
+  const tieB = (await post('POST', '/api/projects', { name: 'Tie B', org_id: 'org-z' })).project;
+  const gone = (await post('POST', '/api/projects', { name: 'Gone', org_id: 'org-gone' })).project;
   const root = (await post('POST', `${P}/domains`, { name: 'B root', color: '#112233',
     required_attrs: [{ name: 'hp', type: 'number', default: 10 }, { name: 'tag', type: 'string' }] })).domain;
   const child = (await post('POST', `${P}/domains`, { name: 'A child', parent_id: root.id,
@@ -244,6 +265,9 @@ try {
   // 時刻の端 (マイクロ秒の切り捨て・V8 の年の解釈) と real・bigserial の値
   await raw.query("UPDATE objects SET created_at = '2026-12-14 09:00:00.123999+00', updated_at = '0099-06-01 00:00:00+00' WHERE id = $1", [obj1.id]);
   await raw.query("UPDATE object_attrs SET updated_at = '1969-12-31 23:59:59.9995+00' WHERE object_id = $1", [obj1.id]);
+  await raw.query('UPDATE projects SET anatomia_repo = $1 WHERE id = $2', ['Linked-Repo', linked.id]);
+  await raw.query("UPDATE projects SET updated_at = '2000-01-01 00:00:00.5+00' WHERE id = ANY($1)", [[tieA.id, tieB.id, kana.id]]);
+  await raw.query("UPDATE projects SET deleted_at = now() WHERE id = $1", [gone.id]);
   await raw.end();
 
   const apiPaths = [
@@ -258,6 +282,12 @@ try {
     `${P}/specs/${termsSpec.id}`, `${P}/specs/${rawSpec.id}`, `${P}/specs/${badSpec.id}`, `${P}/specs/missing`,
     `/api/projects/${other.id}/specs/${termsSpec.id}`,
     `${P}/domains/`, `${P}//domains`,
+    '/api/projects', '/api/projects?q=parity', '/api/projects?q=%E6%97%A5%E6%9C%AC%E8%AA%9E', '/api/projects?q=%EF%BC%B0%EF%BC%A1%EF%BC%B2',
+    '/api/projects?q=%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88', '/api/projects?q=full%20WIDTH', '/api/projects?q=1%20file',
+    '/api/projects?q=%20%20', '/api/projects?q=%E3%80%80tie%E3%80%80b%E3%80%80', '/api/projects?q=org-a', '/api/projects?q=nothing',
+    '/api/projects?team=org-b', '/api/projects?team=org-x', '/api/projects?team=Org-C&q=linked', '/api/projects?q=gone',
+    '/api/projects?limit=1', '/api/projects?limit=2&offset=1', '/api/projects?offset=100', '/api/projects?limit=1.5&offset=0.5',
+    '/api/projects?limit=abc', '/api/projects?offset=-1', '/api/projects?q=', '/api/projects?team=',
   ];
   // native に直接送ったときだけ違ってよいもの (理由つき)。fwd は必ず一致させる。
   // 同じキーのクエリ: Hono は最初の値、Portus は最後の値を読む。移行中は Node 版が最初の値だけにそろえて転送する。
@@ -281,6 +311,12 @@ try {
       console.log(`ok   GET ${path} (${a.status})`);
     }
   }
+  // 一覧が git の更新順で並んでいること (git の読み取りが黙って外れていても上の一致は通るので、並びそのものも見る)
+  const listed = JSON.parse((await send(nodePort, 'GET', '/api/projects', {})).body).items;
+  const order = listed.map((p) => `${p.name}:${p.gitUpdatedAt ?? '-'}`).join(' | ');
+  const expected = ['gitfile:2026-09-21T14:28:20.000Z', 'Linked:2026-09-21T14:28:20.000Z', 'Other:2026-09-21T14:13:20.000Z',
+    'Parity 日本語:-', 'Tie B:-', 'Tie A:-', 'ﾌﾟﾛｼﾞｪｸﾄ:-'].join(' | ');
+  if (order !== expected) { apiFailures += 1; console.log(`FAIL project list order\n  got:      ${order}\n  expected: ${expected}`); }
   failures += apiFailures;
   console.log(`${apiPaths.length - apiFailures}/${apiPaths.length} matched (read API)`);
   if (!fwd.log().includes('native forward')) { failures += 1; console.log('FAIL fwd did not enable the native forward'); }

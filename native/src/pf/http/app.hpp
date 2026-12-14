@@ -7,6 +7,7 @@
 
 #include "pf/config.hpp"
 #include "pf/db/pg.hpp"
+#include "pf/git/activity.hpp"
 #include "portus/http.hpp"
 
 namespace pf::http {
@@ -23,6 +24,8 @@ struct AppContext {
 	std::shared_ptr<db::Pool> pool;	//db.ok のときだけある
 	std::string version;
 	std::optional<std::filesystem::path> repo_root;
+	//一覧を git の更新順に並べるため (個人用モードでは常にある。無ければリポジトリ無しと同じ)
+	std::shared_ptr<git::ProjectGitActivity> git_activity;
 };
 
 //GET /api/health の本文 (AIFormat RULE_SRE.md §2: ok / service / version)

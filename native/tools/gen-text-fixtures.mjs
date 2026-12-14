@@ -2,6 +2,7 @@
 //   node --import tsx native/tools/gen-text-fixtures.mjs > native/tests/fixtures/text.json
 // (server の依存に tsx があるので、リポジトリの root で実行する)
 import { parseSpecTerms, specTermIssues } from '../../shared/spec-terms.ts';
+import { lastUpdateFromReflog } from '../../server/src/lib/project-git-activity.ts';
 
 // toLowerCase: 全コードポイント (サロゲート除く) を 1 本の文字列に並べたものと、Σ の文脈
 const all = [];
@@ -21,6 +22,29 @@ const lowerInputs = [
   'İstanbul', 'ẞ', 'DŽ', 'Ǆ', 'ǅ', '𐐀𐐁', 'ＡＢＣ', 'Latency P95', '応答時間',
 ];
 const lower = lowerInputs.map((input) => [input, input.toLowerCase()]);
+
+// normalize('NFKC'): 全コードポイントを並べた 1 本と、結合文字・ハングル・半角カナを混ぜた乱数列 (改行で区切る)
+const allNfkc = { fnv1a64: fnv1a64(all.join('').normalize('NFKC')) };
+const nfkcPool = [];
+for (let cp = 0; cp <= 0x10ffff; cp++) {
+  if (cp >= 0xd800 && cp <= 0xdfff) continue;
+  const ch = String.fromCodePoint(cp);
+  if (ch.normalize('NFD') !== ch || /\p{M}/u.test(ch)) nfkcPool.push(cp);
+}
+nfkcPool.push(0x41, 0x61, 0x1100, 0x1161, 0x11a8, 0xac00, 0x30ab, 0xff76, 0xff9e, 0x3099, 0x309a, 0x3a3);
+let seed = 7;
+const rand = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed % n; };
+const nfkcRandom = [];
+for (let i = 0; i < 20000; i++) nfkcRandom.push(String.fromCodePoint(...Array.from({ length: 1 + rand(6) }, () => nfkcPool[rand(nfkcPool.length)])));
+// C++ 側が同じ列を作れるよう、候補は範囲で、乱数は線形合同法の種で渡す
+const poolRanges = [];
+for (const cp of nfkcPool) {
+  const last = poolRanges[poolRanges.length - 1];
+  if (last && last[1] + 1 === cp) last[1] = cp; else poolRanges.push([cp, cp]);
+}
+const nfkcMixed = { pool: poolRanges, seed: 7, count: nfkcRandom.length, input: fnv1a64(nfkcRandom.join('\n')), fnv1a64: fnv1a64(nfkcRandom.map((x) => x.normalize('NFKC')).join('\n')) };
+const nfkcInputs = ['ﾌﾟﾛｼﾞｪｸﾄ', 'ＡＢＣ１２３', '㍿', 'ﬁ', 'é', 'é', '각', '각', 'ṩ', 'ṩ', '①', 'Å', '\u0344'];
+const nfkc = nfkcInputs.map((input) => [input, input.normalize('NFKC')]);
 
 const m = (o) => ({ id: 'm1', subject: '', metric: 'latency', unit: 'ms', method: '', period: '', target: '', observed: null, ...o });
 const c = (o) => ({ id: 'c1', subject: '', condition: '', judgement: '', reward: { content: '', amount: null, unit: null }, grantTiming: '', exceptions: '', ...o });
@@ -68,4 +92,22 @@ const pgTimestampInputs = [
   '1883-11-18 12:00:00+05:53:28', '0001-01-01 00:00:00+00 BC', 'infinity', '-infinity',
 ];
 const pgTimestamps = pgTimestampInputs.map((input) => [input, JSON.stringify(new Date(input))]);
-process.stdout.write(JSON.stringify({ allLower, lower, specTerms, pgTimestamps }, null, 1) + '\n');
+// reflog の行 (lastUpdateFromReflog)。投げるもの (Date の範囲外) は throws
+const reflogLine = (ts, msg, sep = ' ', zone = '+0900') => `${'0'.repeat(40)} ${'1'.repeat(40)} A <a@example.invalid>${sep}${ts}${sep}${zone}\t${msg}`;
+const reflogInputs = [
+  reflogLine('1790000000', 'commit: a'), reflogLine('179000000', 'commit: a'), reflogLine('17900000', 'commit: a'),
+  [reflogLine('1790000000', 'commit: a'), reflogLine('1790000100', 'checkout: moving')].join('\n'),
+  [reflogLine('1790000000', 'commit: a'), reflogLine('1790000100', 'checkout: moving'), ''].join('\r\n'),
+  reflogLine('1790000000', 'commit: a\rb'), [reflogLine('1790000000', 'commit: ok'), reflogLine('1790000100', 'commit: a\u2028b')].join('\n'),
+  reflogLine('1790000000', 'commit: a', '\u00a0'), reflogLine('1790000000', 'commit: a', '\u3000', '-0130'),
+  reflogLine('1790000000', 'commit: a', ' ', '0900'), reflogLine('1790000000', 'commit: a', ' ', '+090'),
+  reflogLine('8640000000000', 'commit: a'), reflogLine('8640000000001', 'commit: a'), reflogLine('9'.repeat(400), 'commit: a'),
+  [reflogLine('1790000000', 'commit: a'), reflogLine('9'.repeat(30), 'checkout: x')].join('\n'),
+  [reflogLine('1790000000', 'commit: a'), reflogLine('9'.repeat(30), 'commit: x')].join('\n'),
+  ` 1790000000 +0900\tx 1790000100 +0900\tcheckout: y`, ` 1790000000 +0900\tcheckout: 1790000100 +0900\tz`,
+  '', '壊れた行', `\ufeff1790000000 +0000\tcommit`, ` 0001790000000 +0000\tcommit`, ` 000000000 +0000\tcommit`,
+];
+const reflog = reflogInputs.map((input) => {
+  try { return [input, lastUpdateFromReflog(input)]; } catch { return [input, 'throws']; }
+});
+process.stdout.write(JSON.stringify({ allLower, lower, allNfkc, nfkcMixed, nfkc, specTerms, pgTimestamps, reflog }, null, 1) + '\n');

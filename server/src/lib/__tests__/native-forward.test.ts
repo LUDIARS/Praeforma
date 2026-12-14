@@ -8,7 +8,9 @@ test('native forward: 移した GET だけを転送する', () => {
   assert.equal(isNativeRoute('GET', '/api/projects/p1'), true);
   assert.equal(isNativeRoute('GET', '/api/auth/me'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains'), false);
-  assert.equal(isNativeRoute('GET', '/api/projects'), false); // 一覧は git の更新順を使うのでまだ Node 版
+  assert.equal(isNativeRoute('GET', '/api/projects'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/specs/s1'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/specs/s1/versions'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/l1'), false);

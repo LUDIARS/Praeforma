@@ -27,7 +27,7 @@
 | 段 | 状態 |
 |---|---|
 | 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
-| 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で 40 件一致。残り: layouts/{lid} (#17 の修正後)・projects 一覧 (NFKC の正規化と git の活動を移す)。widgets は GET が無い |
+| 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で一致。projects 一覧 (`GET /api/projects`: NFKC + 小文字の検索・チーム・git の更新順の並び) も移した (突き合わせ 63 件一致)。残り: layouts/{lid} (#17 の修正後)。widgets は GET が無い |
 | 2〜6 | 未着手 |
 
 段0で分かったこと:
@@ -47,6 +47,8 @@
 - Portus はクエリの同じキーを最後の値で取る (Hono は最初の値)。Node の転送 middleware は最初の値だけを付け直して渡すので、Node 経由では一致する。段6で C++ が直接受ける前に、Portus に生のクエリ文字列を渡す口が要る。
 - Node 版 `GET /api/projects/:pid/layouts/:lid` は layout を project で絞らず、個人用モードには `cameras` 表が無かった。#17 で直す。C++ へはその後に移す。
 - JS の `toLowerCase` (spec-terms の指標の突き合わせ) は、Node から作った表 (`native/tools/gen-js-lower.mjs` → `native/src/pf/text/js_lower_table.inc`) で同じ結果にする。Final_Sigma も ICU と同じ判定。全コードポイントの結果を ctest で Node と突き合わせる (期待値は `native/tools/gen-text-fixtures.mjs`)。Node の Unicode 版が上がったら作り直す。
+- JS の `normalize('NFKC')` (プロジェクト一覧の検索) も Node から表を作る (`native/tools/gen-js-nfkc.mjs` → `native/src/pf/text/js_nfkc_table.inc`)。JS からは結合クラスも正準分解の対も引けないので、NFD の並べ替えと NFC の合成の振る舞いから求め、作った表で書いた NFKC を生成時に Node と突き合わせる (全コードポイントと乱数列)。ICU を C++ に入れないのは、Node の ICU と版がずれると結果が変わるため。
+- プロジェクト一覧の git の更新順は、Node 版と同じく git を起動せず `.git/logs/HEAD` の末尾 64 KiB を読む (`native/src/pf/git/activity.cpp`)。置き場所は `PRAEFORMA_GIT_REPOS_ROOT`、無ければリポジトリの親。60 秒覚える。
 
 ## 1. 前例と共通部品 (2026-12-13 時点の LUDIARS)
 

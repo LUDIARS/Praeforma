@@ -7,6 +7,7 @@
 
 #include "pf/config.hpp"
 #include "pf/db/pg.hpp"
+#include "pf/git/activity.hpp"
 #include "pf/http/app.hpp"
 #include "pf/repo_root.hpp"
 #include "pf/service_version.hpp"
@@ -38,6 +39,8 @@ int main() {
 		return 2;
 	}
 	app.version = pf::resolve_service_version(pf::process_env, app.repo_root);
+	//個人用モードなので、Node 版と同じくリポジトリの置き場所を見る
+	app.git_activity = std::make_shared<pf::git::ProjectGitActivity>(pf::git::default_repos_root(pf::process_env, *app.repo_root));
 	//DB が使えなくても起動は続け、/api/health は db: "down" で返す
 	if (!app.config.database_url) {
 		//既定の接続先へ黙って繋がない (Node 版の markDbUnavailable と同じ文言)

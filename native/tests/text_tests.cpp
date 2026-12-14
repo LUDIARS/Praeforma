@@ -4,10 +4,12 @@
 #include <cstdio>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/text/js_lower.hpp"
+#include "pf/text/js_nfkc.hpp"
 #include "pf/text/spec_terms.hpp"
 
 using lapilli::Json;
@@ -62,6 +64,49 @@ TEST_CASE("js_to_lower: Σ の文脈と複数文字への写像") {
 	const Json f = fixtures();
 	for (const Json& c : f.at("lower"))
 		CHECK_EQ(pf::text::js_to_lower(c.at(0).get<std::string>()), c.at(1).get<std::string>());
+}
+
+TEST_CASE("js_nfkc: 全コードポイント (Σ を除く) を並べた文字列が Node と同じ") {
+	std::string all;
+	for (char32_t cp = 0; cp <= 0x10FFFF; ++cp) {
+		if ((cp >= 0xD800 && cp <= 0xDFFF) || cp == 0x03A3) continue;
+		append_utf8(all, cp);
+	}
+	CHECK_EQ(fnv1a64(pf::text::js_nfkc(all)), fixtures().at("allNfkc").at("fnv1a64").get<std::string>());
+}
+
+TEST_CASE("js_nfkc: 結合文字・ハングル・半角カナを混ぜた乱数列が Node と同じ") {
+	const Json f = fixtures().at("nfkcMixed");
+	std::vector<char32_t> pool;
+	for (const Json& r : f.at("pool"))
+		for (auto cp = r.at(0).get<std::uint32_t>(); cp <= r.at(1).get<std::uint32_t>(); ++cp) pool.push_back(cp);
+	//gen-text-fixtures.mjs と同じ線形合同法
+	std::uint32_t seed = f.at("seed").get<std::uint32_t>();
+	const auto rand = [&](std::uint32_t n) {
+		seed = seed * 1103515245u + 12345u;
+		return seed % n;
+	};
+	std::string input, output;
+	const int count = f.at("count").get<int>();
+	for (int i = 0; i < count; ++i) {
+		std::string item;
+		const std::uint32_t len = 1 + rand(6);
+		for (std::uint32_t k = 0; k < len; ++k) append_utf8(item, pool[rand(static_cast<std::uint32_t>(pool.size()))]);
+		if (i > 0) {
+			input += '\n';
+			output += '\n';
+		}
+		input += item;
+		output += pf::text::js_nfkc(item);
+	}
+	CHECK_EQ(fnv1a64(input), f.at("input").get<std::string>());
+	CHECK_EQ(fnv1a64(output), f.at("fnv1a64").get<std::string>());
+}
+
+TEST_CASE("js_nfkc: 個別の例") {
+	const Json f = fixtures();
+	for (const Json& c : f.at("nfkc"))
+		CHECK_EQ(pf::text::js_nfkc(c.at(0).get<std::string>()), c.at(1).get<std::string>());
 }
 
 TEST_CASE("spec_term_issues: specTermIssues(parseSpecTerms(...)) と同じ") {
