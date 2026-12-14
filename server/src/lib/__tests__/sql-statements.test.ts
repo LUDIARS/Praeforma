@@ -50,3 +50,37 @@ test('004: Screen Flow の新テーブルが 1 つも欠けない', () => {
   // コメント行が実行対象に混ざっていない
   assert.ok(!stmts.some((s) => s.startsWith('--')));
 });
+
+test('splitSqlStatements: ドル引用・文字列・コメントの中の ; では割らない', () => {
+  const sql = [
+    'CREATE OR REPLACE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$',
+    'DECLARE h text;',
+    'BEGIN',
+    "  h := 'a;';",
+    '  RETURN NEW;',
+    'END $$;',
+    'DO $body$ BEGIN',
+    '  PERFORM 1;',
+    'END $body$;',
+    "INSERT INTO t VALUES ('x;', 'it''s;');",
+    '-- コメント;',
+    '/* ブロック;',
+    '   コメント; */ SELECT 2;',
+    'SELECT "a;b" FROM t;',
+  ].join('\n');
+  const stmts = splitSqlStatements(sql);
+  assert.equal(stmts.length, 5);
+  assert.ok(stmts[0]!.startsWith('CREATE OR REPLACE FUNCTION f()') && stmts[0]!.endsWith('END $$'));
+  assert.ok(stmts[1]!.startsWith('DO $body$ BEGIN') && stmts[1]!.endsWith('END $body$'));
+  assert.equal(stmts[2], "INSERT INTO t VALUES ('x;', 'it''s;')");
+  assert.ok(stmts[3]!.startsWith('/* ブロック;') && stmts[3]!.endsWith('SELECT 2'));
+  assert.equal(stmts[4], 'SELECT "a;b" FROM t');
+});
+
+test('014: 関数と DO ブロックを 1 文ずつにする', () => {
+  const stmts = splitSqlStatements(readFileSync(join(process.cwd(), 'migrations', '014_spec_versioning.sql'), 'utf-8'));
+  const fn = stmts.find((s) => s.startsWith('CREATE OR REPLACE FUNCTION record_spec_addition()'));
+  assert.ok(fn?.trimEnd().endsWith('END $$'), 'record_spec_addition の本体が途中で切れている');
+  assert.ok(stmts.every((s) => !s.startsWith('DECLARE') && !s.startsWith('BEGIN') && !s.startsWith('END')));
+});
+
