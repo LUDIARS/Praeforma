@@ -1,0 +1,192 @@
+#include "pf/routes/write_core.hpp"
+
+#include <algorithm>
+#include <set>
+
+#include "pf/db/rows.hpp"
+#include "pf/db/schema.hpp"
+#include "pf/http/api.hpp"
+#include "pf/http/app_error.hpp"
+#include "pf/routes/domain_schemas.hpp"
+
+namespace pf::routes {
+
+using lapilli::Json;
+using pf::db::Connection;
+using portus::Reply;
+using portus::RequestContext;
+using namespace pf::http;
+
+namespace {
+
+const std::vector<std::string>& edit_roles() {
+	static const std::vector<std::string> roles = { "owner", "planner" };
+	return roles;
+}
+
+//本文を読んで検査する。だめなら 400 bad_body (detail は error.flatten())
+Json parse_body(const RequestContext& ctx, const zod::Schema& schema) {
+	const auto body = request_json(ctx);
+	const Json null_body(nullptr);
+	const zod::Result r = zod::safe_parse(schema, body ? &*body : &null_body);
+	if (!r.success()) throw AppError::bad_request("bad_body", r.flatten());
+	return *r.data;
+}
+
+//lib/project-domain-validation.ts の requireProjectDomains
+void require_project_domains(Connection& db, const std::string& pid, const std::vector<std::string>& ids) {
+	std::vector<std::string> unique;
+	for (const std::string& id : ids)
+		if (std::find(unique.begin(), unique.end(), id) == unique.end()) unique.push_back(id);
+	if (unique.empty()) throw AppError::bad_request("domain_required");
+	std::string in;
+	for (std::size_t i = 0; i < unique.size(); ++i) in += i == 0 ? "?" : ", ?";
+	auto stmt = db.prepare("SELECT \"id\" FROM \"domains\" WHERE (\"domains\".\"project_id\" = ? AND \"domains\".\"id\" IN (" + in + "))");
+	stmt.bind_text(1, pid);
+	for (std::size_t i = 0; i < unique.size(); ++i) stmt.bind_text(static_cast<int>(i + 2), unique[i]);
+	std::size_t rows = 0;
+	stmt.for_each([&](const db::Row&) { ++rows; });
+	if (rows != unique.size()) throw AppError::bad_request("domain_not_available");
+}
+
+//値を列に渡す (Drizzle と同じ: 文字列はそのまま、数は String(n)、jsonb は JSON.stringify、null は NULL)
+void bind_value(db::Statement& stmt, int index, const Json& value, bool jsonb = false) {
+	if (value.is_null()) stmt.bind_null(index);
+	else if (jsonb) stmt.bind_text(index, lapilli::json::stringify(value));
+	else if (value.is_string()) stmt.bind_text(index, value.get<std::string>());
+	else if (value.is_number()) stmt.bind_number(index, lapilli::json::js_number_value(value));
+	else if (value.is_boolean()) stmt.bind_text(index, value.get<bool>() ? "true" : "false");
+	else stmt.bind_text(index, lapilli::json::stringify(value));
+}
+
+std::optional<Json> select_domain(Connection& db, const std::string& did, const std::optional<std::string>& pid) {
+	auto stmt = db.prepare(db::select_from(db::domains()) + (pid ? " WHERE (\"id\" = ? AND \"project_id\" = ?) LIMIT ?" : " WHERE \"id\" = ? LIMIT ?"));
+	if (pid) stmt.bind_all(did, *pid, 1);
+	else stmt.bind_all(did, 1);
+	return stmt.first([](const db::Row& row) { return db::read_row(row, db::domains()); });
+}
+
+const Json* field(const Json& data, const char* key) {
+	const auto it = data.find(key);
+	return it == data.end() ? nullptr : &*it;
+}
+
+Reply create_domain(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const Json data = parse_body(ctx, *domain_registration_schema());
+
+	//親は他 project のものを指せない (入力検証なので name 重複より先に弾く)
+	const Json* parent = field(data, "parent_id");
+	if (parent && parent->is_string() && !parent->get<std::string>().empty()) require_project_domains(db, pid, { parent->get<std::string>() });
+
+	const std::string name = data.at("name").get<std::string>();
+	auto existing = db.prepare(db::select_from(db::domains()) + " WHERE (\"project_id\" = ? AND \"name\" = ?) LIMIT ?");
+	existing.bind_all(pid, name, 1);
+	if (existing.first([](const db::Row&) { return true; })) throw AppError::conflict("domain_name_exists");
+
+	const std::string did = new_ulid();
+	const Json* definition = field(data, "definition");
+	const auto value_or_null = [&](const char* key) {
+		const Json* v = field(data, key);
+		return v ? *v : Json(nullptr);
+	};
+	auto insert = db.prepare("INSERT INTO \"domains\" (\"id\", \"project_id\", \"name\", \"definition_kind\", \"definition_value\", "
+		"\"definition_revision\", \"description\", \"color\", \"icon\", \"parent_id\", \"max_count\", \"required_attrs\", \"anatomia_domain\") "
+		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, did);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, name);
+	bind_value(insert, 4, definition ? definition->at("kind") : Json(nullptr));
+	insert.bind_text(5, definition ? definition->at("value").get<std::string>() : std::string());
+	insert.bind_int64(6, definition ? 1 : 0);
+	bind_value(insert, 7, value_or_null("description"));
+	const Json* color = field(data, "color");
+	insert.bind_text(8, color ? color->get<std::string>() : std::string("#888888"));
+	bind_value(insert, 9, value_or_null("icon"));
+	bind_value(insert, 10, value_or_null("parent_id"));
+	bind_value(insert, 11, value_or_null("max_count"));
+	const Json* attrs = field(data, "required_attrs");
+	bind_value(insert, 12, attrs ? *attrs : Json::array(), true);
+	bind_value(insert, 13, value_or_null("anatomia_domain"));
+	insert.run();
+	record_audit(db, { pid, "domain.create", "domain", did, Json{ { "name", name } } });
+	const auto row = select_domain(db, did, std::nullopt);
+	Json body = Json::object();
+	body["domain"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+Reply update_domain(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string did = path_param(ctx, "did");
+	const Json data = parse_body(ctx, *domain_update_schema());
+
+	//親は他 project のものを指せない。自己参照も弾く (循環の最小ケース)
+	const Json* parent = field(data, "parent_id");
+	if (parent && parent->is_string() && !parent->get<std::string>().empty()) {
+		if (parent->get<std::string>() == did) throw AppError::bad_request("domain_parent_self");
+		require_project_domains(db, pid, { parent->get<std::string>() });
+	}
+
+	//対象が :pid のものかを絞ってから更新する
+	auto before = db.prepare("SELECT \"id\" FROM \"domains\" WHERE (\"domains\".\"id\" = ? AND \"domains\".\"project_id\" = ?) LIMIT ?");
+	before.bind_all(did, pid, 1);
+	if (!before.first([](const db::Row&) { return true; })) throw AppError::not_found();
+
+	static const std::vector<std::tuple<const char*, const char*, bool>> columns = {
+		{ "name", "name", false }, { "description", "description", false }, { "color", "color", false }, { "icon", "icon", false },
+		{ "parent_id", "parent_id", false }, { "max_count", "max_count", false }, { "required_attrs", "required_attrs", true },
+		{ "anatomia_domain", "anatomia_domain", false },
+	};
+	std::string set = "\"updated_at\" = ?";
+	std::vector<std::pair<const Json*, bool>> values;
+	for (const auto& [key, column, jsonb] : columns) {
+		const Json* v = field(data, key);
+		if (!v) continue;
+		set += std::string(", \"") + column + "\" = ?";
+		values.emplace_back(v, jsonb);
+	}
+	auto update = db.prepare("UPDATE \"domains\" SET " + set + " WHERE (\"domains\".\"id\" = ? AND \"domains\".\"project_id\" = ?)");
+	int i = 1;
+	update.bind_text(i++, now_timestamp());
+	for (const auto& [v, jsonb] : values) bind_value(update, i++, *v, jsonb);
+	update.bind_text(i++, did);
+	update.bind_text(i++, pid);
+	update.run();
+	record_audit(db, { pid, "domain.update", "domain", did, data });
+	const auto row = select_domain(db, did, pid);
+	if (!row) throw AppError::not_found();
+	return json_reply(Json{ { "domain", *row } });
+}
+
+Reply delete_domain(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string did = path_param(ctx, "did");
+	auto stmt = db.prepare("DELETE FROM \"domains\" WHERE (\"domains\".\"id\" = ? AND \"domains\".\"project_id\" = ?)");
+	stmt.bind_all(did, pid);
+	stmt.run();
+	record_audit(db, { pid, "domain.delete", "domain", did, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
+}
+
+std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
+	std::vector<portus::RouteDef> r;
+	const std::string base = "/api/projects/{pid}";
+	r.emplace_back("POST", base + "/domains", [&app](RequestContext& ctx) { return create_domain(app, ctx); });
+	r.emplace_back("PATCH", base + "/domains/{did}", [&app](RequestContext& ctx) { return update_domain(app, ctx); });
+	r.emplace_back("DELETE", base + "/domains/{did}", [&app](RequestContext& ctx) { return delete_domain(app, ctx); });
+	return r;
+}
+
+}

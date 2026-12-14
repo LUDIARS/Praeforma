@@ -21,7 +21,12 @@ public:
 		return j;
 	}
 
-	static AppError bad_request(std::string msg) { return AppError(std::move(msg), 400); }
+	static AppError bad_request(std::string msg, std::optional<lapilli::Json> detail = std::nullopt) {
+		return AppError(std::move(msg), 400, std::move(detail));
+	}
+	static AppError conflict(std::string msg, std::optional<lapilli::Json> detail = std::nullopt) {
+		return AppError(std::move(msg), 409, std::move(detail));
+	}
 	static AppError forbidden(std::string msg = "forbidden") { return AppError(std::move(msg), 403); }
 	static AppError not_found(std::string msg = "not_found") { return AppError(std::move(msg), 404); }
 	static AppError internal(std::string msg = "internal_error") { return AppError(std::move(msg), 500); }

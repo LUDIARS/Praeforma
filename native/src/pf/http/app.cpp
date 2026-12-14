@@ -4,6 +4,7 @@
 #include "pf/http/responses.hpp"
 #include "pf/http/static_web.hpp"
 #include "pf/routes/read_core.hpp"
+#include "pf/routes/write_core.hpp"
 
 namespace pf::http {
 
@@ -37,7 +38,9 @@ portus::HttpServerOptions make_server_options(const AppContext& app, const portu
 		return hono_json(health_body(app));
 	});
 	const std::filesystem::path web_dist = app.repo_root ? *app.repo_root / "web" / "dist" : std::filesystem::path();
-	for (auto& route : routes::read_core_routes(app)) {
+	std::vector<portus::RouteDef> api_routes = routes::read_core_routes(app);
+	for (auto& route : routes::write_core_routes(app)) api_routes.push_back(std::move(route));
+	for (auto& route : api_routes) {
 		//空の段を含むパスは Node 版では API に当たらないので、静的配信 (SPA フォールバック) として返す
 		auto handler = route.handler;
 		route.handler = [handler, web_dist](portus::RequestContext& ctx) -> portus::Reply {

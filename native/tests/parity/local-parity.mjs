@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 個人用モードで Node 版 (server/src/local.ts) と praeforma-native を同じ SQLite・同じ web/dist で立て、
+// 個人用モードで Node 版 (server/src/local.ts) と praeforma-native を同じ Postgres・同じ web/dist で立て、
 // native が受け持つ要求 (GET /api/health・web/dist の配信・段1の読み取り API) の応答を突き合わせる。
 // 読み取り API は Node 版の API でデータを入れてから、次の 3 つを比べる:
 //   node   = Node 版だけ (転送なし)
@@ -10,121 +10,30 @@
 //
 // 先に `npm ci` と `npm run build:web` が要る。Node 版が DB を作り、native はそれを開く。
 // 比べるもの: ステータス、本文 (health は port を除く)、Content-Type・キャッシュ無効化・CORS のヘッダ。
-import { createRequire } from 'node:module';
-import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, chownSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
-import { createServer } from 'node:net';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { freePort, migrate, repoRoot, send, serverRequire, start, startPostgres, waitHealthy } from './lib.mjs';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { values } = parseArgs({ options: { native: { type: 'string' }, 'pg-bindir': { type: 'string' } } });
 if (!values.native) {
   console.error('usage: local-parity.mjs --native <path to praeforma-native> [--pg-bindir <PostgreSQL bin dir>]');
   process.exit(2);
 }
-const serverRequire = createRequire(join(repoRoot, 'server', 'package.json'));
 
 const PUBLIC_URL = 'https://pf.example.test';
 const VIEWER = 'https://viewer.example.test';
 const COMPARED_HEADERS = ['content-type', 'cache-control', 'cdn-cache-control', 'cloudflare-cdn-cache-control',
   'pragma', 'expires', 'access-control-allow-origin', 'vary'];
 
-function freePort() {
-  return new Promise((ok, ng) => {
-    const s = createServer();
-    s.once('error', ng);
-    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
-  });
-}
-
-// fetch は URL の ".." を潰すので、生のパスを送れる node:http を使う。
-function send(port, method, path, headers, body) {
-  return new Promise((ok, ng) => {
-    const req = request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
-      res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }));
-    });
-    req.on('error', ng);
-    req.setTimeout(10_000, () => req.destroy(new Error(`timeout ${method} ${path}`)));
-    req.end(body);
-  });
-}
-
-async function waitHealthy(port, child, name) {
-  const until = Date.now() + 60_000;
-  while (Date.now() < until) {
-    if (child.exitCode !== null) throw new Error(`${name} exited early (${child.exitCode})`);
-    try {
-      const res = await send(port, 'GET', '/api/health', {});
-      if (res.status === 200) return;
-    } catch { /* まだ待ち受けていない */ }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`${name} did not become healthy`);
-}
-
-function start(name, command, args, env) {
-  const child = spawn(command, args, { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let log = '';
-  child.stdout.on('data', (d) => { log += d; });
-  child.stderr.on('data', (d) => { log += d; });
-  child.log = () => log;
-  child.label = name;
-  return child;
-}
-
-// 使い捨ての Postgres クラスタ (trust 認証・127.0.0.1 だけ)。資格情報は持たない。
-// root では initdb が動かないので postgres ユーザで動かす。
-function pgBindir() {
-  if (values['pg-bindir']) return values['pg-bindir'];
-  const base = '/usr/lib/postgresql';
-  if (existsSync(base)) {
-    const versions = readdirSync(base).filter((v) => existsSync(join(base, v, 'bin', 'initdb'))).sort((a, b) => Number(b) - Number(a));
-    if (versions.length) return join(base, versions[0], 'bin');
-  }
-  return dirname(execFileSync('which', ['initdb']).toString().trim());
-}
-const asRoot = process.getuid?.() === 0;
-function pgRun(bin, args) {
-  const cmd = join(pgBindir(), bin);
-  return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio: 'pipe' })
-    : execFileSync(cmd, args, { stdio: 'pipe' });
-}
-async function startPostgres(dir) {
-  const data = join(dir, 'data');
-  mkdirSync(dir, { recursive: true });
-  if (asRoot) {
-    const uid = Number(execFileSync('id', ['-u', 'postgres']).toString());
-    const gid = Number(execFileSync('id', ['-g', 'postgres']).toString());
-    chmodSync(dirname(dir), 0o711); // mkdtemp は 0700 なので postgres ユーザが中へ入れない
-    chownSync(dir, uid, gid);
-  }
-  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', '--locale=C.UTF-8']);
-  const port = await freePort();
-  pgRun('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-w', 'start',
-    '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off`]);
-  const { Client } = serverRequire('pg');
-  const admin = new Client({ connectionString: `postgres://pf@127.0.0.1:${port}/postgres` });
-  await admin.connect();
-  await admin.query('CREATE DATABASE praeforma');
-  await admin.end();
-  return { url: `postgres://pf@127.0.0.1:${port}/praeforma`, stop: () => pgRun('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']) };
-}
-
 const work = mkdtempSync(join(tmpdir(), 'pf-parity-'));
 const children = [];
 let failures = 0;
 let pgServer = null;
 try {
-  pgServer = await startPostgres(join(work, 'pg'));
-  // npm run migrate -w server と同じ (server/ で migrations/ を読む)
-  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'],
-    { cwd: join(repoRoot, 'server'), env: { ...process.env, PRAEFORMA_DATABASE_URL: pgServer.url }, stdio: 'pipe' });
+  pgServer = await startPostgres(join(work, 'pg'), values['pg-bindir']);
+  migrate(pgServer.url);
   const [nodePort, nativePort] = [await freePort(), await freePort()];
   // プロジェクト一覧は git の更新順に並ぶ。名前 (大文字小文字を問わない) か anatomiaRepo と同じディレクトリの reflog を読む
   const repos = join(work, 'repos');
@@ -285,7 +194,7 @@ try {
     `${P}/domains`, `${P}/domains/${root.id}`, `${P}/domains/${child.id}`, `${P}/domains/missing`, `/api/projects/${other.id}/domains`,
     `${P}/objects`, `${P}/objects?limit=1`, `${P}/objects?limit=1&offset=1`, `${P}/objects?domain=${root.id}`,
     `${P}/objects?limit=0`, `${P}/objects?limit=abc`, `${P}/objects?offset=-1`, `${P}/objects?limit=500`, `${P}/objects?limit=1.5`,
-    `${P}/objects?limit=0x2`, `${P}/objects?limit=%201%20`, `${P}/objects?limit=1&limit=2`, `${P}/objects?domain=`,
+    `${P}/objects?limit=0x2`, `${P}/objects?limit=%201%20`, `${P}/objects?limit=1&limit=2`, `${P}/objects?domain=`, `${P}/objects?limit=%31&offset=0+`, `${P}/objects?%6Cimit=1`,
     `${P}/objects/${obj1.id}`, `${P}/objects/missing`,
     `${P}/layouts`, `${P}/layouts/${lay1.id}`, `${P}/layouts/${lay2.id}`, `${P}/layouts/${goneLay.id}`, `${P}/layouts/${otherLay.id}`,
     `/api/projects/${other.id}/layouts/${otherLay.id}`, `${P}/layouts/missing`, `${P}/transitions`, `${P}/transitions?from_layout_id=${lay2.id}`, `${P}/transitions/${tr.id}`, `${P}/transitions/missing`,
@@ -300,10 +209,8 @@ try {
     '/api/projects?limit=1', '/api/projects?limit=2&offset=1', '/api/projects?offset=100', '/api/projects?limit=1.5&offset=0.5',
     '/api/projects?limit=abc', '/api/projects?offset=-1', '/api/projects?q=', '/api/projects?team=',
   ];
-  // native に直接送ったときだけ違ってよいもの (理由つき)。fwd は必ず一致させる。
-  // 同じキーのクエリ: Hono は最初の値、Portus は最後の値を読む。移行中は Node 版が最初の値だけにそろえて転送する。
-  // C++ が 8889 を受ける段6までに、Portus で生のクエリを読めるようにする。
-  const nativeDirectKnown = new Set([`${P}/objects?limit=1&limit=2`]);
+  // 同じキーのクエリも、native は生のクエリを Hono と同じく先勝ちで読むので直接でも一致させる
+  const nativeDirectKnown = new Set();
   let apiFailures = 0;
   for (const path of apiPaths) {
     const [a, b, c] = await Promise.all([send(nodePort, 'GET', path, {}), send(nativePort, 'GET', path, {}), send(fwdPort, 'GET', path, {})]);

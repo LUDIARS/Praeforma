@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isNativeRoute, nativeQuery, parseNativeUrl } from '../native-forward.ts';
+import { isNativeRoute, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
 
-test('native forward: 移した GET だけを転送する', () => {
+test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/d1'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1'), true);
   assert.equal(isNativeRoute('GET', '/api/auth/me'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/domains'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/domains'), true);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/domains/d1'), true);
+  assert.equal(isNativeRoute('DELETE', '/api/projects/p1/domains/d1'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/domains/d1'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects'), true);
   assert.equal(isNativeRoute('POST', '/api/projects'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/'), false);
@@ -34,4 +38,11 @@ test('native forward: 転送先は loopback の http だけ', () => {
 test('native forward: クエリは最初の値だけをエンコードし直す', () => {
   assert.equal(nativeQuery({}), '');
   assert.equal(nativeQuery({ limit: '10', domain: 'a b&c' }), '?limit=10&domain=a+b%26c');
+});
+
+test('書き込みは管理イベントの送信が無効なときだけ C++ へ渡す', () => {
+  assert.equal(shouldForward('GET', true), true);
+  assert.equal(shouldForward('POST', false), true);
+  assert.equal(shouldForward('POST', true), false);
+  assert.equal(shouldForward('DELETE', true), false);
 });

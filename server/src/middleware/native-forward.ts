@@ -1,35 +1,59 @@
 // C++ に移したルートを praeforma-native へ転送する middleware (lib/native-forward.ts)。
-// 個人用モードの Origin 検査と CORS の後ろに置く: Origin は Node 版が確かめ済みなので転送しない。
-// C++ に繋がらないときは Node 版の実装で応える (移した読み取りは Node 側にも残っている)。
+// 個人用モードの Origin 検査と CORS の後ろに置く。Origin は Node 版が確かめ済みなので、
+// 書き込みは C++ 自身の origin を付けて渡す (C++ も Origin を検査するが、待ち受けのポートが Node と違うため)。
+// C++ に繋がらないときは Node 版の実装で応える (移したルートは Node 側にも残っている)。
+// ただし書き込みは、C++ に届いていないと分かるとき (接続を断られた) だけ Node で応える。
+// 届いたかもしれない (時間切れなど) ときに Node でもう一度書くと二重になるので 502 を返す。
 
 import type { MiddlewareHandler } from 'hono';
-import { isNativeRoute, nativeQuery } from '../lib/native-forward.ts';
+import { isNativeRoute, nativeQuery, shouldForward } from '../lib/native-forward.ts';
+import { isManagementEventsEnabled } from '../lib/management-events.ts';
 
 const FORWARD_TIMEOUT_MS = 30_000;
 
+function refused(e: unknown): boolean {
+  const cause = e instanceof Error ? (e as Error & { cause?: { code?: string } }).cause : undefined;
+  return cause?.code === 'ECONNREFUSED';
+}
+
 export function nativeForward(nativeOrigin: string): MiddlewareHandler {
   return async (c, next) => {
-    if (!isNativeRoute(c.req.method, c.req.path)) {
+    const method = c.req.method;
+    if (!isNativeRoute(method, c.req.path) || !shouldForward(method, isManagementEventsEnabled())) {
       await next();
       return;
+    }
+    const write = method !== 'GET';
+    const headers: Record<string, string> = { accept: 'application/json' };
+    let body: ArrayBuffer | undefined;
+    if (write) {
+      headers.origin = nativeOrigin;
+      const type = c.req.header('content-type');
+      if (type) headers['content-type'] = type;
+      body = await c.req.arrayBuffer();
     }
     let res: Response;
     try {
       res = await fetch(`${nativeOrigin}${c.req.path}${nativeQuery(c.req.query())}`, {
-        method: c.req.method,
-        headers: { accept: 'application/json' },
+        method,
+        headers,
+        body,
         redirect: 'manual',
         signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
       });
     } catch (e) {
-      console.warn(`[native-forward] ${c.req.method} ${c.req.path} を Node 版で処理する (C++ に繋がらない: ${e instanceof Error ? e.name : 'error'})`);
+      if (write && !refused(e)) {
+        console.warn(`[native-forward] ${method} ${c.req.path} の結果が C++ から返らない (${e instanceof Error ? e.name : 'error'})。二重に書かないよう Node 版では処理しない`);
+        return c.json({ error: 'native_unavailable' }, 502);
+      }
+      console.warn(`[native-forward] ${method} ${c.req.path} を Node 版で処理する (C++ に繋がらない: ${e instanceof Error ? e.name : 'error'})`);
       await next();
       return;
     }
-    const body = await res.arrayBuffer();
-    const headers: Record<string, string> = {};
+    const resBody = await res.arrayBuffer();
+    const resHeaders: Record<string, string> = {};
     const type = res.headers.get('content-type');
-    if (type) headers['content-type'] = type;
-    return c.newResponse(body, res.status as 200, headers);
+    if (type) resHeaders['content-type'] = type;
+    return c.newResponse(resBody, res.status as 200, resHeaders);
   };
 }

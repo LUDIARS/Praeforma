@@ -3,6 +3,8 @@
 // (server の依存に tsx があるので、リポジトリの root で実行する)
 import { parseSpecTerms, specTermIssues } from '../../shared/spec-terms.ts';
 import { lastUpdateFromReflog } from '../../server/src/lib/project-git-activity.ts';
+import { getQueryParam } from 'hono/utils/url';
+import { z } from 'zod';
 
 // toLowerCase: 全コードポイント (サロゲート除く) を 1 本の文字列に並べたものと、Σ の文脈
 const all = [];
@@ -110,4 +112,51 @@ const reflogInputs = [
 const reflog = reflogInputs.map((input) => {
   try { return [input, lastUpdateFromReflog(input)]; } catch { return [input, 'throws']; }
 });
-process.stdout.write(JSON.stringify({ allLower, lower, allNfkc, nfkcMixed, nfkc, specTerms, pgTimestamps, reflog }, null, 1) + '\n');
+// c.req.query(key) (Hono の getQueryParam)。値が無ければ null
+const queryCases = [
+  ['', 'q'], ['q=1', 'q'], ['q=1&q=2', 'q'], ['a=1&q=2', 'q'], ['qq=1&q=2', 'q'], ['q', 'q'], ['q&x=1', 'q'], ['q=', 'q'],
+  ['x=1?q=2', 'q'], ['q=a+b', 'q'], ['q=a%20b', 'q'], ['q=%E6%97%A5', 'q'], ['q=%E6%97', 'q'], ['q=%ZZ%41', 'q'], ['q=%41%E6%97%A5%FF%42', 'q'],
+  ['%71=1', 'q'], ['%71=1&q=2', 'q'], ['q=2&%71=1', 'q'], ['a+b=1', 'a b'], ['=1&q=3', 'q'], ['&&q=4', 'q'], ['q=%ED%A0%80', 'q'],
+  ['q=%C0%AF', 'q'], ['q=%F4%90%80%80', 'q'], ['q=%F0%9F%98%80', 'q'], ['q=100%', 'q'], ['q=%2', 'q'], ['q=a=b', 'q'], ['limit=1&limit=2', 'limit'],
+  ['x=%25&q=%2B', 'q'], ['%2=1&q=5', 'q'], ['q=%E3%80%80tie', 'q'], ['team=Org-C&q=linked', 'team'],
+];
+const query = queryCases.map(([raw, key]) => [raw, key, getQueryParam(`http://127.0.0.1:1/api/x${raw === '' ? '' : `?${raw}`}`, key) ?? null]);
+// zod: server/src/routes/domains.ts の registrationSchema / updateSchema と同じ定義 (native/tests/input_tests.cpp も同じものを組む)
+const requiredAttrSchema = z.object({
+  name: z.string().min(1),
+  type: z.enum(['string', 'number', 'boolean', 'enum']),
+  default: z.unknown().optional(),
+  enum: z.array(z.string()).optional(),
+});
+const domainCreate = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().max(2000).nullish(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  icon: z.string().max(80).nullish(),
+  parent_id: z.string().nullish(),
+  max_count: z.number().int().positive().nullish(),
+  required_attrs: z.array(requiredAttrSchema).optional(),
+  anatomia_domain: z.string().min(1).max(120).nullish(),
+});
+const domainRegistration = domainCreate.extend({
+  definition: z.object({ kind: z.enum(['core', 'business']), value: z.string().trim().min(1).max(4000) }).optional(),
+});
+const zodSchemas = { domainRegistration, domainUpdate: domainCreate.partial(), arrays: z.object({ exact: z.array(z.number()).length(4).optional(), few: z.array(z.string()).min(2).max(3).optional(), n: z.number().min(-1.5).max(10).optional() }) };
+const zodInputs = [
+  null, 'x', 1, [], {}, { name: '' }, { name: 'a'.repeat(201) }, { name: '😀'.repeat(100) }, { name: '😀'.repeat(101) }, { name: 1 },
+  { name: 'ok', color: '#12345g', icon: null, description: null, parent_id: 3 }, { name: 'ok', color: '#123456\n' }, { name: 'ok', color: '#AbCdEf' },
+  { name: 'ok', max_count: 0 }, { name: 'ok', max_count: -1.5 }, { name: 'ok', max_count: 1.5 }, { name: 'ok', max_count: 1e300 }, { name: 'ok', max_count: '1' },
+  { name: 'ok', required_attrs: [{ name: '', type: 'x', extra: 1 }, { name: 'n', type: 'enum', enum: ['a', 1] }, 'bad', { type: 'number', default: { a: [1] } }] },
+  { name: 'ok', required_attrs: {} }, { name: 'ok', anatomia_domain: '' }, { name: 'ok', definition: { kind: 'core', value: '  ' } },
+  { name: 'ok', definition: { kind: 'other', value: ' v ' } }, { name: 'ok', definition: { kind: 'business', value: ' v ', extra: true }, unknown: 1 },
+  { name: 'ok', definition: null }, { name: 'x', description: 'd'.repeat(2001), icon: 'i'.repeat(81) },
+  { name: 'ok', exact: [1, 2, 3], few: ['a'], n: -2 }, { exact: [1, 2, 3, 4, 5], few: ['a', 'b', 'c', 'd'], n: 11 }, { exact: 'x', few: [1, 2], n: true },
+];
+const zodCases = [];
+for (const [schemaName, schema] of Object.entries(zodSchemas)) {
+  for (const input of zodInputs) {
+    const r = schema.safeParse(input);
+    zodCases.push({ schema: schemaName, input, ...(r.success ? { data: r.data } : { flatten: r.error.flatten() }) });
+  }
+}
+process.stdout.write(JSON.stringify({ allLower, lower, allNfkc, nfkcMixed, nfkc, specTerms, pgTimestamps, reflog, query, zod: zodCases }, null, 1) + '\n');

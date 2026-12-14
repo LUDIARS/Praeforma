@@ -28,13 +28,14 @@
 |---|---|
 | 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
 | 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で一致。projects 一覧 (`GET /api/projects`: NFKC + 小文字の検索・チーム・git の更新順の並び) も移した (突き合わせ 63 件一致)。layouts/{lid} (#17 で project に絞った版。配置とカメラつき) も移し、段1の読み取りはそろった (69 件一致)。widgets は GET が無い |
-| 2〜6 | 未着手 |
+| 2 書き込みの中核 | 途中 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects・layouts・specs・transitions と楽観ロックはこの後 |
+| 3〜6 | 未着手 |
 
 段0で分かったこと:
 
 - Portus main (`a3cf046`) の `cpp/src/log/sink.cpp` は、augur が足した include が `#ifdef _WIN32` の中にあり、Windows 以外でビルドできない。
   Portus PR #6 で直り (main `0c68522`)、Pf はそこに固定して当て布を外した。
-  重複したクエリキーを Hono と同じく先勝ちで読むための `ctx.raw_query` は Portus PR #8 (未マージ)。要る段でマージ後の commit に上げる。
+  重複したクエリキーを Hono と同じく先勝ちで読むための `ctx.raw_query` は Portus PR #8 で入り、段2で main `1ac5e49` に上げた。
 - Node 版は `new URL()` で解いたパス (`..`・`%2e`・`\` を段として解く) で web/dist を引く。native も同じ正規化をしてから引く。
 
 段1で分かったこと:
@@ -44,11 +45,19 @@
 - (Postgres) 新しい Postgres に `npm run migrate` を当てると 014 で必ず失敗していた (文の分割が plpgsql の `$$` 本体を切る)。#19 で直した。
 
 - Lorica は Lapilli native と同じ `cab4f12` に揃えた (`8ca65b8` では Lapilli native の `lines.cpp` が `input_budget` の代入削除でビルドできない)。JSON の出し方 (JS と同じ数値表記・キー順) は Lapilli native `Lapilli::core` を使う。
-- Portus はクエリの同じキーを最後の値で取る (Hono は最初の値)。Node の転送 middleware は最初の値だけを付け直して渡すので、Node 経由では一致する。段6で C++ が直接受ける前に、Portus に生のクエリ文字列を渡す口が要る。
+- Portus の `ctx.query` はクエリ・JSON 本文・パスの引数を混ぜて後勝ちで返す (Hono は最初の値)。段2から C++ は `ctx.raw_query` を Hono 4.13 の `getQueryParam` と同じ手順で読む (`native/src/pf/http/hono_query.*`、期待値は Node の Hono から作る)。
 - Node 版 `GET /api/projects/:pid/layouts/:lid` は layout を project で絞らず、個人用モードには `cameras` 表が無かった。#17 で直し、C++ へは直した版を移した。
 - JS の `toLowerCase` (spec-terms の指標の突き合わせ) は、Node から作った表 (`native/tools/gen-js-lower.mjs` → `native/src/pf/text/js_lower_table.inc`) で同じ結果にする。Final_Sigma も ICU と同じ判定。全コードポイントの結果を ctest で Node と突き合わせる (期待値は `native/tools/gen-text-fixtures.mjs`)。Node の Unicode 版が上がったら作り直す。
 - JS の `normalize('NFKC')` (プロジェクト一覧の検索) も Node から表を作る (`native/tools/gen-js-nfkc.mjs` → `native/src/pf/text/js_nfkc_table.inc`)。JS からは結合クラスも正準分解の対も引けないので、NFD の並べ替えと NFC の合成の振る舞いから求め、作った表で書いた NFKC を生成時に Node と突き合わせる (全コードポイントと乱数列)。ICU を C++ に入れないのは、Node の ICU と版がずれると結果が変わるため。
 - プロジェクト一覧の git の更新順は、Node 版と同じく git を起動せず `.git/logs/HEAD` の末尾 64 KiB を読む (`native/src/pf/git/activity.cpp`)。置き場所は `PRAEFORMA_GIT_REPOS_ROOT`、無ければリポジトリの親。60 秒覚える。
+
+段2で分かったこと:
+
+- 本文は Hono の `c.req.json()` (= `JSON.parse`) と同じに読む (`native/src/pf/json/js_parse.*`)。不正な UTF-8 は U+FFFD、先頭の BOM は外す、数は double (1e400 は Infinity)、同じキーは後の値で最初の位置。Lapilli の JSON は孤立サロゲート・不正 UTF-8・桁あふれを拒むので使わない。違いが残るのは、JSON の中の孤立サロゲートのエスケープ (C++ は U+FFFD) と入れ子の深さ (C++ は 4096 まで)。
+- zod v3 の検証は C++ に写した (`native/src/pf/zod/zod.*`)。エラー文・`flatten()` の形・未知キーの除去・出力のキー順まで、Node の zod から作った期待値と ctest で突き合わせる。
+- Node 版がそのまま 500 を返すもの (int 列のあふれ、更新での名前の重複) も同じ 500 にしている。直すなら Node と C++ を同じ PR で。
+- 管理イベント (Concordia) が有効なときは、C++ がまだイベントを出さないので Node は書き込みを転送しない (`shouldForward`)。書き込みの転送は、C++ に繋がらないとき (ECONNREFUSED) だけ Node で応え、ほかの失敗は 502 `native_unavailable` (二重に書かないため)。
+- 本文の上限は Portus が 1 MiB (413)、Node 版は上限なし。大きな本文を受けるルートを移すときに合わせる。
 
 ## 1. 前例と共通部品 (2026-12-13 時点の LUDIARS)
 
