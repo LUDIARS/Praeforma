@@ -232,4 +232,22 @@ const Table& project_constraints() {
 	return t;
 }
 
+const Table& spec_fragments() {
+	static const Table t{ "spec_fragments", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "content", "content", K::text },
+		{ "source", "source", K::text },
+		{ "sourceEventId", "source_event_id", K::text },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "implementationState", "implementation_state", K::text },
+		{ "implementationEvidence", "implementation_evidence", K::text },
+		{ "implementationUpdatedBy", "implementation_updated_by", K::text },
+		{ "implementationUpdatedAt", "implementation_updated_at", K::timestamptz },
+		{ "revision", "revision", K::integer },
+	} };
+	return t;
+}
+
 }

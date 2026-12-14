@@ -9,6 +9,7 @@
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
+#include "pf/routes/route_util.hpp"
 #include "pf/zod/zod.hpp"
 
 namespace pf::routes {
@@ -21,37 +22,8 @@ using namespace pf::http;
 
 namespace {
 
-//本文を読んで検査する。だめなら 400 code (detail は error.flatten())
-Json parse_body(const RequestContext& ctx, const zod::Schema& schema, const std::string& code) {
-	const auto body = request_json(ctx);
-	const Json null_body(nullptr);
-	const zod::Result r = zod::safe_parse(schema, body ? &*body : &null_body);
-	if (!r.success()) throw AppError::bad_request(code, r.flatten());
-	return *r.data;
-}
-
-const Json* field(const Json& data, const char* key) {
-	const auto it = data.find(key);
-	return it == data.end() ? nullptr : &*it;
-}
-
-bool in(const std::vector<std::string>& roles, const std::string& role) {
-	return std::find(roles.begin(), roles.end(), role) != roles.end();
-}
-
-//requireRole(EDIT) を、前の requireRole で読んだ役割で判定する
-void require_edit(const std::string& role, const std::vector<std::string>& allowed) {
-	if (!in(allowed, role)) throw AppError::forbidden("role_required");
-}
-
 ///^[^\r\n]*$/ (m フラグ無し)
 bool single_line(const std::string& text) { return text.find_first_of("\r\n") == std::string::npos; }
-
-void require_live_project(Connection& db, const std::string& pid) {
-	auto stmt = db.prepare("SELECT \"id\" FROM \"projects\" WHERE (\"projects\".\"id\" = ? AND \"projects\".\"deleted_at\" IS NULL) LIMIT ?");
-	stmt.bind_all(pid, 1);
-	if (!stmt.first([](const db::Row&) { return true; })) throw AppError::not_found("project_not_found");
-}
 
 //--- プロジェクトの制約 (routes/project-constraints.ts、shared/project-constraint.ts) ---
 
@@ -137,7 +109,7 @@ Reply list_constraints(const AppContext& app, RequestContext& ctx) {
 	Json items = Json::array();
 	for (Json& row : rows) items.push_back(std::move(row));
 	Json body = Json::object();
-	body["canEdit"] = in(constraint_edit_roles(), role);
+	body["canEdit"] = has_role(constraint_edit_roles(), role);
 	body["items"] = std::move(items);
 	return json_reply(body);
 }

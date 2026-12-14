@@ -49,6 +49,15 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/constraints\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-fragments$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-fragments\/(cleanup-todo|counts)$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-fragments$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/spec-fragments\/[^/]+\/implementation$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },
 ];
 
 /**
