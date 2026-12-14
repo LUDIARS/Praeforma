@@ -17,10 +17,53 @@ export function stripLeadingComments(chunk: string): string {
   return lines.slice(i).join('\n').trim();
 }
 
-/** 行末の `;` で分割し、 コメントだけの断片を除いた実行対象の文を返す。 */
+/**
+ * 行末の `;` で分割し、 コメントだけの断片を除いた実行対象の文を返す。
+ * 文字列 ('…')・引用識別子 ("…")・ドル引用 ($$…$$ / $tag$…$tag$)・コメントの中の `;` では割らない
+ * (plpgsql の関数本体や DO ブロックを途中で切ると、 014 が新しい DB で必ず落ちる)。
+ */
 export function splitSqlStatements(sql: string): string[] {
-  return sql
-    .split(/;\s*$/m)
-    .map(stripLeadingComments)
-    .filter((s) => s.length > 0);
+  const chunks: string[] = [];
+  let start = 0;
+  let i = 0;
+  const n = sql.length;
+  const restOfLineIsBlank = (from: number): boolean => {
+    for (let j = from; j < n && sql[j] !== '\n'; j++) if (!/\s/.test(sql[j]!)) return false;
+    return true;
+  };
+  while (i < n) {
+    const c = sql[i]!;
+    if (c === '-' && sql[i + 1] === '-') {
+      while (i < n && sql[i] !== '\n') i++;
+    } else if (c === '/' && sql[i + 1] === '*') {
+      const end = sql.indexOf('*/', i + 2);
+      i = end < 0 ? n : end + 2;
+    } else if (c === "'" || c === '"') {
+      i++;
+      while (i < n) {
+        if (sql[i] === c) {
+          if (sql[i + 1] === c) { i += 2; continue; } // '' / "" はエスケープ
+          i++;
+          break;
+        }
+        i++;
+      }
+    } else if (c === '$') {
+      const tag = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(sql.slice(i))?.[0];
+      if (tag) {
+        const end = sql.indexOf(tag, i + tag.length);
+        i = end < 0 ? n : end + tag.length;
+      } else {
+        i++;
+      }
+    } else if (c === ';' && restOfLineIsBlank(i + 1)) {
+      chunks.push(sql.slice(start, i));
+      i++;
+      start = i;
+    } else {
+      i++;
+    }
+  }
+  chunks.push(sql.slice(start));
+  return chunks.map(stripLeadingComments).filter((s) => s.length > 0);
 }
