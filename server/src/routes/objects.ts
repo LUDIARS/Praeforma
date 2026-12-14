@@ -45,6 +45,13 @@ const attrsBulkSchema = z.object({
   attrs: z.array(attrSchema),
 });
 
+/** URL の project に属し、削除されていない object だけを書き換える (他 project の object を消させない)。 */
+async function requireObjectInProject(pid: string, oid: string): Promise<void> {
+  const [row] = await getDb().select({ id: objects.id }).from(objects)
+    .where(and(eq(objects.id, oid), eq(objects.projectId, pid), isNull(objects.deletedAt))).limit(1);
+  if (!row) throw AppError.notFound();
+}
+
 export function makeObjectRouter(): Hono {
   const r = new Hono();
 
@@ -152,10 +159,11 @@ export function makeObjectRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const oid = c.req.param('oid')!;
+    await requireObjectInProject(pid, oid);
     await getDb()
       .update(objects)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(eq(objects.id, oid));
+      .where(and(eq(objects.id, oid), eq(objects.projectId, pid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -172,6 +180,7 @@ export function makeObjectRouter(): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const oid = c.req.param('oid')!;
+    await requireObjectInProject(pid, oid);
     const body = await c.req.json().catch(() => null);
     const parsed = attrsBulkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
