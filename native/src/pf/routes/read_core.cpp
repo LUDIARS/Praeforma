@@ -1,9 +1,16 @@
 #include "pf/routes/read_core.hpp"
 
+#include <algorithm>
+#include <cmath>
+
+#include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/text/js_lower.hpp"
+#include "pf/text/js_nfkc.hpp"
+#include "pf/text/js_space.hpp"
 #include "pf/text/spec_terms.hpp"
 
 namespace pf::routes {
@@ -74,6 +81,111 @@ Json resolve_inherited_attrs(Connection& db, const std::string& domain_id) {
 	return out;
 }
 
+//shared/project-index.ts の normalize: NFKC にして小文字
+std::string index_normalize(std::string_view text) { return text::js_to_lower(text::js_nfkc(text)); }
+
+std::size_t column_index(const db::Table& table, std::string_view key) {
+	for (std::size_t i = 0; i < table.columns.size(); ++i)
+		if (table.columns[i].key == key) return i;
+	throw std::logic_error("no column " + std::string(key));
+}
+
+std::string json_text(const Json& value) { return value.is_string() ? value.get<std::string>() : std::string(); }
+
+//projects.ts: GET / (自分が member の project)
+Reply list_projects(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	const Page page = parse_pagination(ctx);
+	Connection& db = *lease;
+	const Identity& id = local_identity();
+	auto members = db.prepare("SELECT \"project_id\" FROM \"project_members\" WHERE \"project_members\".\"user_id\" = ?");
+	members.bind_all(id.user_id);
+	std::vector<std::string> ids;
+	members.for_each([&](const db::Row& row) { ids.emplace_back(row.text(0)); });
+	const auto respond = [&](Json items, std::size_t total, Json teams) {
+		Json body = Json::object();
+		body["items"] = std::move(items);
+		body["total"] = total;
+		body["teams"] = std::move(teams);
+		body["limit"] = page.limit;
+		body["offset"] = page.offset;
+		return json_reply(body);
+	};
+	if (ids.empty()) return respond(Json::array(), 0, Json::array());
+
+	const db::Table& table = tables::projects();
+	std::string in;
+	for (std::size_t i = 0; i < ids.size(); ++i) in += i == 0 ? "?" : ", ?";
+	auto stmt = db.prepare(sql(table, "WHERE (\"id\" IN (" + in + ") AND \"deleted_at\" IS NULL) ORDER BY \"updated_at\" DESC, \"id\" DESC"));
+	for (std::size_t i = 0; i < ids.size(); ++i) stmt.bind_text(static_cast<int>(i + 1), ids[i]);
+	struct Item {
+		Json row;
+		double updated_ms;	//new Date(updatedAt).getTime() || 0
+		std::optional<std::int64_t> git_ms;
+	};
+	std::vector<Item> items;
+	const std::size_t updated = column_index(table, "updatedAt");
+	stmt.for_each([&](const db::Row& row) {
+		const auto ms = row.is_null(static_cast<int>(updated)) ? std::nullopt : db::v8_date_from_pg_timestamptz(row.text(static_cast<int>(updated)));
+		items.push_back({ db::read_row(row, table), ms.value_or(0), std::nullopt });
+	});
+
+	//最近 git 更新があったプロジェクトを頭に (リポジトリが無ければ Pf 上の更新順)
+	if (app.git_activity) {
+		std::vector<git::Project> projects;
+		for (const Item& item : items) {
+			const Json& repo = item.row.at("anatomiaRepo");
+			projects.push_back({ json_text(item.row.at("id")), json_text(item.row.at("name")),
+				repo.is_string() ? std::optional<std::string>(repo.get<std::string>()) : std::nullopt });
+		}
+		const auto activity = app.git_activity->lookup(projects);
+		for (Item& item : items) {
+			const auto found = activity.find(json_text(item.row.at("id")));
+			if (found != activity.end()) item.git_ms = found->second;
+		}
+	}
+	//sortProjectsByActivity (Array.prototype.sort は安定)
+	std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) {
+		const double git_a = a.git_ms ? static_cast<double>(*a.git_ms) : 0, git_b = b.git_ms ? static_cast<double>(*b.git_ms) : 0;
+		if (git_b - git_a != 0) return git_b - git_a < 0;
+		if (b.updated_ms - a.updated_ms != 0) return b.updated_ms - a.updated_ms < 0;
+		//a.id < b.id ? 1 : a.id > b.id ? -1 : 0
+		return lapilli::text::js_compare(json_text(a.row.at("id")), json_text(b.row.at("id"))) > 0;
+	});
+	for (Item& item : items) {
+		item.row["gitUpdatedAt"] = item.git_ms ? Json(db::iso_from_ms(*item.git_ms)) : Json(nullptr);
+	}
+
+	//filterProjects (shared/project-index.ts)
+	const std::string query = query_param(ctx, "q");
+	const std::string team = query_param(ctx, "team");
+	const std::vector<std::string> words = text::js_split_whitespace(index_normalize(lapilli::text::js_trim(query)));
+	std::vector<const Item*> filtered;
+	for (const Item& item : items) {
+		const std::string org = json_text(item.row.at("orgId"));
+		if (!team.empty() && org != team) continue;
+		const Json& description = item.row.at("description");
+		const std::string haystack = index_normalize(json_text(item.row.at("name")) + "\n" + json_text(description) + "\n" + org);
+		if (std::all_of(words.begin(), words.end(), [&](const std::string& word) { return haystack.find(word) != std::string::npos; }))
+			filtered.push_back(&item);
+	}
+	//[...new Set(orgId)].sort() (UTF-16 の単位で比べる)
+	std::vector<std::string> team_list;
+	for (const Item& item : items) team_list.push_back(json_text(item.row.at("orgId")));
+	std::sort(team_list.begin(), team_list.end(), [](const std::string& a, const std::string& b) { return lapilli::text::js_compare(a, b) < 0; });
+	team_list.erase(std::unique(team_list.begin(), team_list.end()), team_list.end());
+	Json teams = Json::array();
+	for (const std::string& t : team_list) teams.push_back(t);
+
+	//filtered.slice(offset, offset + limit)
+	const double size = static_cast<double>(filtered.size());
+	const double start = std::min(std::trunc(page.offset), size);
+	const double end = std::min(std::trunc(page.offset + page.limit), size);
+	Json out = Json::array();
+	for (double i = start; i < end; ++i) out.push_back(filtered[static_cast<std::size_t>(i)]->row);
+	return respond(std::move(out), filtered.size(), std::move(teams));
+}
+
 }
 
 std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
@@ -89,6 +201,8 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 		body["projectKey"] = nullptr;
 		return json_reply(body);
 	});
+
+	r.emplace_back("GET", "/api/projects", [&app](RequestContext& ctx) -> Reply { return list_projects(app, ctx); });
 
 	//projects.ts: GET /:pid
 	r.emplace_back("GET", base, [&app](RequestContext& ctx) -> Reply {
