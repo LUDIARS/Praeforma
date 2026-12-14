@@ -7,7 +7,7 @@ interface Props {
   analysis: UxAnalysis | null;
   isAnalyzing: boolean;
   isDeciding: boolean;
-  onAnalyze: (note: string, visibility: 'public' | 'sensitive') => void;
+  onAnalyze: (note: string) => void;
   onDecide: (proposal: BoundaryProposal, action: ProposalDecisionAction, rationale: string, boundaries: BoundaryDefinition[]) => void;
   onFetchAnatomia: (proposal: BoundaryProposal, query: string) => void;
   isFetchingAnatomia: boolean;
@@ -53,7 +53,6 @@ function BoundaryEditor({ value, useCases, onChange }: { value: BoundaryDefiniti
 
 export function BoundaryPanel({ proposals, decisions, analysis, isAnalyzing, isDeciding, onAnalyze, onDecide, onFetchAnatomia, isFetchingAnatomia, useCases }: Props): React.ReactElement {
   const [note, setNote] = React.useState('');
-  const [visibility, setVisibility] = React.useState<'public' | 'sensitive'>('sensitive');
   const [rationales, setRationales] = React.useState<Record<string, string>>({});
   const [boundaryDrafts, setBoundaryDrafts] = React.useState<Record<string, BoundaryDefinition[]>>({});
   const [anatomiaQueries, setAnatomiaQueries] = React.useState<Record<string, string>>({});
@@ -63,14 +62,12 @@ export function BoundaryPanel({ proposals, decisions, analysis, isAnalyzing, isD
   return (
     <section className="ux-review-panel">
       <div className="ux-section-heading">
-        <div><h3>UX コアドメインの境界案</h3><p>LLM の分解案と Genius の判断根拠を、人間が採否・分割・統合します。</p></div>
+        <div><h3>UX コアドメインの境界案</h3><p>LLM の分解案を、人間が採否・分割・統合します。</p></div>
       </div>
-      <form className="ux-analysis-form foundation-form" onSubmit={(event) => { event.preventDefault(); onAnalyze(note.trim(), visibility); }}>
+      <form className="ux-analysis-form foundation-form" onSubmit={(event) => { event.preventDefault(); onAnalyze(note.trim()); }}>
         <label className="simple-field"><span>解析時の補足</span><textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="境界判断で重視すること" /></label>
-        <label className="simple-field"><span>資料の可視性</span><select value={visibility} onChange={(event) => setVisibility(event.target.value as 'public' | 'sensitive')}><option value="public">公開可能</option><option value="sensitive">機密を含む</option></select></label>
         <button className="primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? '解析中…' : '分解・境界案を生成'}</button>
       </form>
-      {analysis?.geniusQuery ? <details className="ux-genius-evidence"><summary>Genius 参照候補 ({analysis.geniusQuery.cards.length})</summary>{analysis.geniusQuery.cards.map((card) => <div key={card.id} className="ux-genius-card"><strong>{card.judgment}</strong><span>{card.situation}</span><small>{card.rationale} · confidence {Math.round(card.confidence * 100)}%</small></div>)}</details> : null}
       {currentDecisions.length > 0 ? <div className="ux-current-boundaries"><h4>最新解析に対して確定した現在の境界</h4>{currentDecisions.flatMap((decision) => decision.resultBoundaries.map((boundary) => ({ decision, boundary }))).map(({ decision, boundary }, index) => <article key={`${decision.id}:${index}`} className={boundary.classification === 'core' ? 'core' : 'external'}><strong>{boundary.name}</strong><span>{boundary.classification === 'core' ? 'UX core' : 'Anatomia 管理候補'}</span><p>{boundary.responsibility}</p></article>)}</div> : null}
       <div className="ux-proposal-list">
         {proposals.map((proposal) => (
@@ -79,9 +76,8 @@ export function BoundaryPanel({ proposals, decisions, analysis, isAnalyzing, isD
             <p>{proposal.rationale}</p>
             {proposal.confidence != null ? <small>LLM confidence {Math.round(proposal.confidence)}%</small> : null}
             {proposal.status === 'pending' && proposal.isCurrent ? <BoundaryEditor value={boundaryDrafts[proposal.id] ?? [proposalBoundary(proposal)]} useCases={useCases} onChange={(next) => setBoundaryDrafts((current) => ({ ...current, [proposal.id]: next }))} /> : <div className="ux-boundary-card"><strong>{proposal.name}</strong><p>{proposal.purpose}</p><span>確定済みまたは旧版のため読み取り専用です。</span></div>}
-            {proposal.existingDomainRefs.length > 0 ? <p className="ux-genius-card">Anatomia 既存参照: {proposal.existingDomainRefs.join(' / ')}</p> : null}
+            {proposal.existingDomainRefs.length > 0 ? <p className="ux-anatomia-ref">Anatomia 既存参照: {proposal.existingDomainRefs.join(' / ')}</p> : null}
             <div className="ux-anatomia-search"><input value={anatomiaQueries[proposal.id] ?? ''} onChange={(event) => setAnatomiaQueries((current) => ({ ...current, [proposal.id]: event.target.value }))} placeholder={`${proposal.name} の実装を Anatomia で検索`} /><button className="ghost" type="button" disabled={isFetchingAnatomia || !(anatomiaQueries[proposal.id]?.trim())} onClick={() => onFetchAnatomia(proposal, anatomiaQueries[proposal.id]?.trim() ?? '')}>実装根拠を取得</button></div>
-            {proposal.geniusAssessments.length > 0 ? <details><summary>この案への Genius 適用根拠</summary>{proposal.geniusAssessments.map((item) => <div className="ux-genius-card" key={item.card_id}><strong>{item.applicability}</strong><span>{item.rationale}</span></div>)}</details> : <p className="ux-warning">適用できる Genius 判断はありません。</p>}
             {proposal.unresolvedQuestions.length > 0 ? <ul>{proposal.unresolvedQuestions.map((question) => <li key={question}>{question}</li>)}</ul> : null}
             {proposal.status === 'pending' && proposal.isCurrent ? (
               <div className="ux-decision-form">
@@ -93,7 +89,7 @@ export function BoundaryPanel({ proposals, decisions, analysis, isAnalyzing, isD
         ))}
         {proposals.length === 0 ? <p className="muted">use case を記述して解析すると、ここに境界案が表示されます。</p> : null}
       </div>
-      {decisions.length > 0 ? <div className="ux-decision-history"><h4>判断履歴（過去解析を含む）</h4>{decisions.map((decision) => <article key={decision.id}><strong>{actionLabels[decision.action]}</strong><span>{decision.rationale}</span><small>{currentProposalIds.has(decision.proposalId) ? '最新解析' : '旧解析'} · Genius 保存: {decision.geniusPublishStatus ?? 'not_requested'}{decision.geniusError ? ` (${decision.geniusError})` : ''}</small></article>)}</div> : null}
+      {decisions.length > 0 ? <div className="ux-decision-history"><h4>判断履歴（過去解析を含む）</h4>{decisions.map((decision) => <article key={decision.id}><strong>{actionLabels[decision.action]}</strong><span>{decision.rationale}</span><small>{currentProposalIds.has(decision.proposalId) ? '最新解析' : '旧解析'}</small></article>)}</div> : null}
     </section>
   );
 }
