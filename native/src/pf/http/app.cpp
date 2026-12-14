@@ -8,14 +8,13 @@
 namespace pf::http {
 
 portus::Json health_body(const AppContext& app) {
-	const bool sqlite_storage = app.config.local_mode && app.config.local_storage == "sqlite";
 	return portus::Json::object({
 		{ "ok", true },
 		{ "service", "praeforma" },
 		{ "version", app.version },
 		{ "port", app.config.port },
-		{ "db", app.db.ok ? (sqlite_storage ? "sqlite" : "connected") : "down" },
-		{ "storage", sqlite_storage ? "sqlite" : "postgres" },
+		{ "db", app.db.ok ? "connected" : "down" },
+		{ "storage", "postgres" },
 		{ "db_error", app.db.error ? portus::Json(*app.db.error) : portus::Json(nullptr) },
 		{ "localMode", app.config.local_mode },
 	});

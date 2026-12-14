@@ -11,8 +11,8 @@
 // 先に `npm ci` と `npm run build:web` が要る。Node 版が DB を作り、native はそれを開く。
 // 比べるもの: ステータス、本文 (health は port を除く)、Content-Type・キャッシュ無効化・CORS のヘッダ。
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { chmodSync, chownSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -21,11 +21,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const { values } = parseArgs({ options: { native: { type: 'string' } } });
+const { values } = parseArgs({ options: { native: { type: 'string' }, 'pg-bindir': { type: 'string' } } });
 if (!values.native) {
-  console.error('usage: local-parity.mjs --native <path to praeforma-native>');
+  console.error('usage: local-parity.mjs --native <path to praeforma-native> [--pg-bindir <PostgreSQL bin dir>]');
   process.exit(2);
 }
+const serverRequire = createRequire(join(repoRoot, 'server', 'package.json'));
 
 const PUBLIC_URL = 'https://pf.example.test';
 const VIEWER = 'https://viewer.example.test';
@@ -77,17 +78,60 @@ function start(name, command, args, env) {
   return child;
 }
 
+// 使い捨ての Postgres クラスタ (trust 認証・127.0.0.1 だけ)。資格情報は持たない。
+// root では initdb が動かないので postgres ユーザで動かす。
+function pgBindir() {
+  if (values['pg-bindir']) return values['pg-bindir'];
+  const base = '/usr/lib/postgresql';
+  if (existsSync(base)) {
+    const versions = readdirSync(base).filter((v) => existsSync(join(base, v, 'bin', 'initdb'))).sort((a, b) => Number(b) - Number(a));
+    if (versions.length) return join(base, versions[0], 'bin');
+  }
+  return dirname(execFileSync('which', ['initdb']).toString().trim());
+}
+const asRoot = process.getuid?.() === 0;
+function pgRun(bin, args) {
+  const cmd = join(pgBindir(), bin);
+  return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio: 'pipe' })
+    : execFileSync(cmd, args, { stdio: 'pipe' });
+}
+async function startPostgres(dir) {
+  const data = join(dir, 'data');
+  mkdirSync(dir, { recursive: true });
+  if (asRoot) {
+    const uid = Number(execFileSync('id', ['-u', 'postgres']).toString());
+    const gid = Number(execFileSync('id', ['-g', 'postgres']).toString());
+    chmodSync(dirname(dir), 0o711); // mkdtemp は 0700 なので postgres ユーザが中へ入れない
+    chownSync(dir, uid, gid);
+  }
+  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', '--locale=C.UTF-8']);
+  const port = await freePort();
+  pgRun('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-w', 'start',
+    '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off`]);
+  const { Client } = serverRequire('pg');
+  const admin = new Client({ connectionString: `postgres://pf@127.0.0.1:${port}/postgres` });
+  await admin.connect();
+  await admin.query('CREATE DATABASE praeforma');
+  await admin.end();
+  return { url: `postgres://pf@127.0.0.1:${port}/praeforma`, stop: () => pgRun('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']) };
+}
+
 const work = mkdtempSync(join(tmpdir(), 'pf-parity-'));
-const dbPath = join(work, 'praeforma.sqlite');
 const children = [];
 let failures = 0;
+let pgServer = null;
 try {
+  pgServer = await startPostgres(join(work, 'pg'));
+  // npm run migrate -w server と同じ (server/ で migrations/ を読む)
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'],
+    { cwd: join(repoRoot, 'server'), env: { ...process.env, PRAEFORMA_DATABASE_URL: pgServer.url }, stdio: 'pipe' });
   const [nodePort, nativePort] = [await freePort(), await freePort()];
   const common = {
     PRAEFORMA_LOCAL_MODE: '1',
+    PRAEFORMA_LOCAL_STORAGE: 'postgres',
+    PRAEFORMA_DATABASE_URL: pgServer.url,
     PRAEFORMA_PUBLIC_URL: PUBLIC_URL,
     PRAEFORMA_ALLOWED_ORIGINS: VIEWER,
-    PRAEFORMA_LOCAL_DB: dbPath,
     EXCUBITOR_SERVICE_VERSION: '',
     PRAEFORMA_SERVICE_VERSION: '',
     npm_package_version: '',
@@ -190,12 +234,17 @@ try {
   // POST は検査して整えた値しか入れないので、保存値の壊れ方は DB に直接書いて試す
   const rawSpec = (await post('POST', `${P}/specs`, { code: 'S-4', title: 'raw', targets: [{ kind: 'domain', ref_id: root.id }] })).spec;
   const badSpec = (await post('POST', `${P}/specs`, { code: 'S-5', title: 'bad', targets: [{ kind: 'domain', ref_id: root.id }] })).spec;
-  const Sqlite = createRequire(join(repoRoot, 'server', 'package.json'))('better-sqlite3');
-  const raw = new Sqlite(dbPath);
-  raw.prepare('UPDATE specs SET measurements = ?, contracts = ? WHERE id = ?')
-    .run(JSON.stringify([m({ id: ' m1 ', metric: ' Latency ', unit: ' ms ', target: '  ' })]), JSON.stringify(JSON.stringify([c({ subject: ' 名前 ' })])), rawSpec.id);
-  raw.prepare('UPDATE specs SET measurements = ? WHERE id = ?').run(JSON.stringify([m({ extra: true })]), badSpec.id);
-  raw.close();
+  // contracts は JSON 文字列を jsonb の文字列として入れる (Drizzle はもう一度 JSON.parse する)
+  const { Client } = serverRequire('pg');
+  const raw = new Client({ connectionString: pgServer.url });
+  await raw.connect();
+  await raw.query('UPDATE specs SET measurements = $1::jsonb, contracts = $2::jsonb WHERE id = $3',
+    [JSON.stringify([m({ id: ' m1 ', metric: ' Latency ', unit: ' ms ', target: '  ' })]), JSON.stringify(JSON.stringify([c({ subject: ' 名前 ' })])), rawSpec.id]);
+  await raw.query('UPDATE specs SET measurements = $1::jsonb WHERE id = $2', [JSON.stringify([m({ extra: true })]), badSpec.id]);
+  // 時刻の端 (マイクロ秒の切り捨て・V8 の年の解釈) と real・bigserial の値
+  await raw.query("UPDATE objects SET created_at = '2026-12-14 09:00:00.123999+00', updated_at = '0099-06-01 00:00:00+00' WHERE id = $1", [obj1.id]);
+  await raw.query("UPDATE object_attrs SET updated_at = '1969-12-31 23:59:59.9995+00' WHERE object_id = $1", [obj1.id]);
+  await raw.end();
 
   const apiPaths = [
     '/api/auth/me', P, `${P}/members`, `/api/projects/${other.id}`, '/api/projects/missing',
@@ -242,6 +291,7 @@ try {
 } finally {
   for (const c of children) c.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 300));
+  try { pgServer?.stop(); } catch (e) { console.error(`pg_ctl stop failed: ${e}`); }
   rmSync(work, { recursive: true, force: true });
 }
 process.exit(failures === 0 ? 0 : 1);

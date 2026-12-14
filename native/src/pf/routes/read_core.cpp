@@ -9,8 +9,8 @@
 namespace pf::routes {
 
 using lapilli::Json;
-using lapilli::sqlite::Database;
-using lapilli::sqlite::Statement;
+using pf::db::Connection;
+using pf::db::Statement;
 using portus::Reply;
 using portus::RequestContext;
 using namespace pf::http;
@@ -21,12 +21,12 @@ namespace {
 //stmt の全行を Drizzle の行オブジェクトの配列にする
 Json all_rows(Statement& stmt, const db::Table& table) {
 	Json items = Json::array();
-	stmt.for_each([&](const Statement& row) { items.push_back(db::read_row(row, table)); });
+	stmt.for_each([&](const db::Row& row) { items.push_back(db::read_row(row, table)); });
 	return items;
 }
 
 std::optional<Json> first_row(Statement& stmt, const db::Table& table) {
-	return stmt.first([&](const Statement& row) { return db::read_row(row, table); });
+	return stmt.first([&](const db::Row& row) { return db::read_row(row, table); });
 }
 
 std::string sql(const db::Table& table, const std::string& rest) {
@@ -36,14 +36,14 @@ std::string sql(const db::Table& table, const std::string& rest) {
 //requireAuth + requireRole(ALL_ROLES) を通したうえで handler を呼ぶ
 template <class F>
 Reply with_project(const AppContext& app, RequestContext& ctx, F&& handler) {
-	Database db = open_db(app);
+	auto lease = open_db(app);
 	const std::string pid = path_param(ctx, "pid");
-	require_role(db, pid, all_roles());
-	return handler(db, pid);
+	require_role(*lease, pid, all_roles());
+	return handler(*lease, pid);
 }
 
 //routes/domains.ts の resolveInheritedAttrs: 親をたどって required_attrs をマージ (子が上書き、最大 16 段)
-Json resolve_inherited_attrs(Database& db, const std::string& domain_id) {
+Json resolve_inherited_attrs(Connection& db, const std::string& domain_id) {
 	std::vector<std::string> seen;
 	std::vector<Json> chain;
 	std::optional<std::string> cursor = domain_id;
@@ -92,7 +92,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//projects.ts: GET /:pid
 	r.emplace_back("GET", base, [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [](Connection& db, const std::string& pid) {
 			auto stmt = db.prepare(sql(tables::projects(), "WHERE \"id\" = ? LIMIT ?"));
 			stmt.bind_all(pid, 1);
 			const auto row = first_row(stmt, tables::projects());
@@ -103,7 +103,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//projects.ts: GET /:pid/members
 	r.emplace_back("GET", base + "/members", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [](Connection& db, const std::string& pid) {
 			auto stmt = db.prepare(sql(tables::project_members(), "WHERE \"project_id\" = ?"));
 			stmt.bind_all(pid);
 			return json_reply(Json{ { "items", all_rows(stmt, tables::project_members()) } });
@@ -112,14 +112,14 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//domains.ts
 	r.emplace_back("GET", base + "/domains", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [](Connection& db, const std::string& pid) {
 			auto stmt = db.prepare(sql(tables::domains(), "WHERE \"project_id\" = ? ORDER BY \"name\" ASC"));
 			stmt.bind_all(pid);
 			return json_reply(Json{ { "items", all_rows(stmt, tables::domains()) } });
 		});
 	});
 	r.emplace_back("GET", base + "/domains/{did}", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const std::string did = path_param(ctx, "did");
 			auto stmt = db.prepare(sql(tables::domains(), "WHERE (\"id\" = ? AND \"project_id\" = ?) LIMIT ?"));
 			stmt.bind_all(did, pid, 1);
@@ -134,7 +134,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//objects.ts
 	r.emplace_back("GET", base + "/objects", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const Page page = parse_pagination(ctx);
 			const std::string domain = query_param(ctx, "domain");
 			const std::string where = domain.empty()
@@ -154,7 +154,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 		});
 	});
 	r.emplace_back("GET", base + "/objects/{oid}", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const std::string oid = path_param(ctx, "oid");
 			auto stmt = db.prepare(sql(tables::objects(), "WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?"));
 			stmt.bind_all(oid, pid, 1);
@@ -171,7 +171,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//layouts.ts
 	r.emplace_back("GET", base + "/layouts", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [](Connection& db, const std::string& pid) {
 			auto stmt = db.prepare(sql(tables::layouts(), "WHERE (\"project_id\" = ? AND \"deleted_at\" IS NULL) ORDER BY \"name\" ASC"));
 			stmt.bind_all(pid);
 			return json_reply(Json{ { "items", all_rows(stmt, tables::layouts()) } });
@@ -180,7 +180,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//transitions.ts
 	r.emplace_back("GET", base + "/transitions", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const std::string from = query_param(ctx, "from_layout_id");
 			auto stmt = db.prepare(sql(tables::transitions(), from.empty()
 				? "WHERE \"project_id\" = ? ORDER BY \"ordinal\" ASC"
@@ -191,7 +191,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 		});
 	});
 	r.emplace_back("GET", base + "/transitions/{tid}", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			auto stmt = db.prepare(sql(tables::transitions(), "WHERE (\"id\" = ? AND \"project_id\" = ?) LIMIT ?"));
 			stmt.bind_all(path_param(ctx, "tid"), pid, 1);
 			const auto row = first_row(stmt, tables::transitions());
@@ -202,7 +202,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 
 	//specs.ts: 一覧と詳細
 	r.emplace_back("GET", base + "/specs", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const Page page = parse_pagination(ctx);
 			const std::string status = query_param(ctx, "status");
 			const std::string where = status.empty()
@@ -223,7 +223,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 	});
 
 	r.emplace_back("GET", base + "/specs/{sid}", [&app](RequestContext& ctx) -> Reply {
-		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+		return with_project(app, ctx, [&ctx](Connection& db, const std::string& pid) {
 			const std::string sid = path_param(ctx, "sid");
 			auto stmt = db.prepare(sql(tables::specs(), "WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?"));
 			stmt.bind_all(sid, pid, 1);

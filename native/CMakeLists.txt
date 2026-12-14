@@ -1,7 +1,7 @@
 #Praeforma native (C++): Node 版 server/ の C++ 移植。計画は spec/plan/native-migration.md
 #
 #  praeforma_native_core   設定・ローカルアクセス判定・版・DB 状態・HTTP の組み立て (静的ライブラリ)
-#  praeforma-native        実行ファイル (個人用 SQLite モード)
+#  praeforma-native        実行ファイル (個人用モード、保存先は Postgres)
 #  praeforma_native_test_* ctest
 cmake_minimum_required(VERSION 3.24)
 project(PraeformaNative VERSION 0.1.0 LANGUAGES C CXX)
@@ -34,7 +34,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/origin.cpp
 	src/pf/repo_root.cpp
 	src/pf/service_version.cpp
-	src/pf/db/local_sqlite.cpp
+	src/pf/db/pg.cpp
 	src/pf/db/rows.cpp
 	src/pf/db/schema.cpp
 	src/pf/http/api.cpp
@@ -46,7 +46,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/text/js_lower.cpp
 	src/pf/text/spec_terms.cpp)
 target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(praeforma_native_core PUBLIC portus::portus lapilli::sqlite Lapilli::core PRIVATE Lorica::boundary)
+target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lorica::boundary PostgreSQL::PostgreSQL)
 praeforma_configure_target(praeforma_native_core)
 
 add_executable(praeforma-native src/main.cpp)

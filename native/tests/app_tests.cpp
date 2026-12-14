@@ -1,9 +1,9 @@
-//HTTP の黒箱テスト: 一時ディレクトリの web/dist と SQLite で個人用モードのサーバを立て、実際に要求を送る
+//HTTP の黒箱テスト: 一時ディレクトリの web/dist で個人用モードのサーバを立て、実際に要求を送る
+//  DB に繋ぐ経路は Postgres を使う突き合わせ (tests/parity) で確かめる。ここでは DB の状態だけを与える
 #include <filesystem>
 #include <fstream>
 
 #include "check.hpp"
-#include "lapilli/sqlite.hpp"
 #include "pf/http/app.hpp"
 #include "pf/http/static_web.hpp"
 #include "portus/event_loop.hpp"
@@ -16,7 +16,6 @@ namespace {
 
 struct Fixture {
 	fs::path root;
-	fs::path db_path;
 	portus::LoopThread loop_thread;
 	std::unique_ptr<portus::HttpServer> server;
 	int port = 0;
@@ -34,21 +33,13 @@ struct Fixture {
 			std::ofstream(root / "web" / "dist" / "assets" / "font.bin") << "x";
 		}
 		std::ofstream(root / "secret.txt") << "outside";
-		db_path = root / "praeforma.sqlite";
-		if (with_db) {
-			lapilli::sqlite::OpenOptions options;
-			options.create = true;
-			auto db = lapilli::sqlite::Database::open(db_path.string(), options);
-			db.exec("CREATE TABLE t (x INTEGER)");
-		}
 
 		http::AppContext app;
 		app.config.local_mode = true;
-		app.config.local_storage = "sqlite";
+		app.config.local_storage = "postgres";
 		app.config.port = 0;
 		app.config.public_url = "https://pf.test";
-		app.config.local_db_path = db_path.string();
-		app.db = probe_local_sqlite(app.config.local_db_path);
+		app.db = with_db ? http::DbState{ true, std::nullopt } : http::DbState{ false, "connection refused" };
 		app.version = "0.1.0";
 		app.repo_root = root;
 		server = std::make_unique<portus::HttpServer>(loop_thread.loop(), http::make_server_options(app));
@@ -71,12 +62,12 @@ struct Fixture {
 
 }
 
-TEST_CASE("health: Node 版と同じ形 (キー順まで) で、DB が開ければ db: sqlite") {
+TEST_CASE("health: Node 版と同じ形 (キー順まで) で、DB に繋がれば db: connected") {
 	Fixture f;
 	const auto res = f.request("GET", "/api/health");
 	CHECK_EQ(res.status, 200);
 	CHECK_EQ(res.headers.get("content-type"), std::string("application/json"));
-	CHECK_EQ(res.body, std::string(R"({"ok":true,"service":"praeforma","version":"0.1.0","port":0,"db":"sqlite","storage":"sqlite","db_error":null,"localMode":true})"));
+	CHECK_EQ(res.body, std::string(R"({"ok":true,"service":"praeforma","version":"0.1.0","port":0,"db":"connected","storage":"postgres","db_error":null,"localMode":true})"));
 	CHECK_EQ(res.headers.get("cache-control"), std::string("no-store, max-age=0"));
 	CHECK_EQ(res.headers.get("pragma"), std::string("no-cache"));
 	CHECK_EQ(res.headers.get("expires"), std::string("0"));
@@ -84,14 +75,13 @@ TEST_CASE("health: Node 版と同じ形 (キー順まで) で、DB が開けれ�
 	CHECK(!res.headers.find("access-control-allow-origin"));
 }
 
-TEST_CASE("health: DB ファイルが無くても 200 で db: down を返す (空の DB を作らない)") {
+TEST_CASE("health: DB に繋がらなくても 200 で db: down と理由を返す") {
 	Fixture f(true, false);
 	const auto res = f.request("GET", "/api/health");
 	CHECK_EQ(res.status, 200);
 	const auto body = portus::Json::parse(res.body);
 	CHECK_EQ(body.at("db").as_string(), std::string("down"));
-	CHECK(body.at("db_error").is_string());
-	CHECK(!fs::exists(f.db_path));
+	CHECK_EQ(body.at("db_error").as_string(), std::string("connection refused"));
 }
 
 TEST_CASE("origin: 許可した Origin には ACAO を返し、許可外は 403 local_origin_rejected") {

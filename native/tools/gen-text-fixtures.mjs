@@ -57,4 +57,15 @@ const specTerms = specCases.map(([measurements, contracts]) => {
     return { measurements, contracts, throws: true };
   }
 });
-process.stdout.write(JSON.stringify({ allLower, lower, specTerms }, null, 1) + '\n');
+// Postgres の timestamptz のテキスト出力を new Date() に当てた結果 (Drizzle の PgTimestamp)
+const pgTimestampInputs = [
+  '2026-12-14 09:00:00+00', '2026-12-14 09:00:00.123456+00', '2026-12-14 09:00:00.1+00', '2026-12-14 09:00:00.999999+00',
+  '2026-12-14 09:00:00.0005+00', '1969-12-31 23:59:59.9995+00', '1970-01-01 00:00:00+00', '2026-12-14 18:00:00.5+09',
+  '2026-12-14 09:00:00-03', '2026-12-14 09:00:00+05:30', '2026-12-14 09:00:00-09:30', '2026-12-14 09:00:00+14',
+  '0049-06-01 00:00:00+00', '0050-06-01 00:00:00+00', '0099-01-01 00:00:00+00', '0100-06-01 00:00:00+00',
+  '0999-06-01 00:00:00+00', '1000-01-01 00:00:00+00', '1600-02-29 12:34:56.789+00', '2000-02-29 00:00:00+00',
+  '9999-12-31 23:59:59.999999+00', '9999-12-31 23:59:59.999999-01', '10000-01-01 00:00:00+00', '294276-12-31 23:59:59.999999+00',
+  '1883-11-18 12:00:00+05:53:28', '0001-01-01 00:00:00+00 BC', 'infinity', '-infinity',
+];
+const pgTimestamps = pgTimestampInputs.map((input) => [input, JSON.stringify(new Date(input))]);
+process.stdout.write(JSON.stringify({ allLower, lower, specTerms, pgTimestamps }, null, 1) + '\n');

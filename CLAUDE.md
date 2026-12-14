@@ -23,7 +23,9 @@
 
 ## C++ 移行 (native/)
 
-- 計画と段の状態は `spec/plan/native-migration.md`。C++ は `native/` (CMake・C++23・Portus・Lorica・Lapilli `cpp/sqlite`)。
+- 計画と段の状態は `spec/plan/native-migration.md`。C++ は `native/` (CMake・C++23・Portus・Lorica・Lapilli native・libpq)。
+- C++ 版の保存先は Postgres だけ (個人用モードも `PRAEFORMA_LOCAL_STORAGE=postgres`)。SQLite の方言は移さない。
+- C++ の表定義 `native/src/pf/db/schema.cpp` は生成物。Drizzle の Postgres スキーマを変えたら `native/tools/gen-pg-schema.mjs` で作り直す。
 - C++ に移した部分の Node 側 (`server/src`・server が使う `shared/`) を変えたら、同じ PR で C++ 側か突き合わせ (`native/tests/parity/`) も直す。
 - C++ にルートを移したら、同じ PR で `server/src/lib/native-forward.ts` の `NATIVE_ROUTES` (Node から C++ へ転送する表) も足す。
 - `web/` は移植しない (ビルド済み `web/dist` を C++ が配信する)。Genius 連携は移植の対象外。

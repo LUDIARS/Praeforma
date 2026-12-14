@@ -18,7 +18,7 @@ struct AppConfig {
 	std::vector<std::string> additional_allowed_origins;
 	bool local_mode = false;
 	std::string local_storage = "sqlite";	//sqlite / postgres
-	std::string local_db_path;
+	std::optional<std::string> database_url;	//PRAEFORMA_DATABASE_URL (Node 版と同じ変数)。ログに出さない
 };
 
 //値が壊れていれば std::invalid_argument。起動側は止める (黙って既定値で動かない)

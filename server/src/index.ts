@@ -132,13 +132,14 @@ app.use(
   }),
 );
 
-// C++ 移行中: 移したルートだけを praeforma-native へ転送する (個人用 SQLite モードだけ。spec/plan/native-migration.md)。
+// C++ 移行中: 移したルートだけを praeforma-native へ転送する (spec/plan/native-migration.md)。
+// C++ 版は個人用モード + Postgres だけを持つ。同じ Postgres を読む構成でだけ転送する (SQLite の Node と混ぜない)。
 const nativeOrigin = parseNativeUrl(process.env.PRAEFORMA_NATIVE_URL);
-if (nativeOrigin && sqliteStorage) {
+if (nativeOrigin && config.localMode && !sqliteStorage) {
   app.use('*', nativeForward(nativeOrigin));
   console.log(`[praeforma] native forward: ${nativeOrigin}`);
 } else if (nativeOrigin) {
-  console.warn('[praeforma] PRAEFORMA_NATIVE_URL は個人用 SQLite モードでだけ使う。転送しない');
+  console.warn('[praeforma] PRAEFORMA_NATIVE_URL は個人用モード + PRAEFORMA_LOCAL_STORAGE=postgres でだけ使う。転送しない');
 }
 
 // AppError → JSON

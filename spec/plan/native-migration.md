@@ -7,20 +7,27 @@
 
 1. Portus と Lorica は、それぞれの部分で必要に応じて使う (D1)。HTTP は Portus C++、ハードニングと入力上限は Lorica。
 2. 画面 (`web/`) は移植しない。ビルド済み `web/dist` を C++ が配信する。
-3. Genius (Gn) 連携は使っていないので移植しない (`genius-client.ts` と UX 設計の判断カード取得)。Node 版からの削除は別 PR で判断する。
-4. それ以外は §6 の推奨どおり: 個人用 SQLite モードを先に移す (D2)、Node 版の退役は全ルートの一致と実運用 1 週間の後 (D4)、
+3. Genius (Gn) 連携は使っていないので移植しない。Node 版からも削除する (#18、2026-12-14)。
+4. それ以外は §6 の推奨どおり: 個人用モードを先に移す (D2、保存先は 6. で Postgres に変えた)、Node 版の退役は全ルートの一致と実運用 1 週間の後 (D4)、
    augur 契約は移した関数ごとに C++ の ctest へ移す (D5)、PASETO は Lapilli へ移して共有する (D6、Lapilli 側の PR は段5で)。
 5. D3 (移行中の振り分け) は「C++ を前段に置く」から**「Node 版を前段に置き、移したルートだけを C++ へ転送する」**に変えた。
    Portus のルータは段数の決まったパスしか一致させず (ワイルドカード無し)、ハンドラに生のクエリ文字列を渡さないので、
    移していない任意のルートをそのまま Node 版へ中継できない。Node 版 (Hono) なら転送の middleware を足すだけで済む。
    全ルートを移し終えた段6で C++ が 8889 を受ける。
+6. (2026-12-14) **C++ 版の保存先は Postgres だけにする。個人用モードも Postgres** (「個人用も Postgres にする」)。
+   Postgres を正本にする方針は spec/feature/postgres-primary.md (2026-11-19) で決まっている。SQLite の方言は C++ へ移さない。
+   - C++ 版は `PRAEFORMA_LOCAL_MODE=1` + `PRAEFORMA_LOCAL_STORAGE=postgres` + `PRAEFORMA_DATABASE_URL` だけで動く (Node 版と同じ変数。新しい secret の渡し方は足さない)。それ以外の構成では起動しない。
+   - Node 版から C++ への転送も、Node 版がこの構成で動いているときだけ行う (同じ Postgres を読む)。
+   - 普段使いの個人データは今 SQLite にある。C++ 版を使い始める前に、postgres-primary.md の切り替え手順 (Postgres の用意・migration・`migrate:sqlite-to-postgres` での写し・catalog の環境) を人が行う。
+   - 突き合わせ (`native/tests/parity/local-parity.mjs`) は使い捨ての Postgres クラスタを立て、`server/scripts/migrate.ts` を当ててから行う。
+   - Windows の SQLite3 の入手方法の問題は無くなった。Windows では libpq (PostgreSQL のクライアント) が要る (未確認)。
 
 段の状態:
 
 | 段 | 状態 |
 |---|---|
-| 0 土台と物差し | 済 (2026-12-13)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
-| 1 読み取りの中核 | 途中 (2026-12-14)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で 40 件一致。残り: layouts/{lid} (#17 の修正後)・projects 一覧 (NFKC の正規化と git の活動を移す)。widgets は GET が無い |
+| 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
+| 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で 40 件一致。残り: layouts/{lid} (#17 の修正後)・projects 一覧 (NFKC の正規化と git の活動を移す)。widgets は GET が無い |
 | 2〜6 | 未着手 |
 
 段0で分かったこと:
@@ -30,6 +37,10 @@
 - Node 版は `new URL()` で解いたパス (`..`・`%2e`・`\` を段として解く) で web/dist を引く。native も同じ正規化をしてから引く。
 
 段1で分かったこと:
+
+- (Postgres) Drizzle は timestamptz を Postgres のテキスト出力のまま受け、`new Date(text)` (V8 の旧形式の解釈) で Date にする。年 0..49 → 2000 年代・50..99 → 1900 年代、BC・秒つきの時差・infinity は Invalid Date (JSON で null)、マイクロ秒は切り捨て。C++ は同じ規則で読み (`v8_date_from_pg_timestamptz`)、Node で作った期待値と ctest で突き合わせる。jsonb は JSON.parse のあと、文字列ならもう一度 JSON.parse を試す (Drizzle の PgJsonb)。bigserial は Number()、real は parseFloat。
+- (Postgres) C++ の表定義 (`native/src/pf/db/schema.cpp`) は Drizzle の Postgres スキーマから生成する (`native/tools/gen-pg-schema.mjs`)。列の並びが select() のキー順になる。
+- (Postgres) 新しい Postgres に `npm run migrate` を当てると 014 で必ず失敗していた (文の分割が plpgsql の `$$` 本体を切る)。#19 で直した。
 
 - Lorica は Lapilli native と同じ `cab4f12` に揃えた (`8ca65b8` では Lapilli native の `lines.cpp` が `input_budget` の代入削除でビルドできない)。JSON の出し方 (JS と同じ数値表記・キー順) は Lapilli native `Lapilli::core` を使う。
 - Portus はクエリの同じキーを最後の値で取る (Hono は最初の値)。Node の転送 middleware は最初の値だけを付け直して渡すので、Node 経由では一致する。段6で C++ が直接受ける前に、Portus に生のクエリ文字列を渡す口が要る。
@@ -49,7 +60,7 @@
 
 - **Portus C++** (`portus/cpp`, `a3cf046`): poll の単一イベントループ + ワーカー。HTTP ルータ・本文上限・WebSocket (同一ポートの Upgrade)・HTTP(S) クライアント・ログ (秘匿キーのマスク)・JSON・UUID。依存は OpenSSL と Lorica だけ。
 - **Lapilli native** (`native/`): JS 互換の JSON/文字列・子プロセス (木ごと kill)・`claude -p` / `codex exec` の one-shot・Beast の HTTP サーバ/クライアント。WebSocket サーバは無い。Pf の `lib/lapilli` (`f4aa7d5`) に既に入っている。
-- **Lapilli cpp/sqlite**: システムの SQLite3 の薄いラッパー (prepared statement と bind のみ)。書き方は Portus に揃えてある。
+- **Lapilli cpp/sqlite**: システムの SQLite3 の薄いラッパー (prepared statement と bind のみ)。書き方は Portus に揃えてある。(§0 の 6 で SQLite を移さないことにしたので使わない。Postgres は libpq を直接包む `native/src/pf/db/pg.*`)
 - **Lorica**: 入力の上限 (`input_budget` / `checked_*`) と hardening フラグ。
 
 ## 2. Pf の現状 (棚卸し)
@@ -71,7 +82,7 @@ npm 依存で置き換えが要るもの:
 |---|---|---|
 | hono・@hono/node-server・hono/body-limit・hono/cors | 全ルート | Portus `HttpServer` / `RouteDef` / 本文上限 / ミドルウェア |
 | ws | `/ws/edit` (presence・op broadcast・ping) | Portus `http_websocket` (同一ポート) |
-| drizzle-orm・better-sqlite3・pg | 永続化 | Lapilli `cpp/sqlite` と libpq |
+| drizzle-orm・better-sqlite3・pg | 永続化 | libpq (§0 の 6。SQLite は移さない) |
 | paseto | Cernere トークン検証 (複数人モード) | Discutere の `cernere_service_token/paseto_v4_public` を Lapilli へ移して共有 |
 | zod | 入力検証 (39 ファイル) | 手書きの検証関数。エラー応答の JSON の形は今のまま |
 | ulid | ID 採番 | 自前 (Crockford base32 + 単調性)。既存 ID と同じ形式 |
@@ -120,7 +131,7 @@ native/
 | # | 内容 | 推奨 | 他の案 |
 |---|---|---|---|
 | D1 | HTTP/WS の基盤 | **Portus C++**。WebSocket を同じポートで受けられるのは Portus だけで、Actio が同じ構成 (Portus + libpq) で動いている。子プロセス・one-shot は Lapilli native から必要分だけ使うか、Portus 側へ足す | Lapilli native (Beast)。Excubitor / Discutere と揃うが、WebSocket サーバを新たに作る必要がある |
-| D2 | 移す順番と範囲 | **個人用 SQLite モード (Excubitor catalog の起動経路) を先に全部移す**。Postgres・Cernere PASETO・`requireAuth` / `requireRole` の複数人経路は後段。後段まで複数人モードは Node 版で動かす | 両モードを群ごとに同時に移す (SQL を 2 方言同時に書くので 1 段が重くなる) |
+| D2 | 移す順番と範囲 | (2026-12-14 に変更: 個人用モードの保存先は Postgres。§0 の 6) **個人用モード (Excubitor catalog の起動経路) を先に全部移す**。Postgres・Cernere PASETO・`requireAuth` / `requireRole` の複数人経路は後段。後段まで複数人モードは Node 版で動かす | 両モードを群ごとに同時に移す (SQL を 2 方言同時に書くので 1 段が重くなる) |
 | D3 | 移行方式 | (決定は §0 の 5) 当初の推奨は C++ を前段にして未移植ルートを Node へ転送 | 全部移してから一度に切り替え |
 | D4 | Node 版の退役 | 全ルートの parity と 1 週間の実運用で問題が無ければ `server/` の TS を消す。`server/scripts` の migrate・sqlite-to-postgres は退役まで Node のまま | Postgres の複数人経路が移るまで `server/` を残し続ける |
 | D5 | augur 契約 (log-weaver observe 18 件) | 対象関数を C++ に移したら契約も C++ の ctest に移し、`augur.contracts.json` から外す | Augur に C++ 対応を入れる (Augur リポ側の作業) |
@@ -130,12 +141,12 @@ native/
 
 | 段 | 中身 | 完了条件 |
 |---|---|---|
-| 0 土台と物差し | `native/` の CMake・依存の固定 (Portus・Lorica・Lapilli・SQLite・OpenSSL)・CI・`/api/health` (DB 停止時も `db: "down"` で返す)・`web/dist` の静的配信と SPA の `/*`。Node 版と同じ DB・web/dist で応答を突き合わせるスクリプト | `praeforma-native` がビルドでき、health と配信が Node 版の応答と一致 |
+| 0 土台と物差し | `native/` の CMake・依存の固定 (Portus・Lorica・Lapilli・libpq・OpenSSL)・CI・`/api/health` (DB 停止時も `db: "down"` で返す)・`web/dist` の静的配信と SPA の `/*`。Node 版と同じ DB・web/dist で応答を突き合わせるスクリプト | `praeforma-native` がビルドでき、health と配信が Node 版の応答と一致 |
 | 1 読み取りの中核 | Node 版に転送の middleware (移したルートの表、`PRAEFORMA_NATIVE_URL` が無ければ何もしない)。projects・domains・objects・layouts・specs・transitions・widgets の GET、`/api/auth/me` (個人用) | 記録した GET が全件一致 (キー順まで) |
 | 2 書き込みの中核 | 同じ群の POST/PATCH/DELETE、audit、楽観ロック、ULID | 同じ初期 DB に同じ操作列を流して、応答と DB の行が一致 |
 | 3 仕様・設計の群 | spec-fragments・spec-versions・spec-sprints・ux-design (workspace・contracts・todos)・data-design・domain-definitions・project-constraints・visuals・ux-goal・concept-sheets・manuals・export・acceptance-summary と、それが使う `shared/` | 群ごとの parity と、移した TS テストが ctest で通る |
 | 4 外部連携 | one-shot (`claude -p`) を使うルート、Notion sync (outbox 含む)、reference-content (Notion/Confluence/Google Docs)、Anatomia、Cc・管理イベント、branch-snapshot (git)、astra-cli、project-events | 偽のサーバ / 記録した応答で一致。本物には繋がない。token をログに出さない |
-| 5 WebSocket と複数人モード | `/ws/edit`、Postgres (libpq、方言ごとの SQL)、Cernere PASETO、`requireAuth` / `requireRole`、assets・feedback・references・acceptance runs | 2 クライアントでの broadcast、認可エラーの応答一致、Postgres の隔離 DB で一致 |
+| 5 WebSocket と複数人モード | `/ws/edit`、Cernere PASETO、`requireAuth` / `requireRole`、assets・feedback・references・acceptance runs | 2 クライアントでの broadcast、認可エラーの応答一致、Postgres の隔離 DB で一致 |
 | 6 切り替えと退役 | `excubitor.catalog.yaml` の `command` / `build_command` を C++ へ、README・CLAUDE.md・spec の更新、Node 版の削除 (D4) | 実運用 1 週間でエラーなし |
 
 各段で守ること:

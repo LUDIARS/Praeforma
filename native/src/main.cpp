@@ -1,11 +1,12 @@
-//praeforma-native: Praeforma の C++ 版の起動口 (server/src/local.ts + index.ts の個人用 SQLite モード)
-//  段0: /api/health と web/dist の配信。API の移植は spec/plan/native-migration.md の段に沿って足す
+//praeforma-native: Praeforma の C++ 版の起動口 (server/src/local.ts + index.ts の個人用モード、保存先は Postgres)
+//  API の移植は spec/plan/native-migration.md の段に沿って足す
 #include <csignal>
 #include <cstdio>
 #include <exception>
+#include <memory>
 
 #include "pf/config.hpp"
-#include "pf/db/local_sqlite.hpp"
+#include "pf/db/pg.hpp"
 #include "pf/http/app.hpp"
 #include "pf/repo_root.hpp"
 #include "pf/service_version.hpp"
@@ -38,8 +39,21 @@ int main() {
 	}
 	app.version = pf::resolve_service_version(pf::process_env, app.repo_root);
 	//DB が使えなくても起動は続け、/api/health は db: "down" で返す
-	app.db = pf::probe_local_sqlite(app.config.local_db_path);
-	if (!app.db.ok) std::fprintf(stderr, "[db] local sqlite unavailable: %s\n", app.db.error.value_or("").c_str());
+	if (!app.config.database_url) {
+		//既定の接続先へ黙って繋がない (Node 版の markDbUnavailable と同じ文言)
+		app.db = { false, "PRAEFORMA_DATABASE_URL is required when PRAEFORMA_LOCAL_STORAGE=postgres" };
+	} else {
+		try {
+			auto pool = std::make_shared<pf::db::Pool>(*app.config.database_url);
+			pool->acquire()->exec("SELECT 1");
+			app.pool = std::move(pool);
+			app.db = { true, std::nullopt };
+		} catch (const std::exception& e) {
+			app.db = { false, std::string(e.what()) };
+		}
+	}
+	if (app.db.ok) std::printf("[db] connected\n");
+	else std::fprintf(stderr, "[db] not connected: %s\n", app.db.error.value_or("").c_str());
 
 	portus::EventLoop loop;
 	g_loop = &loop;
@@ -56,9 +70,8 @@ int main() {
 		std::fprintf(stderr, "[praeforma] listen failed: %s\n", e.what());
 		return 1;
 	}
-	std::printf("[praeforma] LOCAL MODE (sqlite + no auth) — native\n");
+	std::printf("[praeforma] LOCAL MODE (postgres + no auth) — native\n");
 	std::printf("[praeforma] listening on http://localhost:%d\n", port);
-	std::printf("[praeforma] db: %s\n", app.db.ok ? "sqlite" : "down");
 	std::fflush(stdout);
 
 	loop.run();
