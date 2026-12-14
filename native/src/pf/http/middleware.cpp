@@ -1,5 +1,7 @@
 #include "pf/http/middleware.hpp"
 
+#include "pf/http/api.hpp"
+#include "pf/http/app_error.hpp"
 #include "pf/http/responses.hpp"
 #include "pf/local_access.hpp"
 
@@ -42,6 +44,20 @@ portus::Middleware local_cors(const AppConfig& config) {
 		if (allow) reply.headers.emplace_back("access-control-allow-origin", config.local_mode ? origin : "*");
 		if (config.local_mode) reply.headers.emplace_back("vary", "Origin");
 		return reply;
+	};
+}
+
+portus::Middleware app_errors(portus::Logger log) {
+	return [log](portus::RequestContext& ctx, const portus::Next& next) -> portus::Reply {
+		try {
+			return next();
+		} catch (const AppError& e) {
+			return json_reply(e.to_json(), e.status());
+		} catch (const std::exception& e) {
+			//値や SQL の引数は出さない (例外の文と経路だけ)
+			log.error("[unhandled]", portus::Json::object({ { "path", ctx.path }, { "err", std::string(e.what()) } }));
+			return json_reply(lapilli::Json{ { "error", "internal_error" } }, 500);
+		}
 	};
 }
 

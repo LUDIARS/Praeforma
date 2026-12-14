@@ -14,4 +14,7 @@ portus::Middleware local_origin_guard(const AppConfig& config);
 //hono/cors (origin は関数指定)。許可した Origin だけ Access-Control-Allow-Origin を返し、応答に Vary: Origin を足す
 portus::Middleware local_cors(const AppConfig& config);
 
+//app.onError: AppError は { error, detail? } とその status、それ以外は 500 internal_error (いちばん内側に置く)
+portus::Middleware app_errors(portus::Logger log);
+
 }

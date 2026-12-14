@@ -1,0 +1,83 @@
+//JS の toLowerCase と shared/spec-terms.ts の移植を、Node で作った期待値 (tests/fixtures/text.json) と突き合わせる。
+//期待値は native/tools/gen-text-fixtures.mjs で作り直す
+#include <cstdint>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+#include "check.hpp"
+#include "lapilli/json.hpp"
+#include "pf/text/js_lower.hpp"
+#include "pf/text/spec_terms.hpp"
+
+using lapilli::Json;
+
+namespace {
+
+Json fixtures() {
+	std::ifstream in(PF_TEST_FIXTURES "/text.json", std::ios::binary);
+	std::stringstream ss;
+	ss << in.rdbuf();
+	return lapilli::json::parse(ss.str());
+}
+
+void append_utf8(std::string& out, char32_t cp) {
+	if (cp < 0x80) {
+		out.push_back(char(cp));
+	} else if (cp < 0x800) {
+		out.push_back(char(0xC0 | (cp >> 6)));
+		out.push_back(char(0x80 | (cp & 0x3F)));
+	} else if (cp < 0x10000) {
+		out.push_back(char(0xE0 | (cp >> 12)));
+		out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+		out.push_back(char(0x80 | (cp & 0x3F)));
+	} else {
+		out.push_back(char(0xF0 | (cp >> 18)));
+		out.push_back(char(0x80 | ((cp >> 12) & 0x3F)));
+		out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+		out.push_back(char(0x80 | (cp & 0x3F)));
+	}
+}
+
+std::string fnv1a64(const std::string& text) {
+	std::uint64_t h = 0xcbf29ce484222325ULL;
+	for (unsigned char c : text) h = (h ^ c) * 0x100000001b3ULL;
+	char buf[17];
+	std::snprintf(buf, sizeof buf, "%016llx", static_cast<unsigned long long>(h));
+	return buf;
+}
+
+}
+
+TEST_CASE("js_to_lower: 全コードポイント (Σ を除く) を並べた文字列が Node と同じ") {
+	std::string all;
+	for (char32_t cp = 0; cp <= 0x10FFFF; ++cp) {
+		if ((cp >= 0xD800 && cp <= 0xDFFF) || cp == 0x03A3) continue;
+		append_utf8(all, cp);
+	}
+	CHECK_EQ(fnv1a64(pf::text::js_to_lower(all)), fixtures().at("allLower").at("fnv1a64").get<std::string>());
+}
+
+TEST_CASE("js_to_lower: Σ の文脈と複数文字への写像") {
+	const Json f = fixtures();
+	for (const Json& c : f.at("lower"))
+		CHECK_EQ(pf::text::js_to_lower(c.at(0).get<std::string>()), c.at(1).get<std::string>());
+}
+
+TEST_CASE("spec_term_issues: specTermIssues(parseSpecTerms(...)) と同じ") {
+	const Json f = fixtures();
+	for (const Json& c : f.at("specTerms")) {
+		const bool throws = c.contains("throws");
+		bool threw = false;
+		std::string got;
+		try {
+			got = lapilli::json::stringify(pf::text::spec_term_issues(c.at("measurements"), c.at("contracts")));
+		} catch (const std::exception&) {
+			threw = true;
+		}
+		CHECK_EQ(threw, throws);
+		if (!throws) CHECK_EQ(got, lapilli::json::stringify(c.at("issues")));
+	}
+}
+
+PF_TEST_MAIN()

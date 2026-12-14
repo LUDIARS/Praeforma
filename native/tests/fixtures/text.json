@@ -1,0 +1,1198 @@
+{
+ "allLower": {
+  "fnv1a64": "8078de3bccbaa262"
+ },
+ "lower": [
+  [
+   "ΑΣ",
+   "ας"
+  ],
+  [
+   "ΑΣ Β",
+   "ας β"
+  ],
+  [
+   "Σ",
+   "σ"
+  ],
+  [
+   "ΑΣ.",
+   "ας."
+  ],
+  [
+   "ΑΣ́",
+   "ας́"
+  ],
+  [
+   "Α.Σ",
+   "α.ς"
+  ],
+  [
+   "ΑΣΑ",
+   "ασα"
+  ],
+  [
+   "ΣΑ",
+   "σα"
+  ],
+  [
+   "ΆΣ",
+   "άς"
+  ],
+  [
+   "aΣ",
+   "aς"
+  ],
+  [
+   "1Σ",
+   "1σ"
+  ],
+  [
+   "ΑΣ́Β",
+   "ασ́β"
+  ],
+  [
+   "ΑΣ:",
+   "ας:"
+  ],
+  [
+   "ΑΣ'Α",
+   "ασ'α"
+  ],
+  [
+   "İstanbul",
+   "i̇stanbul"
+  ],
+  [
+   "ẞ",
+   "ß"
+  ],
+  [
+   "DŽ",
+   "dž"
+  ],
+  [
+   "Ǆ",
+   "ǆ"
+  ],
+  [
+   "ǅ",
+   "ǆ"
+  ],
+  [
+   "𐐀𐐁",
+   "𐐨𐐩"
+  ],
+  [
+   "ＡＢＣ",
+   "ａｂｃ"
+  ],
+  [
+   "Latency P95",
+   "latency p95"
+  ],
+  [
+   "応答時間",
+   "応答時間"
+  ]
+ ],
+ "specTerms": [
+  {
+   "measurements": [],
+   "contracts": [],
+   "issues": []
+  },
+  {
+   "measurements": null,
+   "contracts": null,
+   "issues": []
+  },
+  {
+   "measurements": "[{\"id\":\"m1\",\"subject\":\"\",\"metric\":\"latency\",\"unit\":\"ms\",\"method\":\"\",\"period\":\"\",\"target\":\" p95 < 200ms \",\"observed\":null}]",
+   "contracts": "[]",
+   "issues": []
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    },
+    {
+     "id": "m2",
+     "subject": "",
+     "metric": "LATENCY",
+     "unit": "s",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    },
+    {
+     "id": "m3",
+     "subject": "",
+     "metric": " Latency ",
+     "unit": "ms",
+     "method": "",
+     "period": "7日",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "issues": [
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「latency」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m2"
+     ],
+     "message": "計測「LATENCY」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m3"
+     ],
+     "message": "計測「Latency」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_metric_conflict",
+     "ids": [
+      "m1",
+      "m2",
+      "m3"
+     ],
+     "message": "指標「latency」が単位 (ms / s) または期間 (未定義 / 7日) の違う形で重複しています"
+    }
+   ]
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": {
+      "value": 0,
+      "unit": "sec",
+      "observedAt": null,
+      "ref": "log"
+     }
+    }
+   ],
+   "contracts": [],
+   "issues": [
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「latency」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_observed_unit_mismatch",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「latency」の実測値の単位 (sec) が指標の単位 (ms) と違います"
+    }
+   ]
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "ok",
+     "observed": {
+      "value": 1e+21,
+      "unit": "ms",
+      "observedAt": "2026-01-01",
+      "ref": "x"
+     }
+    }
+   ],
+   "contracts": [],
+   "issues": []
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "A",
+     "metric": "ΑΣ",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    },
+    {
+     "id": "m2",
+     "subject": "A",
+     "metric": "ας",
+     "unit": "s",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "issues": [
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「ΑΣ」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m2"
+     ],
+     "message": "計測「ας」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_metric_conflict",
+     "ids": [
+      "m1",
+      "m2"
+     ],
+     "message": "指標「ΑΣ」が単位 (ms / s) または期間 (未定義) の違う形で重複しています"
+    }
+   ]
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": " A ",
+     "metric": "İ",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    },
+    {
+     "id": "m2",
+     "subject": "A",
+     "metric": "i̇",
+     "unit": "s",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "issues": [
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「İ」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m2"
+     ],
+     "message": "計測「i̇」の目標・判定条件が未定義です"
+    },
+    {
+     "kind": "measurement_metric_conflict",
+     "ids": [
+      "m1",
+      "m2"
+     ],
+     "message": "指標「İ」が単位 (ms / s) または期間 (未定義) の違う形で重複しています"
+    }
+   ]
+  },
+  {
+   "measurements": [],
+   "contracts": [
+    {
+     "id": "c1",
+     "subject": "",
+     "condition": "",
+     "judgement": "",
+     "reward": {
+      "content": "",
+      "amount": null,
+      "unit": null
+     },
+     "grantTiming": "",
+     "exceptions": ""
+    },
+    {
+     "id": "c2",
+     "subject": "報酬",
+     "condition": "勝利",
+     "judgement": "ログ",
+     "reward": {
+      "content": "コイン",
+      "amount": 0.1,
+      "unit": ""
+     },
+     "grantTiming": "即時",
+     "exceptions": ""
+    }
+   ],
+   "issues": [
+    {
+     "kind": "contract_condition_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の成立条件が未定義です"
+    },
+    {
+     "kind": "contract_judgement_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の判定方法と根拠が未定義です"
+    },
+    {
+     "kind": "contract_reward_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の報酬の内容が未定義です"
+    },
+    {
+     "kind": "contract_grant_timing_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の付与時点が未定義です"
+    },
+    {
+     "kind": "contract_reward_unit_missing",
+     "ids": [
+      "c2"
+     ],
+     "message": "契約「報酬」の報酬の量 (0.1) に単位がありません"
+    }
+   ]
+  },
+  {
+   "measurements": [],
+   "contracts": [
+    {
+     "id": "c1",
+     "subject": "",
+     "condition": "",
+     "judgement": "",
+     "reward": {
+      "content": "x",
+      "amount": 0,
+      "unit": null
+     },
+     "grantTiming": "",
+     "exceptions": ""
+    }
+   ],
+   "issues": [
+    {
+     "kind": "contract_condition_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の成立条件が未定義です"
+    },
+    {
+     "kind": "contract_judgement_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の判定方法と根拠が未定義です"
+    },
+    {
+     "kind": "contract_reward_unit_missing",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の報酬の量 (0) に単位がありません"
+    },
+    {
+     "kind": "contract_grant_timing_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の付与時点が未定義です"
+    }
+   ]
+  },
+  {
+   "measurements": [],
+   "contracts": [
+    {
+     "id": "c1",
+     "subject": "",
+     "condition": "",
+     "judgement": "",
+     "reward": {
+      "content": "x",
+      "amount": 12345678901234567000,
+      "unit": "  "
+     },
+     "grantTiming": "",
+     "exceptions": ""
+    }
+   ],
+   "issues": [
+    {
+     "kind": "contract_condition_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の成立条件が未定義です"
+    },
+    {
+     "kind": "contract_judgement_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の判定方法と根拠が未定義です"
+    },
+    {
+     "kind": "contract_reward_unit_missing",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の報酬の量 (12345678901234567000) に単位がありません"
+    },
+    {
+     "kind": "contract_grant_timing_undefined",
+     "ids": [
+      "c1"
+     ],
+     "message": "契約「c1」の付与時点が未定義です"
+    }
+   ]
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null,
+     "extra": 1
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    },
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": " ",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "issues": [
+    {
+     "kind": "measurement_target_undefined",
+     "ids": [
+      "m1"
+     ],
+     "message": "計測「😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀」の目標・判定条件が未定義です"
+    }
+   ]
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": 1,
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [],
+   "contracts": [
+    {
+     "id": "c1",
+     "subject": "",
+     "condition": "",
+     "judgement": "",
+     "reward": {
+      "content": "",
+      "amount": null
+     },
+     "grantTiming": "",
+     "exceptions": ""
+    }
+   ],
+   "throws": true
+  },
+  {
+   "measurements": "not json",
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": {},
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m0",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m2",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m3",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m4",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m5",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m6",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m7",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m8",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m9",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m10",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m11",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m12",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m13",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m14",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m15",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m16",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m17",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m18",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m19",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m20",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m21",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m22",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m23",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m24",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m25",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m26",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m27",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m28",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m29",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m30",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m31",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m32",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m33",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m34",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m35",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m36",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m37",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m38",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m39",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m40",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m41",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m42",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m43",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m44",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m45",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m46",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m47",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m48",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m49",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    },
+    {
+     "id": "m50",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "t",
+     "observed": null
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  },
+  {
+   "measurements": [
+    {
+     "id": "m1",
+     "subject": "",
+     "metric": "latency",
+     "unit": "ms",
+     "method": "",
+     "period": "",
+     "target": "",
+     "observed": {
+      "value": "1",
+      "unit": "ms",
+      "observedAt": null,
+      "ref": "x"
+     }
+    }
+   ],
+   "contracts": [],
+   "throws": true
+  }
+ ]
+}
