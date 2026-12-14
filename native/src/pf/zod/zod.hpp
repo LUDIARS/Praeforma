@@ -120,6 +120,8 @@ std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape);
 SchemaPtr union_(std::vector<SchemaPtr> options);
 //.superRefine(fn): 中身が aborted でなければ (dirty でも) fn を呼ぶ。fn は ctx に問題を足す (ctx の位置は中身と同じ)
 SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json& value, Context& ctx)> fn);
+//.default(v): 値が無い (undefined) ときは v を中身で検査する。optional(...) で包むと (partial) 無いときは無いまま
+SchemaPtr default_(SchemaPtr inner, Json value);
 SchemaPtr optional(SchemaPtr inner);
 SchemaPtr nullable(SchemaPtr inner);
 SchemaPtr nullish(SchemaPtr inner);

@@ -39,6 +39,11 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/specs/s1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/specs/s1/targets'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/specs/s1/acceptance'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/transitions'), true);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/transitions/t1'), true);
+  assert.equal(isNativeRoute('DELETE', '/api/projects/p1/transitions/t1'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/transitions/t1'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/l1/widgets'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/d1/x'), false);
 });
