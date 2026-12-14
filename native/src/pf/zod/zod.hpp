@@ -57,8 +57,8 @@ public:
 	std::shared_ptr<StringSchema> trim() const;
 	std::shared_ptr<StringSchema> min(double n) const;
 	std::shared_ptr<StringSchema> max(double n) const;
-	//regex(re): 当たらなければ "Invalid"。判定は呼び出し側が JS の正規表現と同じに書く
-	std::shared_ptr<StringSchema> regex(std::function<bool(const std::string&)> test) const;
+	//regex(re, message): 当たらなければ message (省略時 "Invalid")。判定は呼び出し側が JS の正規表現と同じに書く
+	std::shared_ptr<StringSchema> regex(std::function<bool(const std::string&)> test, std::string message = "Invalid") const;
 	std::optional<Json> parse(const Json* value, Context& ctx) const override;
 
 private:
@@ -66,6 +66,7 @@ private:
 		enum Kind { trim, min, max, regex } kind;
 		double value = 0;
 		std::function<bool(const std::string&)> test;
+		std::string message;
 	};
 	std::vector<Check> checks_;
 	std::shared_ptr<StringSchema> with(Check check) const;

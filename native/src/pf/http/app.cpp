@@ -3,6 +3,7 @@
 #include "pf/http/middleware.hpp"
 #include "pf/http/responses.hpp"
 #include "pf/http/static_web.hpp"
+#include "pf/routes/design_core.hpp"
 #include "pf/routes/read_core.hpp"
 #include "pf/routes/write_core.hpp"
 
@@ -40,6 +41,7 @@ portus::HttpServerOptions make_server_options(const AppContext& app, const portu
 	const std::filesystem::path web_dist = app.repo_root ? *app.repo_root / "web" / "dist" : std::filesystem::path();
 	std::vector<portus::RouteDef> api_routes = routes::read_core_routes(app);
 	for (auto& route : routes::write_core_routes(app)) api_routes.push_back(std::move(route));
+	for (auto& route : routes::design_core_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : api_routes) {
 		//空の段を含むパスは Node 版では API に当たらないので、静的配信 (SPA フォールバック) として返す
 		auto handler = route.handler;

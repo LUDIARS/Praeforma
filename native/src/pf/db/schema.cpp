@@ -217,4 +217,19 @@ const Table& spec_acceptance() {
 	return t;
 }
 
+const Table& project_constraints() {
+	static const Table t{ "project_constraints", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "kind", "kind", K::text },
+		{ "title", "title", K::text },
+		{ "detail", "detail", K::text },
+		{ "revision", "revision", K::integer },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }
