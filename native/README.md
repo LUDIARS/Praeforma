@@ -8,7 +8,7 @@ Node 版 `server/` の C++ 移植。計画と段の状態は [`spec/plan/native-
 - ビルド済み `web/dist` の配信と SPA フォールバック
 - 個人用モードの Origin 検査 (`local_origin_rejected` / `local_origin_required`)・CORS・キャッシュ無効化ヘッダ
 
-- 読み取り API の一部 (段1): `/api/auth/me`、`/api/projects/{pid}` と members・domains・objects・layouts 一覧・transitions・specs 一覧
+- 読み取り API の一部 (段1): `/api/auth/me`、`/api/projects/{pid}` と members・domains・objects・layouts 一覧・transitions・specs (一覧・詳細)
 
 DB の表を作るのは Node 版 (migration は段6まで Node)。native は既にある SQLite を開いて読む。
 複数人モード・Postgres では起動を止める (終了コード 2)。

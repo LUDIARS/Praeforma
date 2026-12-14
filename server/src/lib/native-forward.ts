@@ -15,6 +15,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
 ];
 
 export function isNativeRoute(method: string, path: string): boolean {

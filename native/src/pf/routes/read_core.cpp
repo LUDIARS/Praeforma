@@ -4,6 +4,7 @@
 #include "pf/db/schema.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/text/spec_terms.hpp"
 
 namespace pf::routes {
 
@@ -199,7 +200,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 		});
 	});
 
-	//specs.ts: 一覧 (詳細は spec-terms の移植と一緒に後で)
+	//specs.ts: 一覧と詳細
 	r.emplace_back("GET", base + "/specs", [&app](RequestContext& ctx) -> Reply {
 		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
 			const Page page = parse_pagination(ctx);
@@ -217,6 +218,27 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 			body["items"] = all_rows(stmt, tables::specs());
 			body["limit"] = page.limit;
 			body["offset"] = page.offset;
+			return json_reply(body);
+		});
+	});
+
+	r.emplace_back("GET", base + "/specs/{sid}", [&app](RequestContext& ctx) -> Reply {
+		return with_project(app, ctx, [&ctx](Database& db, const std::string& pid) {
+			const std::string sid = path_param(ctx, "sid");
+			auto stmt = db.prepare(sql(tables::specs(), "WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?"));
+			stmt.bind_all(sid, pid, 1);
+			const auto row = first_row(stmt, tables::specs());
+			if (!row) throw AppError::not_found();
+			auto targets = db.prepare(sql(tables::spec_targets(), "WHERE \"spec_id\" = ?"));
+			targets.bind_text(1, sid);
+			auto acceptance = db.prepare(sql(tables::spec_acceptance(), "WHERE \"spec_id\" = ? ORDER BY \"ordinal\" ASC"));
+			acceptance.bind_text(1, sid);
+			Json body = Json::object();
+			body["spec"] = *row;
+			body["targets"] = all_rows(targets, tables::spec_targets());
+			body["acceptance"] = all_rows(acceptance, tables::spec_acceptance());
+			//未定義の箇所・単位や期間の食い違いを未解決事項として返す (値は補わない)
+			body["term_issues"] = text::spec_term_issues(row->at("measurements"), row->at("contracts"));
 			return json_reply(body);
 		});
 	});

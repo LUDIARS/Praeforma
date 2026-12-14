@@ -10,6 +10,7 @@
 //
 // 先に `npm ci` と `npm run build:web` が要る。Node 版が DB を作り、native はそれを開く。
 // 比べるもの: ステータス、本文 (health は port を除く)、Content-Type・キャッシュ無効化・CORS のヘッダ。
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
@@ -176,6 +177,25 @@ try {
   await post('POST', `${P}/transitions`, { from_layout_id: lay2.id, to_layout_id: lay1.id, ordinal: 0 });
   await post('POST', `${P}/specs`, { code: 'S-1', title: '一つ目', status: 'review', preconditions: ['前提'], targets: [{ kind: 'domain', ref_id: root.id }] });
   await post('POST', `${P}/specs`, { code: 'S-2', title: 'two', targets: [{ kind: 'domain', ref_id: child.id }] });
+  const m = (o) => ({ id: 'm1', subject: '', metric: 'Latency', unit: 'ms', method: '', period: '', target: '', observed: null, ...o });
+  const c = (o) => ({ id: 'c1', subject: '', condition: '', judgement: '', reward: { content: '', amount: null, unit: null },
+    grantTiming: '', exceptions: '', ...o });
+  const termsSpec = (await post('POST', `${P}/specs`, { code: 'S-3', title: 'terms', targets: [{ kind: 'domain', ref_id: root.id }],
+    measurements: [m({ observed: { value: 0.1, unit: 's', observedAt: null, ref: 'log' } }), m({ id: 'm2', metric: 'LATENCY', period: '7日', target: 'p95' }),
+      m({ id: 'm3', subject: 'Σ', metric: 'ΑΣ', target: 'x' }), m({ id: 'm4', subject: 'Σ', metric: 'ας', unit: 's', target: 'x' })],
+    contracts: [c({ reward: { content: 'コイン', amount: 1e21, unit: null } }), c({ id: 'c2', subject: '勝利', condition: 'a', judgement: 'b',
+      reward: { content: 'x', amount: null, unit: null }, grantTiming: 'c' })],
+    acceptance: [{ text: '二番目', ordinal: 2, level: 'assertion', expression: 'a == 1' }, { text: '一番目', ordinal: 1, kind: 'negative', enabled: false }],
+  })).spec;
+  // POST は検査して整えた値しか入れないので、保存値の壊れ方は DB に直接書いて試す
+  const rawSpec = (await post('POST', `${P}/specs`, { code: 'S-4', title: 'raw', targets: [{ kind: 'domain', ref_id: root.id }] })).spec;
+  const badSpec = (await post('POST', `${P}/specs`, { code: 'S-5', title: 'bad', targets: [{ kind: 'domain', ref_id: root.id }] })).spec;
+  const Sqlite = createRequire(join(repoRoot, 'server', 'package.json'))('better-sqlite3');
+  const raw = new Sqlite(dbPath);
+  raw.prepare('UPDATE specs SET measurements = ?, contracts = ? WHERE id = ?')
+    .run(JSON.stringify([m({ id: ' m1 ', metric: ' Latency ', unit: ' ms ', target: '  ' })]), JSON.stringify(JSON.stringify([c({ subject: ' 名前 ' })])), rawSpec.id);
+  raw.prepare('UPDATE specs SET measurements = ? WHERE id = ?').run(JSON.stringify([m({ extra: true })]), badSpec.id);
+  raw.close();
 
   const apiPaths = [
     '/api/auth/me', P, `${P}/members`, `/api/projects/${other.id}`, '/api/projects/missing',
@@ -186,6 +206,8 @@ try {
     `${P}/objects/${obj1.id}`, `${P}/objects/missing`,
     `${P}/layouts`, `${P}/transitions`, `${P}/transitions?from_layout_id=${lay2.id}`, `${P}/transitions/${tr.id}`, `${P}/transitions/missing`,
     `${P}/specs`, `${P}/specs?status=review`, `${P}/specs?limit=1&offset=1`,
+    `${P}/specs/${termsSpec.id}`, `${P}/specs/${rawSpec.id}`, `${P}/specs/${badSpec.id}`, `${P}/specs/missing`,
+    `/api/projects/${other.id}/specs/${termsSpec.id}`,
     `${P}/domains/`, `${P}//domains`,
   ];
   // native に直接送ったときだけ違ってよいもの (理由つき)。fwd は必ず一致させる。
