@@ -1,5 +1,6 @@
 #include "pf/zod/zod.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "lapilli/text.hpp"
@@ -123,6 +124,26 @@ private:
 	std::vector<SchemaPtr> options_;
 };
 
+class SuperRefineSchema : public Schema {
+public:
+	SuperRefineSchema(SchemaPtr inner, std::function<void(const Json&, Context&)> fn) : inner_(std::move(inner)), fn_(std::move(fn)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		Context child(ctx.path());
+		auto out = inner_->parse(value, child);
+		ctx.append(child);
+		if (child.aborted()) {
+			ctx.abort();
+			return out;
+		}
+		if (out) fn_(*out, ctx);
+		return out;
+	}
+
+private:
+	SchemaPtr inner_;
+	std::function<void(const Json&, Context&)> fn_;
+};
+
 class OptionalSchema : public Schema {
 public:
 	explicit OptionalSchema(SchemaPtr inner) : inner_(std::move(inner)) {}
@@ -216,6 +237,7 @@ std::shared_ptr<NumberSchema> NumberSchema::int_() const { return with({ Check::
 std::shared_ptr<NumberSchema> NumberSchema::positive() const { return with({ Check::min, 0, false }); }
 std::shared_ptr<NumberSchema> NumberSchema::min(double n) const { return with({ Check::min, n, true }); }
 std::shared_ptr<NumberSchema> NumberSchema::max(double n) const { return with({ Check::max, n, true }); }
+std::shared_ptr<NumberSchema> NumberSchema::finite() const { return with({ Check::finite }); }
 
 std::optional<Json> NumberSchema::parse(const Json* value, Context& ctx) const {
 	if (!value || !value->is_number() || parsed_type(value) != "number") {
@@ -236,6 +258,9 @@ std::optional<Json> NumberSchema::parse(const Json* value, Context& ctx) const {
 		case Check::max:
 			if (check.inclusive ? n > check.value : n >= check.value)
 				ctx.add(std::string("Number must be ") + (check.inclusive ? "less than or equal to " : "less than ") + js_number(check.value));
+			break;
+		case Check::finite:
+			if (!std::isfinite(n)) ctx.add("Number must be finite");
 			break;
 		}
 	}
@@ -271,6 +296,12 @@ std::shared_ptr<ObjectSchema> ObjectSchema::omit(const std::vector<std::string>&
 	return std::make_shared<ObjectSchema>(std::move(shape));
 }
 
+std::shared_ptr<ObjectSchema> ObjectSchema::strict() const {
+	auto next = std::make_shared<ObjectSchema>(shape_);
+	next->strict_ = true;
+	return next;
+}
+
 std::optional<Json> ObjectSchema::parse(const Json* value, Context& ctx) const {
 	if (!value || !value->is_object()) {
 		invalid_type(ctx, "object", value);
@@ -286,6 +317,14 @@ std::optional<Json> ObjectSchema::parse(const Json* value, Context& ctx) const {
 		ctx.pop();
 		if (parsed || item) out[key] = parsed ? std::move(*parsed) : Json(nullptr);
 	}
+	if (strict_) {
+		std::string keys;
+		for (auto it = value->begin(); it != value->end(); ++it) {
+			const bool known = std::any_of(shape_.begin(), shape_.end(), [&](const auto& item) { return item.first == it.key(); });
+			if (!known) keys += (keys.empty() ? "'" : ", '") + it.key() + "'";
+		}
+		if (!keys.empty()) ctx.add("Unrecognized key(s) in object: " + keys);
+	}
 	return out;
 }
 
@@ -300,6 +339,9 @@ SchemaPtr array(SchemaPtr element, std::optional<double> min, std::optional<doub
 	return std::make_shared<ArraySchema>(std::move(element), min, max, length);
 }
 std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape) { return std::make_shared<ObjectSchema>(std::move(shape)); }
+SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json&, Context&)> fn) {
+	return std::make_shared<SuperRefineSchema>(std::move(inner), std::move(fn));
+}
 SchemaPtr union_(std::vector<SchemaPtr> options) { return std::make_shared<UnionSchema>(std::move(options)); }
 SchemaPtr optional(SchemaPtr inner) { return std::make_shared<OptionalSchema>(std::move(inner)); }
 SchemaPtr nullable(SchemaPtr inner) { return std::make_shared<NullableSchema>(std::move(inner)); }

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isNativeRoute, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Hono } from 'hono';
+import { isNativeRoute, materialChangeProject, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
+import { nativeForward } from '../../middleware/native-forward.ts';
 
 test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains'), true);
@@ -31,6 +35,10 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/layouts/l1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/layouts/l1'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/l1/cameras'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/specs'), true);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/specs/s1'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/specs/s1/targets'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/specs/s1/acceptance'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/d1/x'), false);
 });
@@ -56,4 +64,37 @@ test('書き込みは管理イベントの送信が無効なときだけ C++ へ
   assert.equal(shouldForward('POST', false), true);
   assert.equal(shouldForward('POST', true), false);
   assert.equal(shouldForward('DELETE', true), false);
+});
+
+test('企画概要書の材料が変わる書き込み (specs の作成・更新・削除) だけ project を返す', () => {
+  assert.equal(materialChangeProject('POST', '/api/projects/p1/specs'), 'p1');
+  assert.equal(materialChangeProject('PATCH', '/api/projects/p1/specs/s1'), 'p1');
+  assert.equal(materialChangeProject('DELETE', '/api/projects/p1/specs/s1'), 'p1');
+  assert.equal(materialChangeProject('PUT', '/api/projects/p1/specs/s1/targets'), null);
+  assert.equal(materialChangeProject('PUT', '/api/projects/p1/specs/s1/acceptance'), null);
+  assert.equal(materialChangeProject('GET', '/api/projects/p1/specs/s1'), null);
+  assert.equal(materialChangeProject('POST', '/api/projects/p1/domains'), null);
+});
+
+test('C++ で成功した specs の書き込みは、Node 版の自動更新に知らせる (失敗は知らせない)', async () => {
+  const statuses = new Map([['/api/projects/p1/specs', 201], ['/api/projects/p2/specs', 409], ['/api/projects/p3/specs/s1/targets', 200]]);
+  const native = createServer((req, res) => {
+    res.writeHead(statuses.get(req.url ?? '') ?? 404, { 'content-type': 'application/json' });
+    res.end('{}');
+  });
+  await new Promise<void>((resolve) => native.listen(0, '127.0.0.1', resolve));
+  try {
+    const origin = `http://127.0.0.1:${(native.address() as AddressInfo).port}`;
+    const changed: string[] = [];
+    const app = new Hono();
+    app.use('*', nativeForward(origin, (projectId) => changed.push(projectId)));
+    app.all('*', (c) => c.json({ error: 'not forwarded' }, 500));
+    const post = (path: string, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal((await post('/api/projects/p1/specs')).status, 201);
+    assert.equal((await post('/api/projects/p2/specs')).status, 409);
+    assert.equal((await post('/api/projects/p3/specs/s1/targets', 'PUT')).status, 200);
+    assert.deepEqual(changed, ['p1']);
+  } finally {
+    await new Promise((resolve) => native.close(resolve));
+  }
 });

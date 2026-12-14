@@ -1,7 +1,7 @@
 // native/tests/text_tests.cpp が突き合わせる期待値を、Node 版の実装から作る。
 //   node --import tsx native/tools/gen-text-fixtures.mjs > native/tests/fixtures/text.json
 // (server の依存に tsx があるので、リポジトリの root で実行する)
-import { parseSpecTerms, specTermIssues } from '../../shared/spec-terms.ts';
+import { contractsSchema, measurementsSchema, parseSpecTerms, specTermIssues } from '../../shared/spec-terms.ts';
 import { lastUpdateFromReflog } from '../../server/src/lib/project-git-activity.ts';
 import { getQueryParam } from 'hono/utils/url';
 import { z } from 'zod';
@@ -147,7 +147,9 @@ const unions = z.object({
   p: position.optional(),
   items: z.array(z.object({ p: position.optional(), k: z.enum(['a', 'b']).optional(), n: z.number().int().min(0).optional() })).optional(),
 });
-const zodSchemas = { domainRegistration, domainUpdate: domainCreate.partial(), unions, arrays: z.object({ exact: z.array(z.number()).length(4).optional(), few: z.array(z.string()).min(2).max(3).optional(), n: z.number().min(-1.5).max(10).optional() }) };
+// specTerms: shared/spec-terms.ts の measurementsSchema / contractsSchema そのもの (strict・finite・superRefine)
+const specTermsZod = z.object({ measurements: measurementsSchema.optional(), contracts: contractsSchema.optional() });
+const zodSchemas = { domainRegistration, domainUpdate: domainCreate.partial(), unions, specTerms: specTermsZod, arrays: z.object({ exact: z.array(z.number()).length(4).optional(), few: z.array(z.string()).min(2).max(3).optional(), n: z.number().min(-1.5).max(10).optional() }) };
 const zodInputs = [
   null, 'x', 1, [], {}, { name: '' }, { name: 'a'.repeat(201) }, { name: '😀'.repeat(100) }, { name: '😀'.repeat(101) }, { name: 1 },
   { name: 'ok', color: '#12345g', icon: null, description: null, parent_id: 3 }, { name: 'ok', color: '#123456\n' }, { name: 'ok', color: '#AbCdEf' },
@@ -159,6 +161,14 @@ const zodInputs = [
   { name: 'ok', exact: [1, 2, 3], few: ['a'], n: -2 }, { exact: [1, 2, 3, 4, 5], few: ['a', 'b', 'c', 'd'], n: 11 }, { exact: 'x', few: [1, 2], n: true },
   { p: [1, 2, 3] }, { p: [1, 2, 3, 4] }, { p: [1, 2] }, { p: [1, 'x', 3] }, { p: [1, 'x'] }, { p: 'x' }, { p: [1, 2, 3, 4, 5] }, { p: null },
   { items: [{ p: [1, 2], k: 'c' }, { p: ['a'] }, { k: 'a', n: -1 }, { n: 1.5, p: [0, 0, 0] }, 'x', { p: {} }] },
+  { measurements: [] , contracts: [] },
+  { measurements: [{ id: ' m1 ', subject: '', metric: ' fps ', unit: 'fps', method: '', period: '', target: '', observed: null }] },
+  { measurements: [{ id: 'm1', subject: '', metric: 'fps', unit: 'fps', method: '', period: '', target: '', observed: { value: 60, unit: 'fps', observedAt: null, ref: 'r', extra: 1 } }] },
+  { measurements: [{ id: 'm1', metric: 'x', unit: 'u', b: 1, 2: 1, a: 1 }] },
+  { measurements: [{ id: 'm', subject: '', metric: 'x', unit: 'u', method: '', period: '', target: '', observed: null }, { id: ' m ', subject: '', metric: '', unit: 'u', method: '', period: '', target: '', observed: null }, { id: 'm', subject: '', metric: 'y', unit: 'u', method: '', period: '', target: '', observed: null }] },
+  { measurements: [{ id: 'm', subject: '', metric: 'x', unit: 'u', method: '', period: '', target: '', observed: null }, { id: 'm', subject: 3 }] },
+  { contracts: [{ id: 'c', subject: '', condition: '', judgement: '', reward: { content: 'x', amount: null }, grantTiming: '', exceptions: '' }, { id: 'c', subject: '', condition: '', judgement: '', reward: { content: '', amount: 2, unit: 'yen', z: 0 }, grantTiming: '', exceptions: '' }] },
+  { contracts: Array.from({ length: 51 }, (_, i) => ({ id: `c${i % 50}`, subject: '', condition: '', judgement: '', reward: { content: '', amount: null, unit: null }, grantTiming: '', exceptions: '' })) },
 ];
 const zodCases = [];
 for (const [schemaName, schema] of Object.entries(zodSchemas)) {

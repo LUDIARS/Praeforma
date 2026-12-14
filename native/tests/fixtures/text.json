@@ -4434,6 +4434,893 @@
    }
   },
   {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [],
+    "contracts": []
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [
+     {
+      "id": " m1 ",
+      "subject": "",
+      "metric": " fps ",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": {
+       "value": 60,
+       "unit": "fps",
+       "observedAt": null,
+       "ref": "r",
+       "extra": 1
+      }
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [
+     {
+      "2": 1,
+      "id": "m1",
+      "metric": "x",
+      "unit": "u",
+      "b": 1,
+      "a": 1
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": " m ",
+      "subject": "",
+      "metric": "",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "y",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": 3
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "contracts": [
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "x",
+       "amount": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": 2,
+       "unit": "yen",
+       "z": 0
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "domainRegistration",
+   "input": {
+    "contracts": [
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c1",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c2",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c3",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c4",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c5",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c6",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c7",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c8",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c9",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c10",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c11",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c12",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c13",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c14",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c15",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c16",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c17",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c18",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c19",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c20",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c21",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c22",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c23",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c24",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c25",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c26",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c27",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c28",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c29",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c30",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c31",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c32",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c33",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c34",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c35",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c36",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c37",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c38",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c39",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c40",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c41",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c42",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c43",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c44",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c45",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c46",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c47",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c48",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c49",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "name": [
+      "Required"
+     ]
+    }
+   }
+  },
+  {
    "schema": "domainUpdate",
    "input": null,
    "flatten": {
@@ -4972,6 +5859,837 @@
    "data": {}
   },
   {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [],
+    "contracts": []
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [
+     {
+      "id": " m1 ",
+      "subject": "",
+      "metric": " fps ",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": {
+       "value": 60,
+       "unit": "fps",
+       "observedAt": null,
+       "ref": "r",
+       "extra": 1
+      }
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [
+     {
+      "2": 1,
+      "id": "m1",
+      "metric": "x",
+      "unit": "u",
+      "b": 1,
+      "a": 1
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": " m ",
+      "subject": "",
+      "metric": "",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "y",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": 3
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "contracts": [
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "x",
+       "amount": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": 2,
+       "unit": "yen",
+       "z": 0
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "domainUpdate",
+   "input": {
+    "contracts": [
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c1",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c2",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c3",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c4",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c5",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c6",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c7",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c8",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c9",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c10",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c11",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c12",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c13",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c14",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c15",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c16",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c17",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c18",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c19",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c20",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c21",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c22",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c23",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c24",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c25",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c26",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c27",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c28",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c29",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c30",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c31",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c32",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c33",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c34",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c35",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c36",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c37",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c38",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c39",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c40",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c41",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c42",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c43",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c44",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c45",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c46",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c47",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c48",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c49",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
    "schema": "unions",
    "input": null,
    "flatten": {
@@ -5451,6 +7169,2152 @@
    }
   },
   {
+   "schema": "unions",
+   "input": {
+    "measurements": [],
+    "contracts": []
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "measurements": [
+     {
+      "id": " m1 ",
+      "subject": "",
+      "metric": " fps ",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": {
+       "value": 60,
+       "unit": "fps",
+       "observedAt": null,
+       "ref": "r",
+       "extra": 1
+      }
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "measurements": [
+     {
+      "2": 1,
+      "id": "m1",
+      "metric": "x",
+      "unit": "u",
+      "b": 1,
+      "a": 1
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": " m ",
+      "subject": "",
+      "metric": "",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "y",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": 3
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "contracts": [
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "x",
+       "amount": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": 2,
+       "unit": "yen",
+       "z": 0
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "unions",
+   "input": {
+    "contracts": [
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c1",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c2",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c3",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c4",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c5",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c6",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c7",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c8",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c9",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c10",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c11",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c12",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c13",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c14",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c15",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c16",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c17",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c18",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c19",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c20",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c21",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c22",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c23",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c24",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c25",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c26",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c27",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c28",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c29",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c30",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c31",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c32",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c33",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c34",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c35",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c36",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c37",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c38",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c39",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c40",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c41",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c42",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c43",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c44",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c45",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c46",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c47",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c48",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c49",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": null,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received null"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": "x",
+   "flatten": {
+    "formErrors": [
+     "Expected object, received string"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": 1,
+   "flatten": {
+    "formErrors": [
+     "Expected object, received number"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": [],
+   "flatten": {
+    "formErrors": [
+     "Expected object, received array"
+    ],
+    "fieldErrors": {}
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {},
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": ""
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": 1
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "color": "#12345g",
+    "icon": null,
+    "description": null,
+    "parent_id": 3
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "color": "#123456\n"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "color": "#AbCdEf"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "max_count": 0
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "max_count": -1.5
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "max_count": 1.5
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "max_count": 1e+300
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "max_count": "1"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "required_attrs": [
+     {
+      "name": "",
+      "type": "x",
+      "extra": 1
+     },
+     {
+      "name": "n",
+      "type": "enum",
+      "enum": [
+       "a",
+       1
+      ]
+     },
+     "bad",
+     {
+      "type": "number",
+      "default": {
+       "a": [
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "required_attrs": {}
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "anatomia_domain": ""
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "core",
+     "value": "  "
+    }
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "other",
+     "value": " v "
+    }
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "definition": {
+     "kind": "business",
+     "value": " v ",
+     "extra": true
+    },
+    "unknown": 1
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "definition": null
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "x",
+    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "icon": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "name": "ok",
+    "exact": [
+     1,
+     2,
+     3
+    ],
+    "few": [
+     "a"
+    ],
+    "n": -2
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "exact": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "few": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "n": 11
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "exact": "x",
+    "few": [
+     1,
+     2
+    ],
+    "n": true
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     2,
+     3
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     2
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     "x",
+     3
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     "x"
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": "x"
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "p": null
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "items": [
+     {
+      "p": [
+       1,
+       2
+      ],
+      "k": "c"
+     },
+     {
+      "p": [
+       "a"
+      ]
+     },
+     {
+      "k": "a",
+      "n": -1
+     },
+     {
+      "n": 1.5,
+      "p": [
+       0,
+       0,
+       0
+      ]
+     },
+     "x",
+     {
+      "p": {}
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [],
+    "contracts": []
+   },
+   "data": {
+    "measurements": [],
+    "contracts": []
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [
+     {
+      "id": " m1 ",
+      "subject": "",
+      "metric": " fps ",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": {
+       "value": 60,
+       "unit": "fps",
+       "observedAt": null,
+       "ref": "r",
+       "extra": 1
+      }
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "measurements": [
+      "Unrecognized key(s) in object: 'extra'"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [
+     {
+      "2": 1,
+      "id": "m1",
+      "metric": "x",
+      "unit": "u",
+      "b": 1,
+      "a": 1
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "measurements": [
+      "Required",
+      "Required",
+      "Required",
+      "Required",
+      "Required",
+      "Unrecognized key(s) in object: '2', 'b', 'a'"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": " m ",
+      "subject": "",
+      "metric": "",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "y",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "measurements": [
+      "String must contain at least 1 character(s)",
+      "duplicate id \"m\"",
+      "duplicate id \"m\""
+     ]
+    }
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": 3
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "measurements": [
+      "Expected string, received number",
+      "Required",
+      "Required",
+      "Required",
+      "Required",
+      "Required",
+      "Required"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "contracts": [
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "x",
+       "amount": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": 2,
+       "unit": "yen",
+       "z": 0
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "contracts": [
+      "Required",
+      "Unrecognized key(s) in object: 'z'"
+     ]
+    }
+   }
+  },
+  {
+   "schema": "specTerms",
+   "input": {
+    "contracts": [
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c1",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c2",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c3",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c4",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c5",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c6",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c7",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c8",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c9",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c10",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c11",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c12",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c13",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c14",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c15",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c16",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c17",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c18",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c19",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c20",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c21",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c22",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c23",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c24",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c25",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c26",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c27",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c28",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c29",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c30",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c31",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c32",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c33",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c34",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c35",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c36",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c37",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c38",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c39",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c40",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c41",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c42",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c43",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c44",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c45",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c46",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c47",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c48",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c49",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "flatten": {
+    "formErrors": [],
+    "fieldErrors": {
+     "contracts": [
+      "Array must contain at most 50 element(s)",
+      "duplicate id \"c0\""
+     ]
+    }
+   }
+  },
+  {
    "schema": "arrays",
    "input": null,
    "flatten": {
@@ -5896,6 +9760,837 @@
      "x",
      {
       "p": {}
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [],
+    "contracts": []
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [
+     {
+      "id": " m1 ",
+      "subject": "",
+      "metric": " fps ",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [
+     {
+      "id": "m1",
+      "subject": "",
+      "metric": "fps",
+      "unit": "fps",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": {
+       "value": 60,
+       "unit": "fps",
+       "observedAt": null,
+       "ref": "r",
+       "extra": 1
+      }
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [
+     {
+      "2": 1,
+      "id": "m1",
+      "metric": "x",
+      "unit": "u",
+      "b": 1,
+      "a": 1
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": " m ",
+      "subject": "",
+      "metric": "",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "y",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "measurements": [
+     {
+      "id": "m",
+      "subject": "",
+      "metric": "x",
+      "unit": "u",
+      "method": "",
+      "period": "",
+      "target": "",
+      "observed": null
+     },
+     {
+      "id": "m",
+      "subject": 3
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "contracts": [
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "x",
+       "amount": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": 2,
+       "unit": "yen",
+       "z": 0
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     }
+    ]
+   },
+   "data": {}
+  },
+  {
+   "schema": "arrays",
+   "input": {
+    "contracts": [
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c1",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c2",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c3",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c4",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c5",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c6",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c7",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c8",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c9",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c10",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c11",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c12",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c13",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c14",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c15",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c16",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c17",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c18",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c19",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c20",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c21",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c22",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c23",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c24",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c25",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c26",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c27",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c28",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c29",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c30",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c31",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c32",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c33",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c34",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c35",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c36",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c37",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c38",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c39",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c40",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c41",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c42",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c43",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c44",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c45",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c46",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c47",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c48",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c49",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
+     },
+     {
+      "id": "c0",
+      "subject": "",
+      "condition": "",
+      "judgement": "",
+      "reward": {
+       "content": "",
+       "amount": null,
+       "unit": null
+      },
+      "grantTiming": "",
+      "exceptions": ""
      }
     ]
    },
