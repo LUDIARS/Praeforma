@@ -33,7 +33,8 @@
 段0で分かったこと:
 
 - Portus main (`a3cf046`) の `cpp/src/log/sink.cpp` は、augur が足した include が `#ifdef _WIN32` の中にあり、Windows 以外でビルドできない。
-  Pf では取得時に `native/cmake/patch-portus-sink.cmake` で直して使う。Portus 側で直ったら外す (Portus への修正は未提出)。
+  Portus PR #6 で直り、Pf は PR #8 の head (`76438e0`、#6 の修正と `ctx.raw_query` を含む) に固定した。当て布は外した。
+  #8 は未マージなので、マージされたら main 上の commit に付け替える。
 - Node 版は `new URL()` で解いたパス (`..`・`%2e`・`\` を段として解く) で web/dist を引く。native も同じ正規化をしてから引く。
 
 段1で分かったこと:

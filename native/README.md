@@ -18,7 +18,7 @@ DB の表を作るのは Node 版の migration (`npm run migrate -w server`、�
 
 | 依存 | 用途 | 入手 |
 |---|---|---|
-| Portus `a3cf046` (`cpp/`) | HTTP サーバ | FetchContent (commit 固定)。Windows 以外でのビルド失敗を `cmake/patch-portus-sink.cmake` で直して使う |
+| Portus `76438e0` (`cpp/`) | HTTP サーバ | FetchContent (commit 固定)。LUDIARS/Portus PR #8 の head (未マージ。マージ後に main の commit へ付け替える) |
 | Lorica `cab4f12` | ハードニング・入力上限 | FetchContent (commit 固定、Lapilli native と同じ)。Portus の `find_package(Lorica)` も満たす |
 | Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。crypto・one_shot・net は OFF |
 | OpenSSL 3・libpq | — | システムのもの (`libssl-dev` / `libpq-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |

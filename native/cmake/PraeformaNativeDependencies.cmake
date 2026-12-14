@@ -30,10 +30,10 @@ set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	GIT_TAG a3cf04637f5d0f5cb96d41ae541ef5d468af7fae
-	SOURCE_SUBDIR cpp
-	#Windows 以外でのビルド失敗を直す (cmake/patch-portus-sink.cmake)。何度当てても同じ結果になる
-	PATCH_COMMAND ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_LIST_DIR}/patch-portus-sink.cmake" <SOURCE_DIR>/cpp/src/log/sink.cpp)
+	#LUDIARS/Portus PR #8 の head (未マージ)。PR #6 の Linux ビルド修正と ctx.raw_query を含む。
+	#マージされたら main 上の commit に付け替える
+	GIT_TAG 76438e0bcf34f953b7ee52987c5969ce90e2c607
+	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 
 #--- Lapilli (サブモジュール) ---
