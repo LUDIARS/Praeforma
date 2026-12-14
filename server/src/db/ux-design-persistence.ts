@@ -59,7 +59,6 @@ export async function createScenarioWithCanvas(
 export async function completeBoundaryAnalysis(input: {
   analysisId: string;
   anatomiaSourceRevision: string | null;
-  geniusQuery: Record<string, unknown>;
   proposals: ProposalInsert[];
 }): Promise<void> {
   const completedAt = new Date();
@@ -101,9 +100,9 @@ export async function completeBoundaryAnalysis(input: {
         );
       }
       const result = sqlite.prepare(`UPDATE ux_analysis_runs
-        SET status = 'completed', anatomia_source_revision = ?, genius_query = ?, completed_at = ?
+        SET status = 'completed', anatomia_source_revision = ?, completed_at = ?
         WHERE id = ? AND status = 'running'`)
-        .run(input.anatomiaSourceRevision, JSON.stringify(input.geniusQuery), now, input.analysisId);
+        .run(input.anatomiaSourceRevision, now, input.analysisId);
       // run が既に error 等へ遷移していたら候補だけ残さない (= transaction ごと巻き戻す)。
       if (result.changes !== 1) throw new AppError('ux_analysis_stale', 409);
     })();
@@ -115,7 +114,6 @@ export async function completeBoundaryAnalysis(input: {
     const updated = await tx.update(uxAnalysisRuns).set({
       status: 'completed',
       anatomiaSourceRevision: input.anatomiaSourceRevision,
-      geniusQuery: input.geniusQuery,
       completedAt,
     }).where(and(eq(uxAnalysisRuns.id, input.analysisId), eq(uxAnalysisRuns.status, 'running'))).returning();
     if (updated.length !== 1) throw new AppError('ux_analysis_stale', 409);

@@ -20,7 +20,7 @@ content が実装済。
 | | `/api/projects/:pid/members[...]` | CRUD (owner only) |
 | **domains** | `/api/projects/:pid/domains` | CRUD + 継承解決 (`resolveInheritedAttrs`) |
 | **UX core design** | `/api/projects/:pid/ux-design/scenarios[...]` | UX scenario / use case / canvas / boundary review |
-| | `/api/projects/:pid/ux-design/scenarios/:sid/analysis` | LLM 分解 + Anatomia + Genius 判断照合 |
+| | `/api/projects/:pid/ux-design/scenarios/:sid/analysis` | LLM 分解 + Anatomia |
 | | `/api/projects/:pid/ux-design/scenarios/:sid/evidence` | 版付き実装・検証証拠 |
 | **objects** | `/api/projects/:pid/objects` | CRUD + soft delete |
 | | `/api/projects/:pid/objects/:oid/attrs` | bulk replace |
