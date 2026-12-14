@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/src/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/src/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
 
 jobs:
   linux:
@@ -17,7 +17,7 @@ jobs:
         with:
           submodules: true
       - name: Toolchain
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev libsqlite3-dev ninja-build
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev libpq-dev postgresql ninja-build
       - name: Configure
         run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -31,5 +31,6 @@ jobs:
         run: npm ci --include=dev
       - name: Build web
         run: npm run build:web
-      - name: Parity with the Node server (personal mode)
+      # 使い捨ての Postgres クラスタを立て、migration を当てて Node 版 (個人用 + Postgres) と突き合わせる
+      - name: Parity with the Node server (personal mode + Postgres)
         run: node native/tests/parity/local-parity.mjs --native build-native/praeforma-native

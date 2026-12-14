@@ -1,18 +1,26 @@
 #pragma once
 //個人用モードの HTTP の組み立て (index.ts の app と同じ順: middleware → /api/health → 静的配信)
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 
 #include "pf/config.hpp"
-#include "pf/db/local_sqlite.hpp"
+#include "pf/db/pg.hpp"
 #include "portus/http.hpp"
 
 namespace pf::http {
 
+//起動時に確かめた DB の状態 (Node 版の getDbState)。起動後は変えない
+struct DbState {
+	bool ok = false;
+	std::optional<std::string> error;	//ok でないときの理由。秘密値・接続文字列は入れない
+};
+
 struct AppContext {
 	AppConfig config;
 	DbState db;
+	std::shared_ptr<db::Pool> pool;	//db.ok のときだけある
 	std::string version;
 	std::optional<std::filesystem::path> repo_root;
 };

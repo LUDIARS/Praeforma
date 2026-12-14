@@ -1,11 +1,11 @@
 #pragma once
-//API ハンドラの共通部品: DB を開く、個人用モードの利用者、requireRole、pagination、JSON 応答
+//API ハンドラの共通部品: DB の接続を借りる、個人用モードの利用者、requireRole、pagination、JSON 応答
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "lapilli/json.hpp"
-#include "lapilli/sqlite.hpp"
+#include "pf/db/pg.hpp"
 #include "pf/http/app.hpp"
 #include "portus/http.hpp"
 
@@ -22,11 +22,11 @@ const Identity& local_identity();
 //JSON.stringify と同じ本文で、Hono の c.json と同じ Content-Type の応答
 portus::Reply json_reply(const lapilli::Json& body, int status = 200);
 
-//要求ごとに既存の SQLite を開く (1 接続 1 スレッド)。DB が使えなければ 500 db_unavailable
-lapilli::sqlite::Database open_db(const AppContext& app);
+//要求ごとに接続を借りる (返すのは Lease が消えるとき)。DB が使えなければ 500 db_unavailable
+db::Pool::Lease open_db(const AppContext& app);
 
 //requireRole: :pid のメンバーで、役割が allowed に入っていなければ 403 role_required。役割を返す
-std::string require_role(lapilli::sqlite::Database& db, const std::string& project_id, const std::vector<std::string>& allowed);
+std::string require_role(db::Connection& db, const std::string& project_id, const std::vector<std::string>& allowed);
 
 //全役割 (viewer 以上)
 const std::vector<std::string>& all_roles();
@@ -37,8 +37,8 @@ struct Page {
 	double offset = 0;
 };
 Page parse_pagination(const portus::RequestContext& ctx);
-//limit / offset を bind する (整数でなければ double のまま渡し、Node 版と同じく SQLite が拒む)
-void bind_number(lapilli::sqlite::Statement& stmt, int index, double value);
+//limit / offset を bind する (node-postgres と同じく String(n)。整数でなければ Postgres が拒む)
+void bind_number(db::Statement& stmt, int index, double value);
 
 //c.req.query(name)。無ければ空
 std::string query_param(const portus::RequestContext& ctx, std::string_view name);

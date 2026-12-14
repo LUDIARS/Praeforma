@@ -19,7 +19,7 @@ TEST_CASE("config: 既定値は config.ts と同じ") {
 	CHECK_EQ(c.public_url, std::string("http://localhost:8889"));
 	CHECK(!c.local_mode);
 	CHECK_EQ(c.local_storage, std::string("postgres"));
-	CHECK_EQ(c.local_db_path, std::string(".praeforma-local/praeforma.sqlite"));
+	CHECK(!c.database_url);
 	CHECK(c.additional_allowed_origins.empty());
 }
 
@@ -29,22 +29,28 @@ TEST_CASE("config: 個人用モードの既定は sqlite、publicUrl は PRAEFOR
 	CHECK_EQ(c.port, 9001);
 	CHECK_EQ(c.public_url, std::string("http://localhost:9001"));
 	CHECK_EQ(c.local_storage, std::string("sqlite"));
-	CHECK(!unsupported_reason(c));
 	CHECK(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "true" } })).local_mode);
 	CHECK(!load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "yes" } })).local_mode);
 }
 
 TEST_CASE("config: 知らない保存先・壊れたポート・不正な追加 Origin は起動を止める") {
 	CHECK_THROWS(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "mysql" } })));
+	CHECK_EQ(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", " Postgres " } })).local_storage, std::string("postgres"));
+	CHECK_EQ(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "SQLITE" } })).local_storage, std::string("sqlite"));
 	for (const char* port : { "", "abc", "0", "65536", "80a", "123456" }) {
 		CHECK_THROWS(load_config(env_of({ { "PRAEFORMA_PORT", port } })));
 	}
 	CHECK_THROWS(load_config(env_of({ { "PRAEFORMA_ALLOWED_ORIGINS", "http://evil.com" } })));
 }
 
-TEST_CASE("config: native がまだ動かせない構成は理由を返す") {
+TEST_CASE("config: native は個人用モード + Postgres だけ。それ以外は理由を返す") {
 	CHECK(unsupported_reason(load_config(env_of({}))).has_value());
-	CHECK(unsupported_reason(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "postgres" } }))).has_value());
+	CHECK(unsupported_reason(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" } }))).has_value());
+	CHECK(unsupported_reason(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "sqlite" } }))).has_value());
+	const AppConfig pg = load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "postgres" },
+		{ "PRAEFORMA_DATABASE_URL", "postgres://127.0.0.1:5432/pf" } }));
+	CHECK(!unsupported_reason(pg));
+	CHECK_EQ(pg.database_url.value_or(""), std::string("postgres://127.0.0.1:5432/pf"));
 }
 
 PF_TEST_MAIN()

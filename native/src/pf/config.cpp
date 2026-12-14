@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <stdexcept>
 
+#include "lapilli/text.hpp"
 #include "pf/local_access.hpp"
 
 namespace pf {
@@ -39,21 +40,24 @@ AppConfig load_config(const EnvLookup& env) {
 	const auto local = env("PRAEFORMA_LOCAL_MODE");
 	config.local_mode = local && (*local == "1" || *local == "true");
 	if (config.local_mode) {
+		//mode.ts の parseLocalStorage: 前後の空白を除き、大小を無視する
 		const auto storage = env("PRAEFORMA_LOCAL_STORAGE");
-		if (!storage || storage->empty() || *storage == "sqlite") config.local_storage = "sqlite";
-		else if (*storage == "postgres") config.local_storage = "postgres";
+		const std::string v = storage ? lapilli::text::ascii_lower(lapilli::text::js_trim(*storage)) : "";
+		if (v.empty() || v == "sqlite") config.local_storage = "sqlite";
+		else if (v == "postgres") config.local_storage = "postgres";
 		//知らない値は起動を止める (黙って別の DB を使わない)。値は mode.ts と同じく出す
 		else throw std::invalid_argument("PRAEFORMA_LOCAL_STORAGE must be \"sqlite\" or \"postgres\" (got \"" + *storage + "\")");
 	} else {
 		config.local_storage = "postgres";
 	}
-	config.local_db_path = env("PRAEFORMA_LOCAL_DB").value_or(".praeforma-local/praeforma.sqlite");
+	config.database_url = env("PRAEFORMA_DATABASE_URL");
 	return config;
 }
 
 std::optional<std::string> unsupported_reason(const AppConfig& config) {
 	if (!config.local_mode) return "praeforma-native supports only the personal mode yet (set PRAEFORMA_LOCAL_MODE=1); use the Node server for the multi-user mode";
-	if (config.local_storage != "sqlite") return "praeforma-native supports only PRAEFORMA_LOCAL_STORAGE=sqlite yet; use the Node server for postgres";
+	//C++ 版は Postgres だけを持つ (spec/plan/native-migration.md D2)。SQLite の個人用データは Node 版で Postgres へ写してから使う
+	if (config.local_storage != "postgres") return "praeforma-native supports only PRAEFORMA_LOCAL_STORAGE=postgres (SQLite is not ported; copy the data with `npm run migrate:sqlite-to-postgres -w server`)";
 	return std::nullopt;
 }
 
