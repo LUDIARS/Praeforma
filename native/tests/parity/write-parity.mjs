@@ -222,9 +222,9 @@ const steps = [
   // 段3: プロジェクトの制約 (routes/project-constraints.ts)。種類ごと・作った順、版一致で更新・削除
   { label: 'constraints empty', method: 'GET', path: (c) => `${c.P}/constraints` },
   { label: 'constraint create', method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con1', body: { kind: 'other', title: '  予算  ', detail: '  上限 100  ' } },
-  { label: 'constraint create default detail', method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con2', body: { kind: 'technical', title: 'Unity 6' } },
-  { label: 'constraint create planning', method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con3', body: { kind: 'planning', title: 'A' } },
-  { label: 'constraint create trimmed newline', method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con4', body: { kind: 'planning', title: ' \n B \r\n', detail: '1\n2' } },
+  { label: 'constraint create default detail', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con2', body: { kind: 'technical', title: 'Unity 6' } },
+  { label: 'constraint create planning', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con3', body: { kind: 'planning', title: 'A' } },
+  { label: 'constraint create trimmed newline', delay: 5, method: 'POST', path: (c) => `${c.P}/constraints`, save: 'con4', body: { kind: 'planning', title: ' \n B \r\n', detail: '1\n2' } },
   { label: 'constraint create extra key', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'other', title: 'x', extra: 1 } },
   { label: 'constraint create bad', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'x', title: 'a\nb', detail: 5 } },
   { label: 'constraint create long', method: 'POST', path: (c) => `${c.P}/constraints`, body: { kind: 'other', title: 'x'.repeat(81), detail: 'y'.repeat(4001) } },
@@ -369,6 +369,8 @@ async function runMode(mode, pg, work) {
 
     const transcript = [];
     for (const step of steps) {
+      // 一覧が作成時刻の順で、同じ ms の行は ULID (乱数) の順になるので、時刻をずらす
+      if (step.delay) await new Promise((r) => setTimeout(r, step.delay));
       const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
