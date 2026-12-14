@@ -55,6 +55,36 @@ const steps = [
   { label: 'update bad body', method: 'PATCH', path: (c) => `${c.P}/domains/${c.child}`, body: { name: 1, icon: 'x'.repeat(81) } },
   { label: 'update empty', method: 'PATCH', path: (c) => `${c.P}/domains/${c.plain}`, body: {} },
   { label: 'update duplicate name', method: 'PATCH', path: (c) => `${c.P}/domains/${c.plain}`, body: { name: 'Root' } },
+  // objects (routes/objects.ts)
+  { label: 'object create', method: 'POST', path: (c) => `${c.P}/objects`, save: 'hero',
+    body: (c) => ({ domain_id: c.child, label: 'Hero', description: '  trimmed  ', placeholder_color: '#AbCdEf', extra: 1 }) },
+  { label: 'object create minimal', method: 'POST', path: (c) => `${c.P}/objects`, save: 'prop',
+    body: (c) => ({ domain_id: c.root, label: 'Prop', description: null, parent_object_id: null }) },
+  { label: 'object create foreign domain', method: 'POST', path: (c) => `${c.P}/objects`, body: (c) => ({ domain_id: c.otherDomain, label: 'x' }) },
+  { label: 'object create bad', method: 'POST', path: (c) => `${c.P}/objects`,
+    body: { domain_id: '', label: 'x'.repeat(201), placeholder_shape: 'y'.repeat(41), placeholder_color: 'red', description: 3 } },
+  { label: 'object update', method: 'PATCH', path: (c) => `${c.P}/objects/${c.hero}`,
+    body: (c) => ({ label: 'Hero 2', parent_object_id: c.prop, placeholder_image_asset_id: 'asset-1', description: null }) },
+  { label: 'object update domain', method: 'PATCH', path: (c) => `${c.P}/objects/${c.prop}`, body: (c) => ({ domain_id: c.plain }) },
+  { label: 'object update foreign domain', method: 'PATCH', path: (c) => `${c.P}/objects/${c.prop}`, body: (c) => ({ domain_id: c.otherDomain }) },
+  { label: 'object update other project', method: 'PATCH', path: (c) => `${c.P}/objects/${c.otherObject}`, body: { label: 'hijack' } },
+  { label: 'object update bad', method: 'PATCH', path: (c) => `${c.P}/objects/${c.hero}`, body: { label: '' } },
+  { label: 'object update missing', method: 'PATCH', path: (c) => `${c.P}/objects/missing`, body: { label: 'x' } },
+  { label: 'attrs replace', method: 'PUT', path: (c) => `${c.P}/objects/${c.hero}/attrs`,
+    body: { attrs: [{ key: 'hp', value: 10 }, { key: 'tags', value: ['a', { b: 1.5e21 }] }, { key: 'json text', value: '{"x":1}' }, { key: 'flag', value: false }] } },
+  { label: 'attrs replace again', method: 'PUT', path: (c) => `${c.P}/objects/${c.hero}/attrs`, body: { attrs: [{ key: 'hp', value: 11 }] } },
+  { label: 'attrs bad', method: 'PUT', path: (c) => `${c.P}/objects/${c.hero}/attrs`, body: { attrs: [{ key: '', value: 1 }, {}] } },
+  { label: 'attrs other project', method: 'PUT', path: (c) => `${c.P}/objects/${c.otherObject}/attrs`, body: { attrs: [] } },
+  { label: 'attrs null value', method: 'PUT', path: (c) => `${c.P}/objects/${c.prop}/attrs`, body: { attrs: [{ key: 'a', value: 1 }, { key: 'b', value: null }] } },
+  { label: 'attrs missing value', method: 'PUT', path: (c) => `${c.P}/objects/${c.prop}/attrs`, body: { attrs: [{ key: 'a' }] } },
+  { label: 'attrs duplicate key', method: 'PUT', path: (c) => `${c.P}/objects/${c.prop}/attrs`, body: { attrs: [{ key: 'a', value: 1 }, { key: 'a', value: 2 }] } },
+  { label: 'attrs empty', method: 'PUT', path: (c) => `${c.P}/objects/${c.prop}/attrs`, body: { attrs: [] } },
+  { label: 'object read', method: 'GET', path: (c) => `${c.P}/objects/${c.hero}` },
+  { label: 'object delete other project', method: 'DELETE', path: (c) => `${c.P}/objects/${c.otherObject}` },
+  { label: 'object delete', method: 'DELETE', path: (c) => `${c.P}/objects/${c.prop}` },
+  { label: 'object delete again', method: 'DELETE', path: (c) => `${c.P}/objects/${c.prop}` },
+  { label: 'object update deleted', method: 'PATCH', path: (c) => `${c.P}/objects/${c.prop}`, body: { label: 'x' } },
+  { label: 'objects list', method: 'GET', path: (c) => `${c.P}/objects` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -114,6 +144,7 @@ async function runMode(mode, pg, work) {
     const other = (await seed('POST', '/api/projects', { name: 'Elsewhere', org_id: 'org-w' })).project;
     const ctx = { P: `/api/projects/${project.id}` };
     ctx.otherDomain = (await seed('POST', `/api/projects/${other.id}/domains`, { name: 'Foreign' })).domain.id;
+    ctx.otherObject = (await seed('POST', `/api/projects/${other.id}/objects`, { domain_id: ctx.otherDomain, label: 'Foreign thing' })).object.id;
 
     const transcript = [];
     for (const step of steps) {
@@ -121,7 +152,7 @@ async function runMode(mode, pg, work) {
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
       const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body);
-      if (step.save && res.status < 300) ctx[step.save] = JSON.parse(res.body).domain.id;
+      if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
       transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${normalize(res.body)}`);
     }
 
@@ -131,6 +162,8 @@ async function runMode(mode, pg, work) {
     await db.connect();
     const dump = async (sql) => (await db.query(sql)).rows.map((r) => normalize(JSON.stringify(r.row)));
     transcript.push('-- domains', ...await dump(`SELECT row_to_json(d) AS row FROM domains d JOIN projects p ON p.id = d.project_id ORDER BY p.name, d.name`));
+    transcript.push('-- objects', ...await dump(`SELECT row_to_json(o) AS row FROM objects o JOIN projects p ON p.id = o.project_id ORDER BY p.name, o.label`));
+    transcript.push('-- object_attrs', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM object_attrs ORDER BY id) a`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

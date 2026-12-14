@@ -8,6 +8,7 @@
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/routes/domain_schemas.hpp"
+#include "pf/routes/object_schemas.hpp"
 
 namespace pf::routes {
 
@@ -178,6 +179,147 @@ Reply delete_domain(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "ok", true } });
 }
 
+// ── objects (routes/objects.ts) ─────────────────────────────────────────
+
+std::optional<Json> select_object(Connection& db, const std::string& oid) {
+	auto stmt = db.prepare(db::select_from(db::objects()) + " WHERE \"objects\".\"id\" = ? LIMIT ?");
+	stmt.bind_all(oid, 1);
+	return stmt.first([](const db::Row& row) { return db::read_row(row, db::objects()); });
+}
+
+//URL の project に属し、削除されていない object か (無ければ 404)
+void require_object_in_project(Connection& db, const std::string& pid, const std::string& oid) {
+	auto stmt = db.prepare("SELECT \"id\" FROM \"objects\" WHERE (\"objects\".\"id\" = ? AND \"objects\".\"project_id\" = ? AND \"objects\".\"deleted_at\" IS NULL) LIMIT ?");
+	stmt.bind_all(oid, pid, 1);
+	if (!stmt.first([](const db::Row&) { return true; })) throw AppError::not_found();
+}
+
+Reply create_object(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const Json data = parse_body(ctx, *object_create_schema());
+	const std::string oid = new_ulid();
+	const std::string domain_id = data.at("domain_id").get<std::string>();
+	require_project_domains(db, pid, { domain_id });
+	const auto value_or = [&](const char* key, Json fallback) {
+		const Json* v = field(data, key);
+		return v && !v->is_null() ? *v : fallback;
+	};
+	auto insert = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"description\", \"placeholder_shape\", "
+		"\"placeholder_color\", \"placeholder_image_asset_id\", \"parent_object_id\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, oid);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, domain_id);
+	insert.bind_text(4, data.at("label").get<std::string>());
+	bind_value(insert, 5, value_or("description", nullptr));
+	bind_value(insert, 6, value_or("placeholder_shape", "cube"));
+	bind_value(insert, 7, value_or("placeholder_color", "#888888"));
+	bind_value(insert, 8, value_or("placeholder_image_asset_id", nullptr));
+	bind_value(insert, 9, value_or("parent_object_id", nullptr));
+	insert.run();
+	record_audit(db, { pid, "object.create", "object", oid, Json{ { "label", data.at("label") }, { "domain_id", domain_id } } });
+	const auto row = select_object(db, oid);
+	Json body = Json::object();
+	body["object"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+Reply update_object(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string oid = path_param(ctx, "oid");
+	const Json data = parse_body(ctx, *object_update_schema());
+	require_object_in_project(db, pid, oid);
+	const Json* domain = field(data, "domain_id");
+	if (domain) require_project_domains(db, pid, { domain->get<std::string>() });
+
+	//Node 版の patch の組み立て順 (updated_at, description, domain_id, label, ...)
+	static const std::vector<std::pair<const char*, const char*>> columns = {
+		{ "description", "description" }, { "domain_id", "domain_id" }, { "label", "label" },
+		{ "placeholder_shape", "placeholder_shape" }, { "placeholder_color", "placeholder_color" },
+		{ "placeholder_image_asset_id", "placeholder_image_asset_id" }, { "parent_object_id", "parent_object_id" },
+	};
+	std::string set = "\"updated_at\" = ?";
+	std::vector<const Json*> values;
+	for (const auto& [key, column] : columns) {
+		const Json* v = field(data, key);
+		if (!v) continue;
+		set += std::string(", \"") + column + "\" = ?";
+		values.push_back(v);
+	}
+	auto update = db.prepare("UPDATE \"objects\" SET " + set
+		+ " WHERE (\"objects\".\"id\" = ? AND \"objects\".\"project_id\" = ? AND \"objects\".\"deleted_at\" IS NULL)");
+	int i = 1;
+	update.bind_text(i++, now_timestamp());
+	for (const Json* v : values) bind_value(update, i++, *v);
+	update.bind_text(i++, oid);
+	update.bind_text(i++, pid);
+	update.run();
+	record_audit(db, { pid, "object.update", "object", oid, data });
+	const auto row = select_object(db, oid);
+	if (!row) throw AppError::not_found();
+	return json_reply(Json{ { "object", *row } });
+}
+
+Reply delete_object(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string oid = path_param(ctx, "oid");
+	require_object_in_project(db, pid, oid);
+	const std::string now = now_timestamp();
+	auto stmt = db.prepare("UPDATE \"objects\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE (\"objects\".\"id\" = ? AND \"objects\".\"project_id\" = ?)");
+	stmt.bind_all(now, now, oid, pid);
+	stmt.run();
+	record_audit(db, { pid, "object.delete", "object", oid, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
+//全件消してから一度の INSERT で入れ直す (Node 版と同じ。途中で失敗すれば消えたまま 500)
+Reply replace_object_attrs(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string oid = path_param(ctx, "oid");
+	require_object_in_project(db, pid, oid);
+	const Json data = parse_body(ctx, *object_attrs_bulk_schema());
+	const Json& attrs = data.at("attrs");
+	auto del = db.prepare("DELETE FROM \"object_attrs\" WHERE \"object_attrs\".\"object_id\" = ?");
+	del.bind_text(1, oid);
+	del.run();
+	if (!attrs.empty()) {
+		std::string sql = "INSERT INTO \"object_attrs\" (\"id\", \"object_id\", \"key\", \"value\", \"inherited_from\", \"updated_at\") VALUES ";
+		for (std::size_t n = 0; n < attrs.size(); ++n) {
+			//value が無い要素は Drizzle が default を入れる (NOT NULL なので失敗する)
+			sql += n == 0 ? "" : ", ";
+			sql += attrs[n].contains("value") ? "(default, ?, ?, ?, default, default)" : "(default, ?, ?, default, default, default)";
+		}
+		auto insert = db.prepare(sql);
+		int i = 1;
+		for (const Json& a : attrs) {
+			insert.bind_text(i++, oid);
+			insert.bind_text(i++, a.at("key").get<std::string>());
+			if (const Json* v = field(a, "value")) {
+				if (v->is_null()) insert.bind_null(i++);
+				else insert.bind_text(i++, lapilli::json::stringify(*v));
+			}
+		}
+		insert.run();
+	}
+	record_audit(db, { pid, "object.attrs_replace", "object", oid, Json{ { "count", attrs.size() } } });
+	auto rows = db.prepare(db::select_from(db::object_attrs()) + " WHERE \"object_attrs\".\"object_id\" = ?");
+	rows.bind_text(1, oid);
+	Json items = Json::array();
+	rows.for_each([&](const db::Row& row) { items.push_back(db::read_row(row, db::object_attrs())); });
+	return json_reply(Json{ { "attrs", items } });
+}
+
 }
 
 std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
@@ -186,6 +328,10 @@ std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
 	r.emplace_back("POST", base + "/domains", [&app](RequestContext& ctx) { return create_domain(app, ctx); });
 	r.emplace_back("PATCH", base + "/domains/{did}", [&app](RequestContext& ctx) { return update_domain(app, ctx); });
 	r.emplace_back("DELETE", base + "/domains/{did}", [&app](RequestContext& ctx) { return delete_domain(app, ctx); });
+	r.emplace_back("POST", base + "/objects", [&app](RequestContext& ctx) { return create_object(app, ctx); });
+	r.emplace_back("PATCH", base + "/objects/{oid}", [&app](RequestContext& ctx) { return update_object(app, ctx); });
+	r.emplace_back("DELETE", base + "/objects/{oid}", [&app](RequestContext& ctx) { return delete_object(app, ctx); });
+	r.emplace_back("PUT", base + "/objects/{oid}/attrs", [&app](RequestContext& ctx) { return replace_object_attrs(app, ctx); });
 	return r;
 }
 

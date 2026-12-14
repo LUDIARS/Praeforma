@@ -28,7 +28,7 @@
 |---|---|
 | 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
 | 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で一致。projects 一覧 (`GET /api/projects`: NFKC + 小文字の検索・チーム・git の更新順の並び) も移した (突き合わせ 63 件一致)。layouts/{lid} (#17 で project に絞った版。配置とカメラつき) も移し、段1の読み取りはそろった (69 件一致)。widgets は GET が無い |
-| 2 書き込みの中核 | 途中 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects・layouts・specs・transitions と楽観ロックはこの後 |
+| 2 書き込みの中核 | 途中 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects の POST・PATCH・DELETE と attrs の一括置き換えも移した (#24 で project に絞った版。92 件一致)。layouts・specs・transitions と楽観ロックはこの後 |
 | 3〜6 | 未着手 |
 
 段0で分かったこと:
@@ -55,7 +55,7 @@
 
 - 本文は Hono の `c.req.json()` (= `JSON.parse`) と同じに読む (`native/src/pf/json/js_parse.*`)。不正な UTF-8 は U+FFFD、先頭の BOM は外す、数は double (1e400 は Infinity)、同じキーは後の値で最初の位置。Lapilli の JSON は孤立サロゲート・不正 UTF-8・桁あふれを拒むので使わない。違いが残るのは、JSON の中の孤立サロゲートのエスケープ (C++ は U+FFFD) と入れ子の深さ (C++ は 4096 まで)。
 - zod v3 の検証は C++ に写した (`native/src/pf/zod/zod.*`)。エラー文・`flatten()` の形・未知キーの除去・出力のキー順まで、Node の zod から作った期待値と ctest で突き合わせる。
-- Node 版がそのまま 500 を返すもの (int 列のあふれ、更新での名前の重複) も同じ 500 にしている。直すなら Node と C++ を同じ PR で。
+- Node 版がそのまま 500 を返すもの (int 列のあふれ、更新での名前の重複、attrs の value が null・無い・key の重複) も同じ 500 にしている。attrs の置き換えは消してから入れるので、500 のときは attrs が消えたまま残る (Node 版と同じ)。直すなら Node と C++ を同じ PR で。
 - 管理イベント (Concordia) が有効なときは、C++ がまだイベントを出さないので Node は書き込みを転送しない (`shouldForward`)。書き込みの転送は、C++ に繋がらないとき (ECONNREFUSED) だけ Node で応え、ほかの失敗は 502 `native_unavailable` (二重に書かないため)。
 - 本文の上限は Portus が 1 MiB (413)、Node 版は上限なし。大きな本文を受けるルートを移すときに合わせる。
 
