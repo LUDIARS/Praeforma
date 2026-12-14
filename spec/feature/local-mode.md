@@ -78,6 +78,6 @@ autoincrement` / `boolean→integer{boolean}`。
 
 ## 制限 (現フェーズ)
 
-- レイアウトの空間配置 (layout_objects/cameras) は非サブセット → `GET /layouts/:id` 等は非対応。
+- レイアウトの空間配置 (layout_objects/cameras) も SQLite に置く。`GET /layouts/:id` は layout と配置とカメラを返す (cameras は 2026-12 に追加)。
 - Studio の `suggest` は `claude -p`、 `anatomia-link` は MUSA(Thaleia) が必要 (未設定なら明示エラー)。
 - 単一利用前提 (WS collab 無し)。
