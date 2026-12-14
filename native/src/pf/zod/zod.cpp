@@ -22,6 +22,7 @@ std::string join_values(const std::vector<std::string>& values) {
 void invalid_type(Context& ctx, const std::string& expected, const Json* value) {
 	const std::string received = parsed_type(value);
 	ctx.add(received == "undefined" ? std::string("Required") : "Expected " + expected + ", received " + received);
+	ctx.abort();
 }
 
 class BooleanSchema : public Schema {
@@ -55,6 +56,7 @@ public:
 		for (const std::string& v : values_)
 			if (v == s) return *value;
 		ctx.add("Invalid enum value. Expected " + join_values(values_) + ", received '" + s + "'");
+		ctx.abort();
 		return std::nullopt;
 	}
 
@@ -91,6 +93,34 @@ public:
 private:
 	SchemaPtr element_;
 	std::optional<double> min_, max_, length_;
+};
+
+class UnionSchema : public Schema {
+public:
+	explicit UnionSchema(std::vector<SchemaPtr> options) : options_(std::move(options)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		std::optional<Context> dirty;
+		std::optional<Json> dirty_out;
+		for (const SchemaPtr& option : options_) {
+			Context child(ctx.path());
+			auto out = option->parse(value, child);
+			if (child.issues().empty() && !child.aborted()) return out;
+			if (!child.aborted() && !dirty) {
+				dirty = std::move(child);
+				dirty_out = std::move(out);
+			}
+		}
+		if (dirty) {
+			ctx.append(*dirty);
+			return dirty_out;
+		}
+		ctx.add("Invalid input");
+		ctx.abort();
+		return std::nullopt;
+	}
+
+private:
+	std::vector<SchemaPtr> options_;
 };
 
 class OptionalSchema : public Schema {
@@ -270,6 +300,7 @@ SchemaPtr array(SchemaPtr element, std::optional<double> min, std::optional<doub
 	return std::make_shared<ArraySchema>(std::move(element), min, max, length);
 }
 std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape) { return std::make_shared<ObjectSchema>(std::move(shape)); }
+SchemaPtr union_(std::vector<SchemaPtr> options) { return std::make_shared<UnionSchema>(std::move(options)); }
 SchemaPtr optional(SchemaPtr inner) { return std::make_shared<OptionalSchema>(std::move(inner)); }
 SchemaPtr nullable(SchemaPtr inner) { return std::make_shared<NullableSchema>(std::move(inner)); }
 SchemaPtr nullish(SchemaPtr inner) { return optional(nullable(std::move(inner))); }

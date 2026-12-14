@@ -8,6 +8,7 @@
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/routes/domain_schemas.hpp"
+#include "pf/routes/layout_schemas.hpp"
 #include "pf/routes/object_schemas.hpp"
 
 namespace pf::routes {
@@ -320,6 +321,298 @@ Reply replace_object_attrs(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "attrs", items } });
 }
 
+// ── layouts (routes/layouts.ts) ─────────────────────────────────────────
+
+const std::vector<std::string>& transform_roles() {
+	static const std::vector<std::string> roles = { "owner", "planner", "designer" };
+	return roles;
+}
+
+std::optional<Json> select_by_id(Connection& db, const db::Table& table, const std::string& id) {
+	auto stmt = db.prepare(db::select_from(table) + " WHERE \"" + table.name + "\".\"id\" = ? LIMIT ?");
+	stmt.bind_all(id, 1);
+	return stmt.first([&](const db::Row& row) { return db::read_row(row, table); });
+}
+
+//pid の project に属する layout か (削除済みも含む。別 project のものは 404)
+void require_layout_in_project(Connection& db, const std::string& pid, const std::string& lid) {
+	auto stmt = db.prepare("SELECT \"id\" FROM \"layouts\" WHERE (\"layouts\".\"id\" = ? AND \"layouts\".\"project_id\" = ?) LIMIT ?");
+	stmt.bind_all(lid, pid, 1);
+	if (!stmt.first([](const db::Row&) { return true; })) throw AppError::not_found();
+}
+
+//Drizzle の update(...).set(patch): key があるものだけを列に入れる。jsonb は JSON.stringify
+struct SetColumn {
+	const char* key;
+	const char* column;
+	bool jsonb;
+};
+
+void run_update(Connection& db, const std::string& table, const Json& data, const std::vector<SetColumn>& columns,
+	std::optional<std::string> updated_at, const std::string& where, const std::vector<std::string>& where_values) {
+	std::string set;
+	std::vector<std::pair<const Json*, bool>> values;
+	if (updated_at) set = "\"updated_at\" = ?";
+	for (const SetColumn& c : columns) {
+		const Json* v = field(data, c.key);
+		if (!v) continue;
+		set += std::string(set.empty() ? "" : ", ") + "\"" + c.column + "\" = ?";
+		values.emplace_back(v, c.jsonb);
+	}
+	//set が空なら Drizzle は投げる (Node 版は 500)
+	if (set.empty()) throw std::runtime_error("No values to set");
+	auto update = db.prepare("UPDATE \"" + table + "\" SET " + set + " WHERE " + where);
+	int i = 1;
+	if (updated_at) update.bind_text(i++, *updated_at);
+	for (const auto& [v, jsonb] : values) bind_value(update, i++, *v, jsonb);
+	for (const std::string& w : where_values) update.bind_text(i++, w);
+	update.run();
+}
+
+Reply create_layout(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const Json data = parse_body(ctx, *layout_create_schema());
+	const Json* scene = field(data, "anatomia_scene_id");
+	const std::optional<std::string> scene_id = scene ? std::optional(scene->get<std::string>()) : std::nullopt;
+	if (scene_id) {
+		//同じ解析シーンは 1 度だけ登録する
+		auto existing = db.prepare("SELECT \"id\" FROM \"layouts\" WHERE (\"layouts\".\"project_id\" = ? AND \"layouts\".\"anatomia_scene_id\" = ? AND \"layouts\".\"deleted_at\" IS NULL) LIMIT ?");
+		existing.bind_all(pid, *scene_id, 1);
+		const auto id = existing.first([](const db::Row& row) { return std::string(row.text(0)); });
+		if (id) throw AppError::conflict("anatomia_scene_already_registered", Json{ { "layout_id", *id } });
+	}
+	const std::string lid = new_ulid();
+	const std::string name = data.at("name").get<std::string>();
+	const auto value_or = [&](const char* key, Json fallback) {
+		const Json* v = field(data, key);
+		return v && !v->is_null() ? *v : fallback;
+	};
+	auto insert = db.prepare("INSERT INTO \"layouts\" (\"id\", \"project_id\", \"name\", \"description\", \"kind\", \"is_default\", \"anatomia_scene_id\") "
+		"VALUES (?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, lid);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, name);
+	bind_value(insert, 4, value_or("description", nullptr));
+	bind_value(insert, 5, value_or("kind", "world-3d"));
+	bind_value(insert, 6, value_or("is_default", false));
+	bind_value(insert, 7, scene_id ? Json(*scene_id) : Json(nullptr));
+	try {
+		insert.run();
+	} catch (const std::runtime_error& e) {
+		//同時登録は uq_layouts_project_anatomia_scene が止める
+		if (scene_id && std::string(e.what()).find("uq_layouts_project_anatomia_scene") != std::string::npos)
+			throw AppError::conflict("anatomia_scene_already_registered");
+		throw;
+	}
+	Json meta = Json{ { "name", name } };
+	if (scene_id) meta["anatomia_scene_id"] = *scene_id;
+	record_audit(db, { pid, "layout.create", "layout", lid, meta });
+	const auto row = select_by_id(db, db::layouts(), lid);
+	Json body = Json::object();
+	body["layout"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+Reply update_layout(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	require_layout_in_project(db, pid, lid);
+	const Json data = parse_body(ctx, *layout_update_schema());
+	run_update(db, "layouts", data,
+		{ { "name", "name", false }, { "description", "description", false }, { "kind", "kind", false }, { "is_default", "is_default", false } },
+		now_timestamp(), "(\"layouts\".\"id\" = ? AND \"layouts\".\"project_id\" = ?)", { lid, pid });
+	record_audit(db, { pid, "layout.update", "layout", lid, data });
+	const auto row = select_by_id(db, db::layouts(), lid);
+	if (!row) throw AppError::not_found();
+	return json_reply(Json{ { "layout", *row } });
+}
+
+Reply delete_layout(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	require_layout_in_project(db, pid, lid);
+	const std::string now = now_timestamp();
+	auto stmt = db.prepare("UPDATE \"layouts\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE (\"layouts\".\"id\" = ? AND \"layouts\".\"project_id\" = ?)");
+	stmt.bind_all(now, now, lid, pid);
+	stmt.run();
+	record_audit(db, { pid, "layout.delete", "layout", lid, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
+Json select_placements(Connection& db, const std::string& lid) {
+	auto rows = db.prepare(db::select_from(db::layout_objects()) + " WHERE \"layout_objects\".\"layout_id\" = ? ORDER BY \"layout_objects\".\"ordinal\" ASC");
+	rows.bind_text(1, lid);
+	Json items = Json::array();
+	rows.for_each([&](const db::Row& row) { items.push_back(db::read_row(row, db::layout_objects())); });
+	return items;
+}
+
+//一括 replace。id が今の配置にあれば UPDATE、無ければ INSERT (planner/owner のみ)、本文に無い配置は DELETE (planner/owner のみ)。
+//Node 版と同じく 1 件ずつ書く (途中で失敗すればそこまでの書き込みは残る)
+Reply replace_placements(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	const std::string role = require_role(db, pid, transform_roles());
+	const std::string lid = path_param(ctx, "lid");
+	require_layout_in_project(db, pid, lid);
+	const Json data = parse_body(ctx, *layout_objects_bulk_schema());
+	const bool is_planner = role == "owner" || role == "planner";
+
+	struct Existing {
+		std::string id;
+		bool lock_transform;
+	};
+	std::vector<Existing> existing;
+	{
+		auto stmt = db.prepare("SELECT \"id\", \"lock_transform\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ?");
+		stmt.bind_text(1, lid);
+		stmt.for_each([&](const db::Row& row) { existing.push_back({ std::string(row.text(0)), row.text(1) == "t" }); });
+	}
+	const auto find = [&](const std::string& id) -> const Existing* {
+		for (const Existing& e : existing)
+			if (e.id == id) return &e;
+		return nullptr;
+	};
+	std::set<std::string> seen;
+	const Json& items = data.at("items");
+	for (const Json& item : items) {
+		const Json* id = field(item, "id");
+		const Existing* before = id && !id->get<std::string>().empty() ? find(id->get<std::string>()) : nullptr;
+		if (before) {
+			if (before->lock_transform && !is_planner) throw AppError::forbidden("placement_locked_for_designer");
+			Json patch = Json::object();
+			for (const char* key : { "position", "rotation", "scale", "parent_layout_object_id", "ordinal" })
+				if (const Json* v = field(item, key)) patch[key] = *v;
+			if (const Json* v = field(item, "lock_transform"); v && is_planner) patch["lock_transform"] = *v;
+			run_update(db, "layout_objects", patch,
+				{ { "position", "position", true }, { "rotation", "rotation", true }, { "scale", "scale", true },
+					{ "parent_layout_object_id", "parent_layout_object_id", false }, { "lock_transform", "lock_transform", false },
+					{ "ordinal", "ordinal", false } },
+				now_timestamp(), "\"layout_objects\".\"id\" = ?", { before->id });
+			seen.insert(before->id);
+		} else {
+			//新規 INSERT は planner/owner のみ
+			if (!is_planner) throw AppError::forbidden("insert_requires_planner");
+			const std::string new_id = new_ulid();
+			const auto value_or = [&](const char* key, Json fallback) {
+				const Json* v = field(item, key);
+				return v && !v->is_null() ? *v : fallback;
+			};
+			auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
+				"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+			insert.bind_text(1, new_id);
+			insert.bind_text(2, lid);
+			insert.bind_text(3, item.at("object_id").get<std::string>());
+			bind_value(insert, 4, value_or("position", Json::array({ 0, 0, 0 })), true);
+			bind_value(insert, 5, value_or("rotation", Json::array({ 0, 0, 0 })), true);
+			bind_value(insert, 6, value_or("scale", Json::array({ 1, 1, 1 })), true);
+			bind_value(insert, 7, value_or("parent_layout_object_id", nullptr));
+			bind_value(insert, 8, value_or("lock_transform", false));
+			bind_value(insert, 9, value_or("ordinal", 0));
+			insert.run();
+			seen.insert(new_id);
+		}
+	}
+	//削除 — planner/owner のみ
+	if (is_planner) {
+		for (const Existing& e : existing) {
+			if (seen.contains(e.id)) continue;
+			auto del = db.prepare("DELETE FROM \"layout_objects\" WHERE \"layout_objects\".\"id\" = ?");
+			del.bind_text(1, e.id);
+			del.run();
+		}
+	}
+	record_audit(db, { pid, "layout.placements_replace", "layout", lid, Json{ { "count", items.size() } } });
+	return json_reply(Json{ { "layout_objects", select_placements(db, lid) } });
+}
+
+Reply create_camera(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	require_layout_in_project(db, pid, lid);
+	const Json data = parse_body(ctx, *camera_schema());
+	const std::string cid = new_ulid();
+	const auto value_or = [&](const char* key, Json fallback) {
+		const Json* v = field(data, key);
+		return v && !v->is_null() ? *v : fallback;
+	};
+	auto insert = db.prepare("INSERT INTO \"cameras\" (\"id\", \"layout_id\", \"name\", \"kind\", \"position\", \"target\", \"up\", \"fov\", "
+		"\"ortho_size\", \"near\", \"far\", \"is_default\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, cid);
+	insert.bind_text(2, lid);
+	insert.bind_text(3, data.at("name").get<std::string>());
+	bind_value(insert, 4, value_or("kind", "perspective"));
+	bind_value(insert, 5, value_or("position", Json::array({ 0, 5, -10 })), true);
+	bind_value(insert, 6, value_or("target", Json::array({ 0, 0, 0 })), true);
+	bind_value(insert, 7, value_or("up", Json::array({ 0, 1, 0 })), true);
+	bind_value(insert, 8, value_or("fov", 60.0));
+	bind_value(insert, 9, value_or("ortho_size", 10.0));
+	bind_value(insert, 10, value_or("near", 0.1));
+	bind_value(insert, 11, value_or("far", 1000.0));
+	bind_value(insert, 12, value_or("is_default", false));
+	insert.run();
+	record_audit(db, { pid, "camera.create", "camera", cid, Json{ { "layout_id", lid }, { "name", data.at("name") } } });
+	const auto row = select_by_id(db, db::cameras(), cid);
+	Json body = Json::object();
+	body["camera"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+std::optional<Json> select_camera_in_layout(Connection& db, const std::string& cid, const std::string& lid) {
+	auto stmt = db.prepare(db::select_from(db::cameras()) + " WHERE (\"cameras\".\"id\" = ? AND \"cameras\".\"layout_id\" = ?) LIMIT ?");
+	stmt.bind_all(cid, lid, 1);
+	return stmt.first([](const db::Row& row) { return db::read_row(row, db::cameras()); });
+}
+
+Reply update_camera(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	const std::string cid = path_param(ctx, "cid");
+	require_layout_in_project(db, pid, lid);
+	const Json data = parse_body(ctx, *camera_update_schema());
+	if (!select_camera_in_layout(db, cid, lid)) throw AppError::not_found();
+	run_update(db, "cameras", data,
+		{ { "name", "name", false }, { "kind", "kind", false }, { "position", "position", true }, { "target", "target", true },
+			{ "up", "up", true }, { "fov", "fov", false }, { "ortho_size", "ortho_size", false }, { "near", "near", false },
+			{ "far", "far", false }, { "is_default", "is_default", false } },
+		std::nullopt, "(\"cameras\".\"id\" = ? AND \"cameras\".\"layout_id\" = ?)", { cid, lid });
+	record_audit(db, { pid, "camera.update", "camera", cid, data });
+	const auto row = select_camera_in_layout(db, cid, lid);
+	if (!row) throw AppError::not_found();
+	return json_reply(Json{ { "camera", *row } });
+}
+
+Reply delete_camera(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	const std::string cid = path_param(ctx, "cid");
+	require_layout_in_project(db, pid, lid);
+	auto stmt = db.prepare("DELETE FROM \"cameras\" WHERE (\"cameras\".\"id\" = ? AND \"cameras\".\"layout_id\" = ?)");
+	stmt.bind_all(cid, lid);
+	stmt.run();
+	record_audit(db, { pid, "camera.delete", "camera", cid, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
 }
 
 std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
@@ -332,6 +625,13 @@ std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
 	r.emplace_back("PATCH", base + "/objects/{oid}", [&app](RequestContext& ctx) { return update_object(app, ctx); });
 	r.emplace_back("DELETE", base + "/objects/{oid}", [&app](RequestContext& ctx) { return delete_object(app, ctx); });
 	r.emplace_back("PUT", base + "/objects/{oid}/attrs", [&app](RequestContext& ctx) { return replace_object_attrs(app, ctx); });
+	r.emplace_back("POST", base + "/layouts", [&app](RequestContext& ctx) { return create_layout(app, ctx); });
+	r.emplace_back("PATCH", base + "/layouts/{lid}", [&app](RequestContext& ctx) { return update_layout(app, ctx); });
+	r.emplace_back("DELETE", base + "/layouts/{lid}", [&app](RequestContext& ctx) { return delete_layout(app, ctx); });
+	r.emplace_back("PUT", base + "/layouts/{lid}/objects", [&app](RequestContext& ctx) { return replace_placements(app, ctx); });
+	r.emplace_back("POST", base + "/layouts/{lid}/cameras", [&app](RequestContext& ctx) { return create_camera(app, ctx); });
+	r.emplace_back("PATCH", base + "/layouts/{lid}/cameras/{cid}", [&app](RequestContext& ctx) { return update_camera(app, ctx); });
+	r.emplace_back("DELETE", base + "/layouts/{lid}/cameras/{cid}", [&app](RequestContext& ctx) { return delete_camera(app, ctx); });
 	return r;
 }
 

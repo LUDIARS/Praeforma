@@ -59,11 +59,21 @@ TEST_CASE("zod: safeParse の出力と error.flatten() が zod と同じ") {
 		{ "few", optional(array(string(), 2, 3)) },
 		{ "n", optional(number()->min(-1.5)->max(10)) },
 	});
+	const auto position = union_({ array(number(), std::nullopt, std::nullopt, 3), array(number(), std::nullopt, std::nullopt, 4) });
+	const auto unions = object({
+		{ "p", optional(position) },
+		{ "items", optional(array(object({
+			{ "p", optional(position) },
+			{ "k", optional(enum_({ "a", "b" })) },
+			{ "n", optional(number()->int_()->min(0)) },
+		}))) },
+	});
 	const Json f = fixtures();
 	for (const Json& c : f.at("zod")) {
 		const std::string name = c.at("schema").get<std::string>();
 		const Schema& schema = name == "domainRegistration" ? static_cast<const Schema&>(*pf::routes::domain_registration_schema())
 			: name == "domainUpdate" ? static_cast<const Schema&>(*pf::routes::domain_update_schema())
+			: name == "unions" ? static_cast<const Schema&>(*unions)
 			: static_cast<const Schema&>(*arrays);
 		const Result r = safe_parse(schema, &c.at("input"));
 		if (c.contains("data")) {
