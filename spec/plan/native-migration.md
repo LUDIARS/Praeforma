@@ -29,7 +29,7 @@
 | 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
 | 1 読み取りの中核 | 完了 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で一致。projects 一覧 (`GET /api/projects`: NFKC + 小文字の検索・チーム・git の更新順の並び) も移した (突き合わせ 63 件一致)。layouts/{lid} (#17 で project に絞った版。配置とカメラつき) も移し、段1の読み取りはそろった (69 件一致)。widgets は GET が無い |
 | 2 書き込みの中核 | 完了 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects の POST・PATCH・DELETE と attrs の一括置き換えも移した (#24 で project に絞った版)。layouts (作成・更新・削除、配置の一括置き換え、cameras) も移した (designer の経路を含めて 172 件一致)。specs (作成・楽観ロックつき更新・削除、targets・acceptance の置き換え) も移した (229 件一致)。transitions (参照の検証・一意の索引の 409・version の楽観ロック) と widgets の POST (UI domain・object・attrs・配置を一度に) も移し、段2の書き込みはそろった (286 件一致) |
-| 3 仕様・設計の群 | 途中 (2026-12-14)。プロジェクトの制約 (`/constraints` の GET・POST・PUT・DELETE。種類ごとの並び、版一致の更新・削除、`expectedRevision` を `Number()` で読む DELETE) と UX/Goal (`/ux-goal` の GET・PUT。省いた欄を残す、キャッチコピーの origin) を移した。programmer と削除済み project の経路を含めて 363 件一致 |
+| 3 仕様・設計の群 | 途中 (2026-12-14)。プロジェクトの制約 (`/constraints` の GET・POST・PUT・DELETE。種類ごとの並び、版一致の更新・削除、`expectedRevision` を `Number()` で読む DELETE) と UX/Goal (`/ux-goal` の GET・PUT。省いた欄を残す、キャッチコピーの origin) を移した。programmer と削除済み project の経路を含めて 363 件一致。仕様の断片 (`/spec-fragments` の一覧・処理結果での絞り込み・件数・整理の TODO・登録 (同じ出来事の再送)・実装の状態) とスプリント (`/spec-sprints` の一覧・未割り当て・作成・詳細・断片の追加と外し) も移した (viewer の経路を含めて 472 件一致)。再構築 (spec-versions) は `claude -p` を使うので段4で移す |
 | 4〜6 | 未着手 |
 
 段0で分かったこと:
@@ -72,6 +72,8 @@
 - constraints・ux-goal の書き込みも企画概要書の材料なので、`MATERIAL_CHANGE_ROUTES` に足した (段2の specs と同じ扱い)。
 - zod の `regex(re, message)` の message は fieldErrors にそのまま出る (`catchcopy_single_line`)。C++ の `regex` に message を足した。
 - 制約の一覧は SQL で作成順に読み、種類の順に安定ソートする (Node の `Array.prototype.sort` は安定)。
+- `hono/body-limit` は上限を超えると HTTPException(413) を投げ、`app.onError` は AppError でないものを 500 `internal_error` にする。C++ も 500 を返す (`route_util` の `enforce_body_limit`)。
+- 作成時刻で並ぶ一覧は、同じ ms に作った行が ULID の乱数で並ぶ。突き合わせの手順は作成を ms ずつずらす (`delay`)。
 
 ## 1. 前例と共通部品 (2026-12-13 時点の LUDIARS)
 

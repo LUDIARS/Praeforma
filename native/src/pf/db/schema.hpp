@@ -42,5 +42,6 @@ const Table& specs();
 const Table& spec_targets();
 const Table& spec_acceptance();
 const Table& project_constraints();
+const Table& spec_fragments();
 
 }

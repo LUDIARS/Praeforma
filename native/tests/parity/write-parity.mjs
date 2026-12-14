@@ -250,8 +250,8 @@ const steps = [
   { label: 'constraint delete other project', method: 'DELETE', path: (c) => `${c.P}/constraints/${c.otherConstraint}?expectedRevision=1` },
   { label: 'constraints list after', method: 'GET', path: (c) => `${c.P}/constraints` },
   { label: 'constraints project not mine', method: 'GET', path: () => '/api/projects/missing/constraints' },
-  { label: 'constraints as programmer', method: 'GET', path: (c) => `${c.V}/constraints` },
-  { label: 'constraint create as programmer', method: 'POST', path: (c) => `${c.V}/constraints`, body: { kind: 'other', title: 'x' } },
+  { label: 'constraints as viewer', method: 'GET', path: (c) => `${c.V}/constraints` },
+  { label: 'constraint create as viewer', method: 'POST', path: (c) => `${c.V}/constraints`, body: { kind: 'other', title: 'x' } },
   { label: 'constraints deleted project', method: 'GET', path: (c) => `${c.G}/constraints` },
   { label: 'constraint create deleted project', method: 'POST', path: (c) => `${c.G}/constraints`, body: { kind: 'bad' } },
   // UX/Goal (routes/project-ux-goal.ts)。省いた欄は保存済みの値を残す。キャッチコピーの origin
@@ -269,11 +269,96 @@ const steps = [
   { label: 'ux-goal clear catchcopy', method: 'PUT', path: (c) => `${c.P}/ux-goal`, body: { experience: 'e4', design: 'd4', goal: 'g4', catchcopy: '   ', expectedRevision: 4 } },
   { label: 'ux-goal after', method: 'GET', path: (c) => `${c.P}/ux-goal` },
   { label: 'ux-goal project not mine', method: 'PUT', path: () => '/api/projects/missing/ux-goal', body: {} },
-  { label: 'ux-goal as programmer', method: 'GET', path: (c) => `${c.V}/ux-goal` },
-  { label: 'ux-goal put as programmer', method: 'PUT', path: (c) => `${c.V}/ux-goal`, body: { experience: '', design: '', goal: '', expectedRevision: 0 } },
+  { label: 'ux-goal as viewer', method: 'GET', path: (c) => `${c.V}/ux-goal` },
+  { label: 'ux-goal put as viewer', method: 'PUT', path: (c) => `${c.V}/ux-goal`, body: { experience: '', design: '', goal: '', expectedRevision: 0 } },
   { label: 'ux-goal deleted project', method: 'GET', path: (c) => `${c.G}/ux-goal` },
   { label: 'ux-goal put deleted project', method: 'PUT', path: (c) => `${c.G}/ux-goal`, body: { experience: '', design: '', goal: '', expectedRevision: 0 } },
   { label: 'ux-goal put deleted project catchcopy', method: 'PUT', path: (c) => `${c.G}/ux-goal`, body: { experience: '', design: '', goal: '', catchcopy: 'x', expectedRevision: 0 } },
+  // 断片 (routes/spec-fragments.ts)。原文はそのまま、同じ出来事は再送で同じ行、実装の状態は版一致で更新
+  { label: 'fragments cleanup-todo', method: 'GET', path: (c) => `${c.P}/spec-fragments/cleanup-todo` },
+  { label: 'fragments counts', method: 'GET', path: (c) => `${c.P}/spec-fragments/counts` },
+  { label: 'fragments list seeded', method: 'GET', path: (c) => `${c.P}/spec-fragments` },
+  { label: 'fragment create', method: 'POST', path: (c) => `${c.P}/spec-fragments`, save: 'fr1', body: { content: '  断片 1\n二行目  ', sourceEventId: '00000000-0000-4000-8000-000000000001' } },
+  { label: 'fragment replay', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: '  断片 1\n二行目  ', sourceEventId: '00000000-0000-4000-8000-000000000001' } },
+  { label: 'fragment replay other content', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: 'changed', sourceEventId: '00000000-0000-4000-8000-000000000001' } },
+  { label: 'fragment create 2', method: 'POST', path: (c) => `${c.P}/spec-fragments`, save: 'fr2', body: { content: 'two', sourceEventId: '00000000-0000-4000-8000-000000000002' } },
+  { label: 'fragment create 3', method: 'POST', path: (c) => `${c.P}/spec-fragments`, save: 'fr3', body: { content: 'three', sourceEventId: '00000000-0000-4000-8000-000000000003' } },
+  { label: 'fragment create upper uuid', method: 'POST', path: (c) => `${c.P}/spec-fragments`, save: 'fr4', body: { content: 'four', sourceEventId: 'ABCDEF01-2345-6789-ABCD-EF0123456789' } },
+  { label: 'fragment create blank', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: '   ', sourceEventId: 'not-a-uuid', extra: 1 } },
+  { label: 'fragment create empty', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: '', sourceEventId: '00000000-0000-4000-8000-000000000004' } },
+  { label: 'fragment create wrong types', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: 5, sourceEventId: null } },
+  { label: 'fragment create long', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: 'x'.repeat(20001), sourceEventId: '00000000-0000-4000-8000-000000000004' } },
+  { label: 'fragment create too large', method: 'POST', path: (c) => `${c.P}/spec-fragments`, body: { content: 'x'.repeat(140000), sourceEventId: '00000000-0000-4000-8000-000000000004' } },
+  { label: 'fragment create not json', method: 'POST', path: (c) => `${c.P}/spec-fragments`, raw: 'content=x' },
+  { label: 'fragments list', method: 'GET', path: (c) => `${c.P}/spec-fragments` },
+  { label: 'fragments page', method: 'GET', path: (c) => `${c.P}/spec-fragments?limit=2&offset=1` },
+  { label: 'fragments page last', method: 'GET', path: (c) => `${c.P}/spec-fragments?limit=2&offset=6` },
+  { label: 'fragments page fraction', method: 'GET', path: (c) => `${c.P}/spec-fragments?limit=2.5` },
+  { label: 'fragments page bad', method: 'GET', path: (c) => `${c.P}/spec-fragments?limit=abc` },
+  { label: 'fragments page negative', method: 'GET', path: (c) => `${c.P}/spec-fragments?offset=-1` },
+  { label: 'fragments pending', method: 'GET', path: (c) => `${c.P}/spec-fragments?disposition=pending&limit=3` },
+  { label: 'fragments integrated', method: 'GET', path: (c) => `${c.P}/spec-fragments?disposition=integrated` },
+  { label: 'fragments rejected', method: 'GET', path: (c) => `${c.P}/spec-fragments?disposition=rejected&disposition=bogus` },
+  { label: 'fragments empty disposition', method: 'GET', path: (c) => `${c.P}/spec-fragments?disposition=&limit=1` },
+  { label: 'fragments bad disposition', method: 'GET', path: (c) => `${c.P}/spec-fragments?disposition=bogus` },
+  { label: 'fragments counts after', method: 'GET', path: (c) => `${c.P}/spec-fragments/counts` },
+  { label: 'fragments cleanup-todo after', method: 'GET', path: (c) => `${c.P}/spec-fragments/cleanup-todo` },
+  { label: 'implementation blank evidence', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr1}/implementation`,
+    body: { expectedRevision: 1, implementationState: 'implemented', implementationEvidence: '  ' } },
+  { label: 'implementation', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr1}/implementation`,
+    body: { expectedRevision: 1, implementationState: 'implemented', implementationEvidence: 'PR #1' } },
+  { label: 'implementation stale', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr1}/implementation`,
+    body: { expectedRevision: 1, implementationState: 'unverified', implementationEvidence: '' } },
+  { label: 'implementation missing', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/missing/implementation`,
+    body: { expectedRevision: 1, implementationState: 'unverified', implementationEvidence: '' } },
+  { label: 'implementation other project', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.otherFragment}/implementation`,
+    body: { expectedRevision: 1, implementationState: 'unverified', implementationEvidence: '' } },
+  { label: 'implementation bad types', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr1}/implementation`,
+    body: { expectedRevision: 0, implementationState: 'implemented', implementationEvidence: 5, extra: 1 } },
+  { label: 'implementation extra and blank', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr1}/implementation`,
+    body: { expectedRevision: 2.5, implementationState: 'implemented', implementationEvidence: '', extra: 1 } },
+  { label: 'implementation unverified', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr2}/implementation`,
+    body: { expectedRevision: 1, implementationState: 'unverified', implementationEvidence: 'checking' } },
+  { label: 'implementation too large', method: 'PATCH', path: (c) => `${c.P}/spec-fragments/${c.fr2}/implementation`,
+    body: { expectedRevision: 2, implementationState: 'unverified', implementationEvidence: 'x'.repeat(40000) } },
+  { label: 'fragments as viewer', method: 'GET', path: (c) => `${c.V}/spec-fragments` },
+  { label: 'fragment create as viewer', method: 'POST', path: (c) => `${c.V}/spec-fragments`, body: { content: 'x', sourceEventId: '00000000-0000-4000-8000-000000000005' } },
+  { label: 'fragments cleanup-todo as viewer', method: 'GET', path: (c) => `${c.V}/spec-fragments/cleanup-todo` },
+  { label: 'fragments deleted project', method: 'GET', path: (c) => `${c.G}/spec-fragments/counts` },
+  { label: 'fragments project not mine', method: 'GET', path: () => '/api/projects/missing/spec-fragments' },
+  // スプリント (routes/spec-sprints.ts)。数と段階は読むたびに断片から出す
+  { label: 'sprints empty', method: 'GET', path: (c) => `${c.P}/spec-sprints` },
+  { label: 'sprints unassigned', method: 'GET', path: (c) => `${c.P}/spec-sprints/unassigned` },
+  { label: 'sprint create', method: 'POST', path: (c) => `${c.P}/spec-sprints`, save: 'sp1', body: (c) => ({ title: '  S1 ', goal: ' g ', fragmentIds: [c.fr1, c.fr2, c.fr1, c.fr3] }) },
+  { label: 'sprint create taken fragment', method: 'POST', path: (c) => `${c.P}/spec-sprints`, body: (c) => ({ title: 'x', fragmentIds: [c.fr4, c.fr1] }) },
+  { label: 'sprint create foreign fragment', method: 'POST', path: (c) => `${c.P}/spec-sprints`, body: (c) => ({ title: 'x', fragmentIds: [c.otherFragment] }) },
+  { label: 'sprint create structured', method: 'POST', path: (c) => `${c.P}/spec-sprints`, save: 'sp2', delay: 5, body: (c) => ({ title: 'S2', fragmentIds: [c.fragA] }) },
+  { label: 'sprint create empty', method: 'POST', path: (c) => `${c.P}/spec-sprints`, save: 'sp3', delay: 5, body: { title: 'S3', fragmentIds: [] } },
+  { label: 'sprint create bad', method: 'POST', path: (c) => `${c.P}/spec-sprints`, body: { title: ' ', goal: 5, fragmentIds: [''], extra: 1 } },
+  { label: 'sprint create too many', method: 'POST', path: (c) => `${c.P}/spec-sprints`, body: { title: 'x', fragmentIds: Array.from({ length: 201 }, (_, i) => `f${i}`) } },
+  { label: 'sprint create too large', method: 'POST', path: (c) => `${c.P}/spec-sprints`, body: { title: 'x', goal: 'y'.repeat(40000) } },
+  { label: 'sprint create not json', method: 'POST', path: (c) => `${c.P}/spec-sprints`, raw: '' },
+  { label: 'sprint get', method: 'GET', path: (c) => `${c.P}/spec-sprints/${c.sp1}` },
+  { label: 'sprint get structured', method: 'GET', path: (c) => `${c.P}/spec-sprints/${c.sp2}` },
+  { label: 'sprint get missing', method: 'GET', path: (c) => `${c.P}/spec-sprints/missing` },
+  { label: 'sprint get other project', method: 'GET', path: (c) => `${c.P}/spec-sprints/${c.otherSprint}` },
+  { label: 'sprint add', method: 'POST', path: (c) => `${c.P}/spec-sprints/${c.sp3}/fragments`, body: (c) => ({ fragmentIds: [c.fr4, c.fr4] }) },
+  { label: 'sprint add again', method: 'POST', path: (c) => `${c.P}/spec-sprints/${c.sp3}/fragments`, body: (c) => ({ fragmentIds: [c.fr4] }) },
+  { label: 'sprint add taken', method: 'POST', path: (c) => `${c.P}/spec-sprints/${c.sp3}/fragments`, body: (c) => ({ fragmentIds: [c.fr2] }) },
+  { label: 'sprint add none', method: 'POST', path: (c) => `${c.P}/spec-sprints/${c.sp3}/fragments`, body: { fragmentIds: [] } },
+  { label: 'sprint add missing sprint', method: 'POST', path: (c) => `${c.P}/spec-sprints/missing/fragments`, body: (c) => ({ fragmentIds: [c.fr4] }) },
+  { label: 'sprint add bad body to missing sprint', method: 'POST', path: (c) => `${c.P}/spec-sprints/missing/fragments`, body: { fragmentIds: 'x' } },
+  { label: 'sprint remove', method: 'DELETE', path: (c) => `${c.P}/spec-sprints/${c.sp1}/fragments/${c.fr1}` },
+  { label: 'sprint remove again', method: 'DELETE', path: (c) => `${c.P}/spec-sprints/${c.sp1}/fragments/${c.fr1}` },
+  { label: 'sprint remove structured', method: 'DELETE', path: (c) => `${c.P}/spec-sprints/${c.sp2}/fragments/${c.fragA}` },
+  { label: 'sprint remove missing sprint', method: 'DELETE', path: (c) => `${c.P}/spec-sprints/missing/fragments/${c.fr2}` },
+  { label: 'sprint create ready', method: 'POST', path: (c) => `${c.P}/spec-sprints`, save: 'sp4', delay: 5, body: (c) => ({ title: 'S4', fragmentIds: [c.fr1] }) },
+  { label: 'sprints list', method: 'GET', path: (c) => `${c.P}/spec-sprints` },
+  { label: 'sprints unassigned after', method: 'GET', path: (c) => `${c.P}/spec-sprints/unassigned` },
+  { label: 'sprints as viewer', method: 'GET', path: (c) => `${c.V}/spec-sprints` },
+  { label: 'sprint create as viewer', method: 'POST', path: (c) => `${c.V}/spec-sprints`, body: { title: 'x' } },
+  { label: 'sprints deleted project', method: 'GET', path: (c) => `${c.G}/spec-sprints` },
+  { label: 'sprints project not mine', method: 'GET', path: () => '/api/projects/missing/spec-sprints/unassigned' },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -339,8 +424,15 @@ async function runMode(mode, pg, work) {
       code: 'F-1', title: 'Foreign spec', targets: [{ kind: 'domain', ref_id: ctx.otherDomain }], acceptance: [{ text: 'f', id: 'acc-foreign' }],
     })).spec.id;
     ctx.otherConstraint = (await seed('POST', `/api/projects/${other.id}/constraints`, { kind: 'other', title: 'Foreign' })).constraint.id;
-    // 編集できない役割 (programmer) の project と、削除済みの project (メンバーのまま)
-    const vProject = (await seed('POST', '/api/projects', { name: 'Programmer', org_id: 'org-w' })).project;
+    // 断片: 別 project のもの、体系化で統合 (A)・棄却 (B) したもの、未処理 (C)。処理結果の行は下の SQL で入れる
+    ctx.otherFragment = (await seed('POST', `/api/projects/${other.id}/spec-fragments`, { content: 'foreign', sourceEventId: '00000000-0000-4000-8000-0000000000f0' })).fragment.id;
+    ctx.otherSprint = (await seed('POST', `/api/projects/${other.id}/spec-sprints`, { title: 'Foreign sprint', fragmentIds: [ctx.otherFragment] })).sprint.id;
+    for (const [key, n] of [['fragA', 'a'], ['fragB', 'b'], ['fragC', 'c']]) {
+      await new Promise((r) => setTimeout(r, 5));
+      ctx[key] = (await seed('POST', `${ctx.P}/spec-fragments`, { content: `seed ${n}`, sourceEventId: `00000000-0000-4000-8000-00000000000${n}` })).fragment.id;
+    }
+    // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
+    const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
     const gProject = (await seed('POST', '/api/projects', { name: 'Gone', org_id: 'org-w' })).project;
     ctx.G = `/api/projects/${gProject.id}`;
@@ -362,8 +454,10 @@ async function runMode(mode, pg, work) {
       const db = new Client({ connectionString: url });
       await db.connect();
       await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
-      await db.query(`UPDATE project_members SET role = 'programmer' WHERE project_id = $1`, [vProject.id]);
+      await db.query(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1`, [vProject.id]);
       await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
+      await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
+      await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();
     }
 
@@ -397,6 +491,10 @@ async function runMode(mode, pg, work) {
     transcript.push('-- transitions', ...await dump(`SELECT row_to_json(t) AS row FROM transitions t JOIN projects p ON p.id = t.project_id ORDER BY p.name, t.ordinal, t.trigger, t.condition`));
     transcript.push('-- project_constraints', ...await dump(`SELECT row_to_json(k) AS row FROM project_constraints k JOIN projects p ON p.id = k.project_id ORDER BY p.name, k.title`));
     transcript.push('-- projects ux', ...await dump(`SELECT row_to_json(u) AS row FROM (SELECT name, ux_experience, ux_design, ux_goal, ux_story, ux_emotions, ux_catchcopy, ux_catchcopy_origin, ux_target, ux_goal_revision, updated_at FROM projects ORDER BY name) u`));
+    transcript.push('-- spec_fragments', ...await dump(`SELECT row_to_json(f) AS row FROM spec_fragments f JOIN projects p ON p.id = f.project_id ORDER BY p.name, f.content`));
+    transcript.push('-- spec_sprints', ...await dump(`SELECT row_to_json(s) AS row FROM spec_sprints s JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.title`));
+    transcript.push('-- spec_sprint_fragments', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT s.title, f.content, sf.added_by, sf.added_at FROM spec_sprint_fragments sf JOIN spec_sprints s ON s.id = sf.sprint_id JOIN spec_fragments f ON f.id = sf.fragment_id ORDER BY s.title, f.content) x`));
+    transcript.push('-- spec_version_logs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, l.version, l.revision, l.kind, l.payload->'after'->>'content' AS content FROM spec_version_logs l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.revision) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');
