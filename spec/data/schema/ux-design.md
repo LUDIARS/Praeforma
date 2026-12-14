@@ -12,7 +12,7 @@ scenario に属する。domain id や scene-domain join は保持しない。
 | `ux_scenarios` | actor / context / goal / success を保存 | `revision` CAS |
 | `ux_use_cases` | intent / trigger / success / failure / recovery | `revision` CAS |
 | `ux_canvases` | frame / element / transition JSON | `revision` CAS |
-| `ux_analysis_runs` | LLM + Anatomia + Genius 入力 snapshot | scenario/use-case revision snapshot |
+| `ux_analysis_runs` | LLM + Anatomia 入力 snapshot (`genius_query` は使わない列として残す) | scenario/use-case revision snapshot |
 | `ux_boundary_proposals` | 未承認の境界候補 | immutable proposal revision |
 | `ux_boundary_decisions` | 人間の採否・修正・分割・統合 | UNIQUE(proposal, proposal revision) |
 | `ux_evidence` | 実装・テスト・Anatomia の版付き証拠 | target + provenance UNIQUE |

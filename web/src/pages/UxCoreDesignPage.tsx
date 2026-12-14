@@ -119,8 +119,8 @@ function WorkspaceEditor({ projectId, workspace, onReload }: WorkspaceEditorProp
     onError: (error) => setMessage({ kind: 'error', text: errorText(error) }),
   });
   const analysisM = useMutation({
-    mutationFn: (body: { note: string; visibility: 'public' | 'sensitive' }) => uxDesignApi.analyze(projectId, workspace.scenario.id, {
-      expected_revision: workspace.scenario.revision, note: body.note || undefined, visibility: body.visibility,
+    mutationFn: (body: { note: string }) => uxDesignApi.analyze(projectId, workspace.scenario.id, {
+      expected_revision: workspace.scenario.revision, note: body.note || undefined,
     }),
     onSuccess: () => { setMessage({ kind: 'ok', text: '境界案を保存しました' }); onReload(); },
     onError: (error) => setMessage({ kind: 'error', text: errorText(error) }),
@@ -190,7 +190,7 @@ function WorkspaceEditor({ projectId, workspace, onReload }: WorkspaceEditorProp
         <ImageImportPanel result={imageResult} isAnalyzing={imageM.isPending} isApplying={applyImageM.isPending} isDisabled={isDirty} onAnalyze={(file) => imageM.mutate(file)} onApply={(ids) => applyImageM.mutate(ids)} />
         <DesignCanvas canvas={history.canvas} allowTransitions={workspace.scenario.category === 'gameplay'} renderFrameBackground={frame => <ScenarioBaseFrame projectId={projectId} frame={frame} />} onPreview={history.preview} onCancelPreview={history.cancelPreview} onChange={(next) => { history.replace(next); setDirty(true); }} onUndo={history.undo} onRedo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} onSave={() => saveCanvasM.mutate(history.canvas)} isSaving={saveCanvasM.isPending} isReadOnly={applyImageM.isPending} />
       </> : null}
-      {tab === 'boundaries' ? <BoundaryPanel proposals={workspace.proposals} decisions={workspace.decisions} analysis={workspace.latestAnalysis} useCases={workspace.useCases} isAnalyzing={analysisM.isPending} isDeciding={decisionM.isPending} onAnalyze={(note, visibility) => analysisM.mutate({ note, visibility })} onDecide={(proposal, action, rationale, boundaries) => decisionM.mutate({ proposal, action, rationale, boundaries })} onFetchAnatomia={(proposal, query) => anatomiaEvidenceM.mutate({ proposal, query })} isFetchingAnatomia={anatomiaEvidenceM.isPending} /> : null}
+      {tab === 'boundaries' ? <BoundaryPanel proposals={workspace.proposals} decisions={workspace.decisions} analysis={workspace.latestAnalysis} useCases={workspace.useCases} isAnalyzing={analysisM.isPending} isDeciding={decisionM.isPending} onAnalyze={(note) => analysisM.mutate({ note })} onDecide={(proposal, action, rationale, boundaries) => decisionM.mutate({ proposal, action, rationale, boundaries })} onFetchAnatomia={(proposal, query) => anatomiaEvidenceM.mutate({ proposal, query })} isFetchingAnatomia={anatomiaEvidenceM.isPending} /> : null}
       {tab === 'evidence' ? <EvidencePanel scenarioId={workspace.scenario.id} useCases={workspace.useCases} evidence={workspace.evidence} isSaving={evidenceM.isPending} onCreate={(draft) => evidenceM.mutate(draft)} /> : null}
     </div>
   );
