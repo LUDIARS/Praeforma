@@ -49,6 +49,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/layout_schemas.cpp
 	src/pf/routes/object_schemas.cpp
 	src/pf/routes/spec_schemas.cpp
+	src/pf/routes/transition_schemas.cpp
 	src/pf/routes/read_core.cpp
 	src/pf/routes/write_core.cpp
 	src/pf/text/js_lower.cpp

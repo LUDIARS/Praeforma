@@ -144,6 +144,18 @@ private:
 	std::function<void(const Json&, Context&)> fn_;
 };
 
+class DefaultSchema : public Schema {
+public:
+	DefaultSchema(SchemaPtr inner, Json value) : inner_(std::move(inner)), value_(std::move(value)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		return inner_->parse(value ? value : &value_, ctx);
+	}
+
+private:
+	SchemaPtr inner_;
+	Json value_;
+};
+
 class OptionalSchema : public Schema {
 public:
 	explicit OptionalSchema(SchemaPtr inner) : inner_(std::move(inner)) {}
@@ -342,6 +354,7 @@ std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape) { return std::ma
 SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json&, Context&)> fn) {
 	return std::make_shared<SuperRefineSchema>(std::move(inner), std::move(fn));
 }
+SchemaPtr default_(SchemaPtr inner, Json value) { return std::make_shared<DefaultSchema>(std::move(inner), std::move(value)); }
 SchemaPtr union_(std::vector<SchemaPtr> options) { return std::make_shared<UnionSchema>(std::move(options)); }
 SchemaPtr optional(SchemaPtr inner) { return std::make_shared<OptionalSchema>(std::move(inner)); }
 SchemaPtr nullable(SchemaPtr inner) { return std::make_shared<NullableSchema>(std::move(inner)); }

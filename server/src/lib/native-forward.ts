@@ -38,6 +38,10 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/targets$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/acceptance$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/transitions$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/widgets$/ },
 ];
 
 /**

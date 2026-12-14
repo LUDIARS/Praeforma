@@ -109,7 +109,7 @@ const steps = [
     body: (c) => ({ items: [{ object_id: c.hero }] }) },
   { label: 'placements missing object', method: 'PUT', path: (c) => `${c.P}/layouts/${c.main}/objects`, body: { items: [{ object_id: 'missing' }] } },
   { label: 'placements other project', method: 'PUT', path: (c) => `${c.P}/layouts/${c.otherLayout}/objects`, body: { items: [] } },
-  { label: 'placements read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}` },
+  { label: 'placements read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}`, pick: (j) => ({ mainPlace: j.layout_objects[0]?.id }) },
   { label: 'designer moves', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`,
     body: (c) => ({ items: [{ id: c.dFree, object_id: 'x', position: [5, 5, 5], lock_transform: true, ordinal: 3 }] }) },
   { label: 'designer moves then hits locked', method: 'PUT', path: (c) => `${c.D}/layouts/${c.dLayout}/objects`,
@@ -135,7 +135,7 @@ const steps = [
   { label: 'layout delete', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.scene}` },
   { label: 'layout delete again', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.scene}` },
   { label: 'layout update deleted', method: 'PATCH', path: (c) => `${c.P}/layouts/${c.scene}`, body: { name: 'Revived name' } },
-  { label: 'layout create scene after delete', method: 'POST', path: (c) => `${c.P}/layouts`, body: { name: 'Scene 3', anatomia_scene_id: 'scn-1' } },
+  { label: 'layout create scene after delete', method: 'POST', path: (c) => `${c.P}/layouts`, save: 'scene3', body: { name: 'Scene 3', anatomia_scene_id: 'scn-1' } },
   { label: 'layout delete other project', method: 'DELETE', path: (c) => `${c.P}/layouts/${c.otherLayout}` },
   { label: 'layout read', method: 'GET', path: (c) => `${c.P}/layouts/${c.main}` },
   // specs (routes/specs.ts): 楽観ロックと targets / acceptance
@@ -181,6 +181,44 @@ const steps = [
   { label: 'spec update deleted', method: 'PATCH', path: (c) => `${c.P}/specs/${c.spec2}`, body: { prev_version: 1, title: 'x' } },
   { label: 'spec create deleted code', method: 'POST', path: (c) => `${c.P}/specs`, body: (c) => ({ code: 'S-2', title: 'x', targets: [{ kind: 'domain', ref_id: c.root }] }) },
   { label: 'specs list', method: 'GET', path: (c) => `${c.P}/specs` },
+  // transitions (routes/transitions.ts): 参照の検証・一意・楽観ロック
+  { label: 'transition create', method: 'POST', path: (c) => `${c.P}/transitions`, save: 'tr',
+    body: (c) => ({ from_layout_id: c.main, to_layout_id: c.scene3, source_object_id: c.mainPlace, condition: 'c1', label: 'go', extra: 1 }) },
+  { label: 'transition create defaults', method: 'POST', path: (c) => `${c.P}/transitions`, save: 'tr2', body: (c) => ({ from_layout_id: c.main, to_layout_id: c.scene3 }) },
+  { label: 'transition create same trigger', method: 'POST', path: (c) => `${c.P}/transitions`, body: (c) => ({ from_layout_id: c.main, to_layout_id: c.main, source_object_id: null }) },
+  { label: 'transition create same source', method: 'POST', path: (c) => `${c.P}/transitions`,
+    body: (c) => ({ from_layout_id: c.main, to_layout_id: c.main, source_object_id: c.mainPlace, condition: 'c1' }) },
+  { label: 'transition create event', method: 'POST', path: (c) => `${c.P}/transitions`,
+    body: (c) => ({ from_layout_id: c.main, to_layout_id: c.scene3, trigger: 'event:ok.go-1', ordinal: 2, label: null }) },
+  { label: 'transition create bad', method: 'POST', path: (c) => `${c.P}/transitions`,
+    body: { from_layout_id: '', to_layout_id: 1, trigger: 'swipe', condition: 'x'.repeat(501), ordinal: -1, source_object_id: '' } },
+  { label: 'transition create bad triggers', method: 'POST', path: (c) => `${c.P}/transitions`,
+    raw: (c) => `{"from_layout_id":"${c.main}","to_layout_id":"${c.main}","trigger":"tap\\n","condition":"q"}` },
+  { label: 'transition create empty event', method: 'POST', path: (c) => `${c.P}/transitions`, body: (c) => ({ from_layout_id: c.main, to_layout_id: c.main, trigger: 'event:' }) },
+  { label: 'transition create deleted layout', method: 'POST', path: (c) => `${c.P}/transitions`, body: (c) => ({ from_layout_id: c.main, to_layout_id: c.scene }) },
+  { label: 'transition create foreign layout', method: 'POST', path: (c) => `${c.P}/transitions`, body: (c) => ({ from_layout_id: c.otherLayout, to_layout_id: c.main }) },
+  { label: 'transition create missing source', method: 'POST', path: (c) => `${c.P}/transitions`,
+    body: (c) => ({ from_layout_id: c.main, to_layout_id: c.main, source_object_id: 'missing' }) },
+  { label: 'transition create source elsewhere', method: 'POST', path: (c) => `${c.P}/transitions`,
+    body: (c) => ({ from_layout_id: c.main, to_layout_id: c.main, source_object_id: c.dFree }) },
+  { label: 'transition update', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { version: 1, label: null, ordinal: 4, trigger: 'submit' } },
+  { label: 'transition update stale', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { version: 1, label: 'late' } },
+  { label: 'transition update no version', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { label: 'x' } },
+  { label: 'transition update drop source', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { version: 2, source_object_id: null } },
+  { label: 'transition update collides', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { version: 3, trigger: 'tap', condition: '' } },
+  { label: 'transition update deleted layout', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: (c) => ({ version: 3, from_layout_id: c.scene }) },
+  { label: 'transition update missing', method: 'PATCH', path: (c) => `${c.P}/transitions/missing`, body: { version: 1 } },
+  { label: 'transition update bad', method: 'PATCH', path: (c) => `${c.P}/transitions/${c.tr}`, body: { version: 1.5, trigger: '', condition: null } },
+  { label: 'transition delete', method: 'DELETE', path: (c) => `${c.P}/transitions/${c.tr2}` },
+  { label: 'transition delete again', method: 'DELETE', path: (c) => `${c.P}/transitions/${c.tr2}` },
+  { label: 'transitions list', method: 'GET', path: (c) => `${c.P}/transitions` },
+  // widgets (routes/widgets.ts): object + attrs + 配置を一度に。UI domain は最初の 1 回で作る
+  { label: 'widget create', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/widgets`, body: { widget: 'button', label: '  OK  ', extra: 1 } },
+  { label: 'widget create blank label', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/widgets`, body: { widget: 'list', label: '   ', action: 'navigate' } },
+  { label: 'widget create empty layout', method: 'POST', path: (c) => `${c.P}/layouts/${c.scene3}/widgets`, body: { widget: 'modal', label: 'M' } },
+  { label: 'widget create bad', method: 'POST', path: (c) => `${c.P}/layouts/${c.main}/widgets`, body: { widget: 'slider', label: '', action: 'jump' } },
+  { label: 'widget create deleted layout', method: 'POST', path: (c) => `${c.P}/layouts/${c.scene}/widgets`, body: { widget: 'button', label: 'x' } },
+  { label: 'widget create other project', method: 'POST', path: (c) => `${c.P}/layouts/${c.otherLayout}/widgets`, body: { widget: 'button', label: 'x' } },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -291,6 +329,7 @@ async function runMode(mode, pg, work) {
     transcript.push('-- specs', ...await dump(`SELECT row_to_json(s) AS row FROM specs s JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.code`));
     transcript.push('-- spec_targets', ...await dump(`SELECT row_to_json(t) AS row FROM (SELECT * FROM spec_targets ORDER BY id) t`));
     transcript.push('-- spec_acceptance', ...await dump(`SELECT row_to_json(a) AS row FROM spec_acceptance a JOIN specs s ON s.id = a.spec_id ORDER BY s.code, a.ordinal, a.text`));
+    transcript.push('-- transitions', ...await dump(`SELECT row_to_json(t) AS row FROM transitions t JOIN projects p ON p.id = t.project_id ORDER BY p.name, t.ordinal, t.trigger, t.condition`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

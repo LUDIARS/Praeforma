@@ -28,7 +28,7 @@
 |---|---|
 | 0 土台と物差し | 済 (2026-12-13、2026-12-14 に Postgres へ切り替え)。`native/` の CMake・`praeforma-native`・`/api/health`・`web/dist` の配信・Origin 検査・CORS・キャッシュ無効化、ctest 4 本、Node 版との突き合わせ `native/tests/parity/local-parity.mjs` (27 件一致)、CI `.github/workflows/native.yml` (Linux)。Windows のビルドは未確認 |
 | 1 読み取りの中核 | 途中 (2026-12-14、Postgres へ切り替え済み)。`/api/auth/me` と、projects/{pid}・members・domains (一覧・詳細と継承した required_attrs)・objects (一覧・詳細)・layouts 一覧・transitions (一覧・詳細)・specs (一覧・詳細と `shared/spec-terms` の未解決事項) の GET。Node 版の転送 middleware (`server/src/lib/native-forward.ts` の `NATIVE_ROUTES`、`PRAEFORMA_NATIVE_URL` は loopback の http だけ受け、C++ が落ちていれば Node で応える)。突き合わせは Node 直・C++ 直・Node 経由 C++ の 3 者で一致。projects 一覧 (`GET /api/projects`: NFKC + 小文字の検索・チーム・git の更新順の並び) も移した (突き合わせ 63 件一致)。layouts/{lid} (#17 で project に絞った版。配置とカメラつき) も移し、段1の読み取りはそろった (69 件一致)。widgets は GET が無い |
-| 2 書き込みの中核 | 途中 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects の POST・PATCH・DELETE と attrs の一括置き換えも移した (#24 で project に絞った版)。layouts (作成・更新・削除、配置の一括置き換え、cameras) も移した (designer の経路を含めて 172 件一致)。specs (作成・楽観ロックつき更新・削除、targets・acceptance の置き換え) も移した (229 件一致)。transitions はこの後 |
+| 2 書き込みの中核 | 完了 (2026-12-14)。domains の POST・PATCH・DELETE (zod の検証と同じ 400 の detail、409、audit_log、ULID)。突き合わせは同じ初期 DB に同じ操作列を Node 直・C++ 直・Node 経由 C++ で流し、応答と書き込み後の domains・audit_log の行を比べる (`native/tests/parity/write-parity.mjs`、53 件一致)。objects の POST・PATCH・DELETE と attrs の一括置き換えも移した (#24 で project に絞った版)。layouts (作成・更新・削除、配置の一括置き換え、cameras) も移した (designer の経路を含めて 172 件一致)。specs (作成・楽観ロックつき更新・削除、targets・acceptance の置き換え) も移した (229 件一致)。transitions (参照の検証・一意の索引の 409・version の楽観ロック) と widgets の POST (UI domain・object・attrs・配置を一度に) も移し、段2の書き込みはそろった (286 件一致) |
 | 3〜6 | 未着手 |
 
 段0で分かったこと:
@@ -62,6 +62,7 @@
 - zod は `.strict()` (知らないキーの問題)・`.finite()`・`superRefine` (spec-terms の id 重複) も写した。期待値は `shared/spec-terms.ts` のスキーマそのものから作る。
 - JSON.parse はオブジェクトのキーを、配列の添字になるもの ("0"〜"4294967294" の正準形) を数の昇順で先に並べる。strict の問題文の並びに出るので C++ の本文読みも同じに並べる。
 - Node 版の specs で、作成時の acceptance の id は本文にあっても使わず ULID (置き換えでは本文の id を使う)。domain の target が無い作成は 400 `domain_required`。同じ target が 2 つあると、spec の行は残ったまま 500 になる。C++ も同じにしている。
+- zod の `.default(v)` も写した。`partial()` で optional に包まれると、無いときに既定値は入らない (transitions の updateSchema)。
 - 管理イベント (Concordia) が有効なときは、C++ がまだイベントを出さないので Node は書き込みを転送しない (`shouldForward`)。書き込みの転送は、C++ に繋がらないとき (ECONNREFUSED) だけ Node で応え、ほかの失敗は 502 `native_unavailable` (二重に書かないため)。
 - 本文の上限は Portus が 1 MiB (413)、Node 版は上限なし。大きな本文を受けるルートを移すときに合わせる。
 

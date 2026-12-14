@@ -1,8 +1,10 @@
 #include "pf/routes/write_core.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <set>
 
+#include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
 #include "pf/http/api.hpp"
@@ -11,6 +13,7 @@
 #include "pf/routes/layout_schemas.hpp"
 #include "pf/routes/object_schemas.hpp"
 #include "pf/routes/spec_schemas.hpp"
+#include "pf/routes/transition_schemas.hpp"
 
 namespace pf::routes {
 
@@ -830,6 +833,226 @@ Reply replace_spec_acceptance(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "acceptance", out } });
 }
 
+// ── transitions (routes/transitions.ts) ────────────────────────────────
+
+//validateTransitionRefs: 両端の layout が project にあり (削除済みは除く)、起点の配置が from_layout にあること
+void validate_transition_refs(Connection& db, const std::string& pid, const std::string& from, const std::optional<std::string>& source,
+	const std::string& to) {
+	std::vector<std::string> ids;
+	auto layouts = db.prepare("SELECT \"id\" FROM \"layouts\" WHERE (\"layouts\".\"project_id\" = ? AND \"layouts\".\"deleted_at\" IS NULL)");
+	layouts.bind_text(1, pid);
+	layouts.for_each([&](const db::Row& row) { ids.emplace_back(row.text(0)); });
+	const auto has = [&](const std::string& id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+	if (!has(from)) throw AppError::bad_request("from_layout_not_in_project");
+	if (!has(to)) throw AppError::bad_request("to_layout_not_in_project");
+	if (source && !source->empty()) {
+		auto placement = db.prepare("SELECT \"layout_id\" FROM \"layout_objects\" WHERE \"layout_objects\".\"id\" = ? LIMIT ?");
+		placement.bind_all(*source, 1);
+		const auto layout_id = placement.first([](const db::Row& row) { return std::string(row.text(0)); });
+		if (!layout_id) throw AppError::bad_request("source_object_not_found");
+		if (*layout_id != from) throw AppError::bad_request("source_object_not_on_from_layout");
+	}
+}
+
+//一意の索引 (同じ起点と条件など) に当たったら 409 transition_exists
+void run_transition_write(db::Statement& stmt) {
+	try {
+		stmt.run();
+	} catch (const std::runtime_error& e) {
+		std::string message = e.what();
+		std::transform(message.begin(), message.end(), message.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		if (message.find("unique") != std::string::npos || message.find("duplicate") != std::string::npos)
+			throw AppError::conflict("transition_exists");
+		throw;
+	}
+}
+
+std::optional<std::string> optional_string(const Json* value) {
+	if (!value || value->is_null()) return std::nullopt;
+	return value->get<std::string>();
+}
+
+Reply create_transition(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const Json data = parse_body(ctx, *transition_create_schema());
+	const std::string from = data.at("from_layout_id").get<std::string>();
+	const std::string to = data.at("to_layout_id").get<std::string>();
+	const auto source = optional_string(field(data, "source_object_id"));
+	validate_transition_refs(db, pid, from, source, to);
+	const std::string tid = new_ulid();
+	auto insert = db.prepare("INSERT INTO \"transitions\" (\"id\", \"project_id\", \"from_layout_id\", \"source_object_id\", \"to_layout_id\", "
+		"\"trigger\", \"condition\", \"label\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, tid);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, from);
+	bind_value(insert, 4, source ? Json(*source) : Json(nullptr));
+	insert.bind_text(5, to);
+	bind_value(insert, 6, data.at("trigger"));
+	bind_value(insert, 7, data.at("condition"));
+	const Json* label = field(data, "label");
+	bind_value(insert, 8, label ? *label : Json(nullptr));
+	bind_value(insert, 9, data.at("ordinal"));
+	run_transition_write(insert);
+	record_audit(db, { pid, "transition.create", "transition", tid, data });
+	const auto row = select_by_id(db, db::transitions(), tid);
+	Json body = Json::object();
+	body["transition"] = row ? *row : Json(nullptr);
+	return json_reply(body, 201);
+}
+
+//楽観ロック: version が今の version でなければ 409 version_mismatch
+Reply update_transition(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string tid = path_param(ctx, "tid");
+	const Json data = parse_body(ctx, *transition_update_schema());
+	auto stmt = db.prepare(db::select_from(db::transitions()) + " WHERE (\"transitions\".\"id\" = ? AND \"transitions\".\"project_id\" = ?) LIMIT ?");
+	stmt.bind_all(tid, pid, 1);
+	const auto before = stmt.first([](const db::Row& row) { return db::read_row(row, db::transitions()); });
+	if (!before) throw AppError::not_found();
+	const Json& version = before->at("version");
+	if (lapilli::json::js_number_value(version) != lapilli::json::js_number_value(data.at("version")))
+		throw AppError::conflict("version_mismatch", Json{ { "current", version } });
+
+	const Json* from_in = field(data, "from_layout_id");
+	const Json* to_in = field(data, "to_layout_id");
+	const Json* source_in = field(data, "source_object_id");
+	const std::string from = from_in ? from_in->get<std::string>() : before->at("fromLayoutId").get<std::string>();
+	const std::string to = to_in ? to_in->get<std::string>() : before->at("toLayoutId").get<std::string>();
+	const std::optional<std::string> source = source_in ? optional_string(source_in) : optional_string(&before->at("sourceObjectId"));
+	validate_transition_refs(db, pid, from, source, to);
+
+	std::string set = "\"from_layout_id\" = ?, \"source_object_id\" = ?, \"to_layout_id\" = ?, \"version\" = ?, \"updated_at\" = ?";
+	std::vector<const Json*> values;
+	for (const char* key : { "trigger", "condition", "label", "ordinal" }) {
+		const Json* v = field(data, key);
+		if (!v) continue;
+		set += std::string(", \"") + key + "\" = ?";
+		values.push_back(v);
+	}
+	auto update = db.prepare("UPDATE \"transitions\" SET " + set + " WHERE \"transitions\".\"id\" = ?");
+	int i = 1;
+	update.bind_text(i++, from);
+	bind_value(update, i++, source ? Json(*source) : Json(nullptr));
+	update.bind_text(i++, to);
+	update.bind_number(i++, lapilli::json::js_number_value(version) + 1);
+	update.bind_text(i++, now_timestamp());
+	for (const Json* v : values) bind_value(update, i++, *v);
+	update.bind_text(i++, tid);
+	run_transition_write(update);
+	record_audit(db, { pid, "transition.update", "transition", tid, data });
+	const auto row = select_by_id(db, db::transitions(), tid);
+	return json_reply(row ? Json{ { "transition", *row } } : Json::object());
+}
+
+Reply delete_transition(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string tid = path_param(ctx, "tid");
+	auto before = db.prepare("SELECT \"id\" FROM \"transitions\" WHERE (\"transitions\".\"id\" = ? AND \"transitions\".\"project_id\" = ?) LIMIT ?");
+	before.bind_all(tid, pid, 1);
+	if (!before.first([](const db::Row&) { return true; })) throw AppError::not_found();
+	auto del = db.prepare("DELETE FROM \"transitions\" WHERE (\"transitions\".\"id\" = ? AND \"transitions\".\"project_id\" = ?)");
+	del.bind_all(tid, pid);
+	del.run();
+	record_audit(db, { pid, "transition.delete", "transition", tid, std::nullopt });
+	return json_reply(Json{ { "ok", true } });
+}
+
+// ── widgets (routes/widgets.ts + lib/apply-proposals.ts の applyObject) ─
+
+std::shared_ptr<zod::ObjectSchema> widget_create_schema() {
+	using namespace zod;
+	static const auto schema = object({
+		{ "widget", enum_({ "button", "label", "list", "input", "image", "tab", "modal", "custom" }) },
+		{ "label", string()->min(1)->max(200) },
+		{ "action", default_(enum_({ "navigate", "submit", "toggle", "none" }), "none") },
+	});
+	return schema;
+}
+
+//ensureUiDomain: project の "UI" domain を返す (無ければ作る。同時に作られて一意に当たったら先に作られた方)
+std::string ensure_ui_domain(Connection& db, const std::string& pid) {
+	const auto find = [&]() {
+		auto stmt = db.prepare("SELECT \"id\" FROM \"domains\" WHERE (\"domains\".\"project_id\" = ? AND \"domains\".\"name\" = ?) LIMIT ?");
+		stmt.bind_all(pid, "UI", 1);
+		return stmt.first([](const db::Row& row) { return std::string(row.text(0)); });
+	};
+	if (const auto id = find()) return *id;
+	const std::string id = new_ulid();
+	auto insert = db.prepare("INSERT INTO \"domains\" (\"id\", \"project_id\", \"name\", \"description\", \"color\", \"required_attrs\") VALUES (?, ?, ?, ?, ?, ?)");
+	insert.bind_text(1, id);
+	insert.bind_text(2, pid);
+	insert.bind_text(3, "UI");
+	insert.bind_text(4, "画面上に固定表示される UI 要素 (Screen Flow 既定ドメイン)");
+	insert.bind_text(5, "#4f7cff");
+	const Json attrs = Json::array({ Json{ { "name", "widget" }, { "type", "enum" },
+		{ "enum", Json::array({ "button", "label", "list", "input", "image", "tab", "modal", "custom" }) } } });
+	insert.bind_text(6, lapilli::json::stringify(attrs));
+	try {
+		insert.run();
+	} catch (const std::runtime_error& e) {
+		std::string message = e.what();
+		std::transform(message.begin(), message.end(), message.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		if (message.find("unique") == std::string::npos && message.find("duplicate") == std::string::npos) throw;
+		if (const auto existing = find()) return *existing;
+		throw;
+	}
+	return id;
+}
+
+//UI 要素の仮置き: object + attrs (widget/label/action) + 配置を作る
+Reply create_widget(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string lid = path_param(ctx, "lid");
+	const Json data = parse_body(ctx, *widget_create_schema());
+	{
+		auto layout = db.prepare("SELECT \"id\" FROM \"layouts\" WHERE (\"layouts\".\"id\" = ? AND \"layouts\".\"project_id\" = ? AND \"layouts\".\"deleted_at\" IS NULL) LIMIT ?");
+		layout.bind_all(lid, pid, 1);
+		if (!layout.first([](const db::Row&) { return true; })) throw AppError::bad_request("proposal_layout_not_found");
+	}
+	const std::string domain_id = ensure_ui_domain(db, pid);
+	const std::string oid = new_ulid();
+	const std::string widget = data.at("widget").get<std::string>();
+	std::string label = lapilli::text::js_trim(data.at("label").get<std::string>());
+	if (label.empty()) label = widget;	//zod の min(1) を通った後なので、空になるのは空白だけのとき
+	auto object = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"placeholder_shape\", \"placeholder_color\") "
+		"VALUES (?, ?, ?, ?, ?, ?)");
+	object.bind_all(oid, pid, domain_id, label, "plane", "#4f7cff");
+	object.run();
+	auto attrs = db.prepare("INSERT INTO \"object_attrs\" (\"id\", \"object_id\", \"key\", \"value\", \"inherited_from\", \"updated_at\") "
+		"VALUES (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default)");
+	attrs.bind_all(oid, "widget", lapilli::json::stringify(Json(widget)), oid, "label", lapilli::json::stringify(Json(label)), oid, "action",
+		lapilli::json::stringify(data.at("action")));
+	attrs.run();
+	std::optional<double> last;
+	{
+		auto stmt = db.prepare("SELECT \"ordinal\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ? ORDER BY \"layout_objects\".\"ordinal\" DESC LIMIT ?");
+		stmt.bind_all(lid, 1);
+		last = stmt.first([](const db::Row& row) { return std::stod(std::string(row.text(0))); });
+	}
+	const std::string placement = new_ulid();
+	auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
+		"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\", \"created_at\", \"updated_at\") VALUES (?, ?, ?, ?, ?, ?, default, default, ?, default, default)");
+	insert.bind_all(placement, lid, oid, "[0,0,0]", "[0,0,0]", "[1,1,1]");
+	insert.bind_number(7, (last ? *last : -1) + 1);
+	insert.run();
+	Json meta = Json{ { "layout_id", lid } };
+	for (auto it = data.begin(); it != data.end(); ++it) meta[it.key()] = it.value();
+	record_audit(db, { pid, "widget.create", "layout_object", placement, meta });
+	return json_reply(Json{ { "placement_id", placement } }, 201);
+}
+
 }
 
 std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
@@ -854,6 +1077,10 @@ std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
 	r.emplace_back("DELETE", base + "/specs/{sid}", [&app](RequestContext& ctx) { return delete_spec(app, ctx); });
 	r.emplace_back("PUT", base + "/specs/{sid}/targets", [&app](RequestContext& ctx) { return replace_spec_targets(app, ctx); });
 	r.emplace_back("PUT", base + "/specs/{sid}/acceptance", [&app](RequestContext& ctx) { return replace_spec_acceptance(app, ctx); });
+	r.emplace_back("POST", base + "/transitions", [&app](RequestContext& ctx) { return create_transition(app, ctx); });
+	r.emplace_back("PATCH", base + "/transitions/{tid}", [&app](RequestContext& ctx) { return update_transition(app, ctx); });
+	r.emplace_back("DELETE", base + "/transitions/{tid}", [&app](RequestContext& ctx) { return delete_transition(app, ctx); });
+	r.emplace_back("POST", base + "/layouts/{lid}/widgets", [&app](RequestContext& ctx) { return create_widget(app, ctx); });
 	return r;
 }
 
