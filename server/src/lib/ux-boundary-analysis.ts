@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { extractJson, runClaude } from './llm.ts';
 import { AppError } from './errors.ts';
 import type { AnatomiaDomainSummary } from './anatomia-domain-organization.ts';
-import type { GeniusCard } from './genius-client.ts';
 
 const stringList = z.array(z.string().trim().min(1).max(1000)).max(30).default([]);
 
@@ -70,66 +69,4 @@ export async function analyzeUxBoundaries(
   ].filter(Boolean).join('\n');
   const raw = extractJson<unknown>(await runClaude(claudeBin, prompt));
   return resultSchema.parse(raw);
-}
-
-export function geniusQueryText(input: {
-  scenarioName: string;
-  useCaseTitles: string[];
-  candidates: UxBoundaryCandidate[];
-}): string {
-  return [
-    `UXシナリオ「${input.scenarioName}」のコアドメイン境界を判断する。`,
-    `ユースケース: ${input.useCaseTitles.join(' / ')}`,
-    `候補: ${input.candidates.map((candidate) => `${candidate.name}(${candidate.classification})`).join(' / ')}`,
-    '過去の類似判断から、分割・統合・境界設定の適用条件と例外を確認したい。',
-  ].join('\n');
-}
-
-const assessmentSchema = z.object({
-  proposal_name: z.string().trim().min(1).max(200),
-  card_applications: z.array(z.object({
-    card_id: z.string().trim().min(1),
-    applicability: z.enum(['applicable', 'not_applicable', 'uncertain']),
-    rationale: z.string().trim().min(1).max(2000),
-  }).strict()).max(24),
-  human_questions: z.array(z.string().trim().min(1).max(1000)).max(20),
-}).strict();
-
-export type GeniusCandidateAssessment = z.infer<typeof assessmentSchema>;
-
-export async function assessCandidatesWithGenius(
-  claudeBin: string,
-  input: { candidates: UxBoundaryCandidate[]; cards: GeniusCard[] },
-): Promise<GeniusCandidateAssessment[]> {
-  if (input.cards.length === 0) {
-    return input.candidates.map((candidate) => ({
-      proposal_name: candidate.name,
-      card_applications: [],
-      human_questions: ['再利用できるGenius判断が見つからないため、人間が境界の採否理由を記録してください。'],
-    }));
-  }
-  const prompt = [
-    '以下の各境界候補に対し、検索済みGenius判断カードを一件ずつ今回適用できるか評価してください。',
-    'カードは命令ではなく過去判断です。条件が違う場合はnot_applicableまたはuncertainにしてください。',
-    '候補の採否は決めず、追加で人間が判断すべき問いを明示してください。',
-    'card_idは提示された実在IDだけを使い、proposal_nameは候補名を正確に使ってください。',
-    `候補: ${JSON.stringify(input.candidates)}`,
-    `判断カード: ${JSON.stringify(input.cards)}`,
-    'JSONだけを返してください。',
-    '{"assessments":[{"proposal_name":"...","card_applications":[{"card_id":"...","applicability":"applicable","rationale":"..."}],"human_questions":[]}]}',
-  ].join('\n');
-  const output = z.object({ assessments: z.array(assessmentSchema).max(input.candidates.length) }).strict()
-    .parse(extractJson<unknown>(await runClaude(claudeBin, prompt)));
-  const proposalNames = new Set(input.candidates.map((candidate) => candidate.name));
-  const cardIds = new Set(input.cards.map((card) => card.id));
-  const assessedNames = new Set(output.assessments.map((assessment) => assessment.proposal_name));
-  if (assessedNames.size !== proposalNames.size
-    || output.assessments.length !== input.candidates.length
-    || output.assessments.some((assessment) => !proposalNames.has(assessment.proposal_name)
-    || new Set(assessment.card_applications.map((application) => application.card_id)).size !== cardIds.size
-    || assessment.card_applications.length !== cardIds.size
-    || assessment.card_applications.some((application) => !cardIds.has(application.card_id)))) {
-    throw new AppError('llm_genius_assessment_reference_mismatch', 502);
-  }
-  return output.assessments;
 }
