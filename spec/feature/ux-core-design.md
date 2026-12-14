@@ -11,25 +11,15 @@ Praeforma は、画面仕様だけでなく、体験を成立させるコアド�
 
 1. 人間が UX scenario と use case を記述する。
 2. LLM が use case を責務、業務ルール、境界候補へ分解する。候補は未承認である。
-3. Genius から類似判断カードを検索する。LLM は各カードが各候補へ適用可能、不適用、未確定の
-   どれかを根拠付きで評価し、追加の人間判断点を作る。検索結果にない card id は受理しない。
-   **この手順はオプトイン。** `PRAEFORMA_GENIUS_URL` を設定したときだけ実行する。
-4. 人間が候補を採用、棄却、修正、分割、統合し、理由と最終境界を記録する。
-5. 人間判断後に限り、その判断を Genius へカードとして送る。送信の失敗は判断自体を取り消さず、
-   `geniusPublishStatus=failed` として残す。ネットワーク結果が不明な送信を自動再試行しない。
-   **この手順もオプトイン。** 無効時は送出を試みず `geniusPublishStatus=not_requested` のまま
-   残す。`publishing` を経由しないのは、一度も送らなかった判断を「送って落ちた」と区別できなく
-   しないため。
+3. 人間が候補を採用、棄却、修正、分割、統合し、理由と最終境界を記録する。
 
-### Genius 連携はオプトイン
+### Genius 連携は外した (2026-12)
 
-Genius は判断カードの蓄積先であって、UX・コアドメイン設計が成立するための必須依存ではない。
-過去判断の再利用は「あれば効く」補助で、境界の採否は常に人間が行う。未設定を失敗として扱うと、
-補助が無いだけで設計作業そのものが止まる。
-
-無効時は手順 3 を飛ばし、カード 0 件として手順 4 へ進む。カードが無いときは
-「再利用できる判断が無いので、人間が境界の採否理由を記録する」という human question が立ち、
-設計フロー自体はそのまま成立する。
+以前は、Genius (判断カードの蓄積先) から類似判断を検索して候補ごとの適用可否を LLM に評価させ、
+人間の判断を Genius へカードとして送る手順をオプトインで持っていた。使っていなかったので外した。
+DB の列 (`ux_analysis_runs.genius_query`、`ux_boundary_proposals.genius_assessments`、
+`ux_boundary_decisions.genius_publish_status` / `genius_card_id` / `genius_error`) は migration の規則
+(DROP しない) に従って残し、既定値のまま書かない。解析 API の `visibility` は受け付けるが使わない。
 
 `classification=core` の採用結果だけを Praeforma のコア境界として扱う。
 `supporting` と `generic` は `externalized` と表示し、Anatomia 管理へ引き渡す対象とする。
@@ -89,7 +79,6 @@ SHA-256 を source revision とし、同時取得した knowledge head を paylo
 
 - `PRAEFORMA_ANATOMIA_URL`: Anatomia API base URL
 - `PRAEFORMA_ANATOMIA_TOKEN`: Anatomia bearer token（必要な環境のみ）
-- `PRAEFORMA_GENIUS_URL`: Genius API base URL
 - `PRAEFORMA_CLAUDE_BIN`: 境界・画像解析に使う Claude CLI
 - `PRAEFORMA_CLAUDE_MODEL`: CLI に固定する model
 

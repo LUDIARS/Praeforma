@@ -30,6 +30,7 @@ export type DomainClassification = 'core' | 'supporting' | 'generic';
 export type ProposalStatus = 'pending' | 'accepted' | 'rejected' | 'externalized';
 export type BoundaryDecisionAction = 'accept' | 'reject' | 'revise' | 'split' | 'merge';
 export type AnalysisStatus = 'running' | 'completed' | 'error';
+// genius_* の列は Genius 連携を外した後も DB に残している (migration で DROP しない)。書かない。
 export type GeniusPublishStatus = 'not_requested' | 'publishing' | 'published' | 'failed';
 
 export interface CanvasFrame {
