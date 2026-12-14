@@ -9,6 +9,7 @@
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
+#include "pf/routes/data_design.hpp"
 #include "pf/routes/route_util.hpp"
 #include "pf/zod/zod.hpp"
 
@@ -295,6 +296,107 @@ Reply put_ux_goal(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "definition", definition } });
 }
 
+//--- データ設計 (routes/data-design.ts、db/data-design-persistence.ts) ---
+
+const std::vector<std::string>& data_design_edit_roles() {
+	static const std::vector<std::string> roles = { "owner", "planner", "designer", "programmer" };
+	return roles;
+}
+
+Json snapshot(Json definition, const Json& revision, const Json& updated_at) {
+	Json out = Json::object();
+	out["definition"] = std::move(definition);
+	out["revision"] = revision;
+	out["updatedAt"] = updated_at;
+	return out;
+}
+
+Json data_design_body(Json snap, bool can_edit) {
+	Json issues = validate_data_design(snap.at("definition"));
+	Json body = Json::object();
+	body["snapshot"] = std::move(snap);
+	body["canEdit"] = can_edit;
+	body["issues"] = std::move(issues);
+	return body;
+}
+
+Reply get_data_design(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	const std::string role = require_role(db, pid, all_roles());
+	//projects に data_designs を left join する (行が無ければ document は null)
+	auto stmt = db.prepare("SELECT \"data_designs\".\"definition\", \"data_designs\".\"revision\", \"data_designs\".\"updated_at\" FROM \"projects\" "
+		"LEFT JOIN \"data_designs\" ON \"projects\".\"id\" = \"data_designs\".\"project_id\" "
+		"WHERE (\"projects\".\"id\" = ? AND \"projects\".\"deleted_at\" IS NULL) LIMIT ?");
+	stmt.bind_all(pid, 1);
+	static const db::Table shape{ "data_designs", {
+		{ "definition", "definition", db::ColumnKind::jsonb },
+		{ "revision", "revision", db::ColumnKind::integer },
+		{ "updatedAt", "updated_at", db::ColumnKind::timestamptz },
+	} };
+	const auto row = stmt.first([](const db::Row& r) { return db::read_row(r, shape); });
+	if (!row) throw AppError::not_found("project_not_found");
+	Json snap;
+	if (row->at("definition").is_null() && row->at("revision").is_null() && row->at("updatedAt").is_null()) {
+		snap = snapshot(Json{ { "schemaVersion", 1 }, { "datasets", Json::array() } }, Json(0), Json(nullptr));
+	} else {
+		const zod::Result parsed = zod::safe_parse(data_design_schema(), &row->at("definition"));
+		if (!parsed.success()) throw AppError::internal("data_design_invalid_storage");
+		snap = snapshot(*parsed.data, row->at("revision"), row->at("updatedAt"));
+	}
+	return json_reply(data_design_body(std::move(snap), has_role(data_design_edit_roles(), role)));
+}
+
+Reply put_data_design(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, data_design_edit_roles());
+	enforce_body_limit(ctx, 1'048'576);
+	require_live_project(db, pid);
+	const Json data = parse_body(ctx, save_data_design_schema(), "invalid_data_design");
+	const Json& definition = data.at("definition");
+	const auto expected = data.at("expectedRevision").get<std::int64_t>();
+	Json issues = validate_data_design(definition);
+	for (const Json& i : issues)
+		if (i.at("severity") == "error") throw AppError::bad_request("invalid_data_design", Json{ { "issues", issues } });
+	//初回は作る (ON CONFLICT で 0 行なら競合)、2 回目からは版一致で置き換える
+	const std::string now = now_timestamp();
+	const std::string json = lapilli::json::stringify(definition);
+	const std::string actor = local_identity().user_id;
+	std::size_t changes = 0;
+	if (expected == 0) {
+		auto insert = db.prepare("INSERT INTO data_designs (project_id, definition, revision, updated_by, created_at, updated_at) "
+			"SELECT id, ?::jsonb, 1, ?, ?, ? FROM projects WHERE id = ? AND deleted_at IS NULL ON CONFLICT(project_id) DO NOTHING RETURNING project_id");
+		insert.bind_all(json, actor, now, now, pid);
+		insert.for_each([&](const db::Row&) { ++changes; });
+	} else {
+		auto update = db.prepare("UPDATE data_designs SET definition = ?::jsonb, revision = ?, updated_by = ?, updated_at = ? "
+			"WHERE project_id = ? AND revision = ? AND EXISTS (SELECT 1 FROM projects WHERE id = data_designs.project_id AND deleted_at IS NULL) "
+			"RETURNING project_id");
+		update.bind_text(1, json);
+		update.bind_int64(2, expected + 1);
+		update.bind_text(3, actor);
+		update.bind_text(4, now);
+		update.bind_text(5, pid);
+		update.bind_int64(6, expected);
+		update.for_each([&](const db::Row&) { ++changes; });
+	}
+	if (changes != 1) {
+		require_live_project(db, pid);
+		throw AppError::conflict("data_design_revision_conflict");
+	}
+	const auto revision = expected + 1;
+	record_audit(db, { pid, "data_design.save", "data_design", pid,
+		Json{ { "revision", revision }, { "datasetCount", definition.at("datasets").size() } } });
+	Json body = Json::object();
+	body["snapshot"] = snapshot(definition, Json(revision), Json(now));
+	body["canEdit"] = true;
+	body["issues"] = std::move(issues);
+	return json_reply(body);
+}
+
 }
 
 std::vector<portus::RouteDef> design_core_routes(const AppContext& app) {
@@ -306,6 +408,8 @@ std::vector<portus::RouteDef> design_core_routes(const AppContext& app) {
 	r.emplace_back("DELETE", base + "/constraints/{id}", [&app](RequestContext& ctx) { return delete_constraint(app, ctx); });
 	r.emplace_back("GET", base + "/ux-goal", [&app](RequestContext& ctx) { return get_ux_goal(app, ctx); });
 	r.emplace_back("PUT", base + "/ux-goal", [&app](RequestContext& ctx) { return put_ux_goal(app, ctx); });
+	r.emplace_back("GET", base + "/data-design", [&app](RequestContext& ctx) { return get_data_design(app, ctx); });
+	r.emplace_back("PUT", base + "/data-design", [&app](RequestContext& ctx) { return put_data_design(app, ctx); });
 	return r;
 }
 

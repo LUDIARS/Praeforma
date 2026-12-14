@@ -250,4 +250,16 @@ const Table& spec_fragments() {
 	return t;
 }
 
+const Table& data_designs() {
+	static const Table t{ "data_designs", {
+		{ "projectId", "project_id", K::text },
+		{ "definition", "definition", K::jsonb },
+		{ "revision", "revision", K::integer },
+		{ "updatedBy", "updated_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }
