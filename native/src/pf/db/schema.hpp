@@ -54,5 +54,7 @@ const Table& ux_boundary_decisions();
 const Table& ux_evidence();
 const Table& ux_image_analyses();
 const Table& feature_manuals();
+const Table& acceptance_runs();
+const Table& acceptance_results();
 
 }

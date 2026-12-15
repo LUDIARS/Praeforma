@@ -85,6 +85,12 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
+  // 受け入れの run と要約。event の受け取り・評価・終了は Node のメモリの event buffer を使うので Node に残す
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/summary$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+\/results$/ },
 ];
 
 /**

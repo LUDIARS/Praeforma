@@ -455,4 +455,36 @@ const Table& feature_manuals() {
 	return t;
 }
 
+const Table& acceptance_runs() {
+	static const Table t{ "acceptance_runs", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "layoutId", "layout_id", K::text },
+		{ "platform", "platform", K::text },
+		{ "trigger", "trigger", K::text },
+		{ "seed", "seed", K::text },
+		{ "startedAt", "started_at", K::timestamptz },
+		{ "finishedAt", "finished_at", K::timestamptz },
+		{ "status", "status", K::text },
+		{ "summary", "summary", K::jsonb },
+		{ "triggeredBy", "triggered_by", K::text },
+	} };
+	return t;
+}
+
+const Table& acceptance_results() {
+	static const Table t{ "acceptance_results", {
+		{ "id", "id", K::bigint_number },
+		{ "runId", "run_id", K::text },
+		{ "acceptanceId", "acceptance_id", K::text },
+		{ "status", "status", K::text },
+		{ "observed", "observed", K::jsonb },
+		{ "errorMessage", "error_message", K::text },
+		{ "logExcerpt", "log_excerpt", K::text },
+		{ "startedAt", "started_at", K::timestamptz },
+		{ "durationMs", "duration_ms", K::integer },
+	} };
+	return t;
+}
+
 }
