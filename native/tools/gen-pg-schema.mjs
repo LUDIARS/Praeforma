@@ -6,6 +6,7 @@ delete process.env.PRAEFORMA_LOCAL_MODE; // 個人用 SQLite の方言に切り�
 const { getTableConfig } = await import('drizzle-orm/pg-core');
 
 const TABLES = [
+  ['scene-editor', 'sceneDocuments', 'scene_documents'],
   ['project', 'projects', 'projects'],
   ['project', 'projectMembers', 'project_members'],
   ['domain', 'domains', 'domains'],

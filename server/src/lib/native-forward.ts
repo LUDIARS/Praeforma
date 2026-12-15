@@ -96,6 +96,9 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/[^/]+\/(confirm|decide)$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/releases$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/scene-map$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/scene-map\/scenes\/[^/]+\/capture$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/scene-map\/positions$/ },
 ];
 
 /**

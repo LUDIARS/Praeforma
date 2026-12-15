@@ -7,6 +7,17 @@ namespace {
 using K = ColumnKind;
 }
 
+const Table& scene_documents() {
+	static const Table t{ "scene_documents", {
+		{ "layoutId", "layout_id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "payload", "payload", K::jsonb },
+		{ "revision", "revision", K::integer },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 const Table& projects() {
 	static const Table t{ "projects", {
 		{ "id", "id", K::text },

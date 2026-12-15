@@ -7,6 +7,7 @@
 // ULID と時刻は毎回変わるので、出てきた順の記号 (<id1> …) と <ts> に置き換えてから比べる。
 //
 //   node native/tests/parity/write-parity.mjs --native <praeforma-native の実行ファイル> [--pg-bindir <dir>]
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -723,6 +724,25 @@ const steps = [
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
   { label: 'delete parent with child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}` },
   { label: 'list after', method: 'GET', path: (c) => `${c.P}/domains` },
+  { label: 'map overview', method: 'GET', path: c => `${c.P}/scene-map`, status: 200 },
+  { label: 'map viewer', method: 'GET', path: c => `${c.V}/scene-map`, status: 200, check: r => assert.equal(JSON.parse(r.body).canEdit, false) },
+  { label: 'map gone', method: 'GET', path: c => `${c.G}/scene-map`, status: 404 },
+  { label: 'map capture', method: 'GET', path: c => `${c.U}/scene-map/scenes/${c.uxScene}/capture`, status: 200, asset: true,
+    check: r => assert.deepEqual(r.bytes, Buffer.from('iVBORw0KGgoA/w==', 'base64')) },
+  { label: 'map foreign capture', method: 'GET', path: c => `${c.P}/scene-map/scenes/${c.uxScene}/capture`, status: 404 },
+  { label: 'map denied', method: 'PUT', path: c => `${c.D}/scene-map/positions`, body: {}, status: 403 },
+  { label: 'map limit', method: 'PUT', path: c => `${c.U}/scene-map/positions`, raw: ' '.repeat(65537), status: 500 },
+  { label: 'map invalid', method: 'PUT', path: c => `${c.U}/scene-map/positions`, body: { positions: [{ layoutId: '', x: 100001, y: 0, extra: true }] }, status: 400 },
+  { label: 'map duplicate', method: 'PUT', path: c => `${c.U}/scene-map/positions`, body: c => ({ positions: [c.uxScene, ' '+c.uxScene].map(layoutId => ({ layoutId, x: 1, y: 0 })) }), status: 400 },
+  { label: 'map save', method: 'PUT', path: c => `${c.U}/scene-map/positions`, status: 200,
+    body: c => ({ positions: [c.uxLegacy,c.uxScene].map(layoutId => ({ layoutId, x: -1.25, y: 100000 })) }) },
+  { label: 'map update', method: 'PUT', path: c => `${c.U}/scene-map/positions`, status: 200,
+    body: c => ({ positions: [{layoutId: c.uxScene, x: 2, y: 3}] }) },
+  { label: 'map mixed', method: 'PUT', path: c => `${c.U}/scene-map/positions`, status: 400,
+    body: c => ({ positions: [c.uxScene,c.otherLayout].map(layoutId => ({ layoutId, x: 99, y: 88 })) }),
+    check: r => assert.equal(JSON.parse(r.body).error, 'unknown_scene') },
+  { label: 'map read after mixed', method: 'GET', path: c => `${c.U}/scene-map`, status: 200,
+    check: (r,c) => assert.deepEqual(JSON.parse(r.body).scenes.find(l => l.id === c.uxScene).position, {x:2,y:3}) },
 ];
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
@@ -949,7 +969,7 @@ async function runMode(mode, pg, work) {
       await db.query(`INSERT INTO concept_sheet_versions (sheet_id, rv, project_id, payload, visual_refs, kind, created_by)
         VALUES ('cs-1', 1, $1, '{}', $2::jsonb, 'manual', 'someone')`, [project.id, JSON.stringify([{ visualId: ctx.usedVisual, digest: 'x' }])]);
       // UX: 場面の文書、解析 (今の版のものと古い版のもの) と提案
-      await db.query(`INSERT INTO scene_documents (layout_id, project_id, payload, revision, updated_at) VALUES ($1, $2, '{"canvas":{"frames":[{"id":"f0"},{"id":"f1"}]}}', 3, now())`, [ctx.uxScene, uxProject.id]);
+      await db.query(`INSERT INTO scene_documents (layout_id, project_id, payload, revision, updated_at) VALUES ($1, $2, '{"canvas":{"frames":[{"id":"f0"},{"id":"f1"}]},"sources":[{"frameId":"f1","image":"data:image/jpeg;base64,/9j/"},{"frameId":"f0","image":"data:image/png;base64,iVBORw0KGgoA/w=="}]}', 3, now())`, [ctx.uxScene, uxProject.id]);
       await db.query(`INSERT INTO ux_analysis_runs (id, scenario_id, scenario_revision, use_case_ids, use_case_revisions, status, requested_by, created_at)
         VALUES ('an-1', $1, 1, $2::jsonb, $3::jsonb, 'completed', 'someone', '2026-01-02T00:00:00Z'), ('an-old', $1, 0, '[]', '{}', 'completed', 'someone', '2026-01-01T00:00:00Z')`,
         [ctx.seedSc, JSON.stringify([ctx.seedUc]), JSON.stringify({ [ctx.seedUc]: 1 })]);
@@ -1027,6 +1047,12 @@ async function runMode(mode, pg, work) {
       const res = await send(step.via === 'node' ? nodePort : target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
         throw new Error(`step "${step.label}" (${mode}): ${e.message}`);
       });
+      if (step.status) assert.equal(res.status, step.status, step.label);
+      if (step.check) step.check(res, ctx);
+      if (step.asset) {
+        const headers = ['content-type', 'cache-control', 'cdn-cache-control', 'cloudflare-cdn-cache-control', 'expires', 'pragma'];
+        transcript.push(JSON.stringify([headers.map(h => res.headers[h]), res.bytes.toString('base64')]));
+      }
       if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
       if (step.pick && res.status < 300) Object.assign(ctx, step.pick(JSON.parse(res.body)));
       transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${normalize(res.body)}`);
@@ -1037,6 +1063,7 @@ async function runMode(mode, pg, work) {
     const db = new Client({ connectionString: url });
     await db.connect();
     const dump = async (sql) => (await db.query(sql)).rows.map((r) => normalize(JSON.stringify(r.row)));
+    transcript.push('-- positions', ...await dump('SELECT row_to_json(p) AS row FROM scene_map_positions p JOIN layouts l ON p.layout_id=l.id ORDER BY l.name'));
     transcript.push('-- domains', ...await dump(`SELECT row_to_json(d) AS row FROM domains d JOIN projects p ON p.id = d.project_id ORDER BY p.name, d.name`));
     transcript.push('-- objects', ...await dump(`SELECT row_to_json(o) AS row FROM objects o JOIN projects p ON p.id = o.project_id ORDER BY p.name, o.label`));
     transcript.push('-- object_attrs', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM object_attrs ORDER BY id) a`));
