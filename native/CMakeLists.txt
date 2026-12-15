@@ -49,6 +49,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/design_core.cpp
 	src/pf/routes/domain_definitions.cpp
 	src/pf/routes/manuals.cpp
+	src/pf/routes/acceptance.cpp
 	src/pf/routes/domain_schemas.cpp
 	src/pf/routes/layout_schemas.cpp
 	src/pf/routes/object_schemas.cpp

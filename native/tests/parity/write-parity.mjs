@@ -630,6 +630,46 @@ const steps = [
   { label: 'manuals get after spec change', method: 'GET', path: (c) => `${c.U}/manuals/man-cur` },
   { label: 'manuals save after spec change', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 3, basis: 'saved', document: manualDoc('x') } },
   { label: 'manuals list after', method: 'GET', path: (c) => `${c.U}/manuals` },
+  // 受け入れの run と要約 (event の受け取り・評価・終了は Node に残すので手順に入れない)
+  { label: 'acceptance summary empty', method: 'GET', path: (c) => `${c.U}/acceptance/summary` },
+  { label: 'acceptance start', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, body: (c) => ({ layout_id: c.uxLegacy, platform: 'web' }), save: 'run1' },
+  { label: 'acceptance start ci', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, delay: 5, body: (c) => ({ layout_id: c.uxScene, platform: 'unity', trigger: 'ci', seed: 's1' }), save: 'run2' },
+  { label: 'acceptance start null seed', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, delay: 5, body: (c) => ({ layout_id: c.uxScene, platform: '2d-web', seed: null, extra: 1 }), save: 'run3' },
+  { label: 'acceptance start invalid', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, body: { layout_id: '', platform: 'ios', trigger: 'push', seed: 1 } },
+  { label: 'acceptance start not json', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, raw: '{' },
+  { label: 'acceptance start missing layout', method: 'POST', path: (c) => `${c.U}/acceptance/runs`, body: { layout_id: 'nope', platform: 'web' } },
+  { label: 'acceptance start as viewer', method: 'POST', path: (c) => `${c.V}/acceptance/runs`, body: { layout_id: 'x', platform: 'web' } },
+  { label: 'acceptance list', method: 'GET', path: (c) => `${c.U}/acceptance/runs` },
+  { label: 'acceptance list filtered', method: 'GET', path: (c) => `${c.U}/acceptance/runs?status=running&layout=${c.uxScene}&layout=x` },
+  { label: 'acceptance list empty filter', method: 'GET', path: (c) => `${c.U}/acceptance/runs?status=&layout=` },
+  { label: 'acceptance list page', method: 'GET', path: (c) => `${c.U}/acceptance/runs?limit=1&offset=1` },
+  { label: 'acceptance list zero limit', method: 'GET', path: (c) => `${c.U}/acceptance/runs?limit=0` },
+  { label: 'acceptance list fractional', method: 'GET', path: (c) => `${c.U}/acceptance/runs?limit=1.5` },
+  { label: 'acceptance list as viewer', method: 'GET', path: (c) => `${c.V}/acceptance/runs` },
+  { label: 'acceptance results', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: [
+    { acceptance_id: 'acc-r1', status: 'pass', observed: { a: 1 }, duration_ms: 5 },
+    { acceptance_id: 'acc-r2', status: 'error', observed: 'text', error_message: 'e', log_excerpt: 'l' },
+    { acceptance_id: 'acc-r3', status: 'skip', observed: false, error_message: null }] } },
+  { label: 'acceptance results overwrite', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: [{ acceptance_id: 'acc-r1', status: 'fail', observed: null }] } },
+  { label: 'acceptance results none', method: 'POST', path: (c) => `${c.U}/acceptance/runs/missing/results`, body: { results: [] } },
+  { label: 'acceptance results duplicate', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: [
+    { acceptance_id: 'acc-r2', status: 'pass' }, { acceptance_id: 'acc-r2', status: 'fail' }] } },
+  { label: 'acceptance results unknown acceptance', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: [{ acceptance_id: 'nope', status: 'pass' }] } },
+  { label: 'acceptance results missing run', method: 'POST', path: (c) => `${c.U}/acceptance/runs/missing/results`, body: { results: [{ acceptance_id: 'acc-r1', status: 'pass' }] } },
+  { label: 'acceptance results invalid', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: [
+    { acceptance_id: '', status: 'ok', duration_ms: -1, log_excerpt: 'x'.repeat(4097) }, { status: 'pass', duration_ms: 1.5, error_message: 2 }] } },
+  { label: 'acceptance results not array', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run1}/results`, body: { results: {} } },
+  { label: 'acceptance results as viewer', method: 'POST', path: (c) => `${c.V}/acceptance/runs/x/results`, body: { results: [] } },
+  { label: 'acceptance get', method: 'GET', path: (c) => `${c.U}/acceptance/runs/${c.run1}` },
+  { label: 'acceptance get via other project', method: 'GET', path: (c) => `${c.P}/acceptance/runs/${c.run1}` },
+  { label: 'acceptance get missing', method: 'GET', path: (c) => `${c.U}/acceptance/runs/missing` },
+  { label: 'acceptance summary', method: 'GET', path: (c) => `${c.U}/acceptance/summary` },
+  { label: 'acceptance results latest', method: 'POST', path: (c) => `${c.U}/acceptance/runs/${c.run3}/results`, body: { results: [{ acceptance_id: 'acc-r1', status: 'pass' }, { acceptance_id: 'acc-r3', status: 'skip' }, { acceptance_id: 'acc-r2', status: 'error' }] } },
+  { label: 'acceptance summary after', method: 'GET', path: (c) => `${c.U}/acceptance/summary` },
+  { label: 'acceptance summary other project', method: 'GET', path: (c) => `${c.P}/acceptance/summary` },
+  { label: 'acceptance summary as viewer', method: 'GET', path: (c) => `${c.V}/acceptance/summary` },
+  { label: 'acceptance summary tie', method: 'GET', path: (c) => `${c.D}/acceptance/summary` },
+  { label: 'acceptance summary not mine', method: 'GET', path: () => '/api/projects/missing/acceptance/summary' },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -871,6 +911,13 @@ async function runMode(mode, pg, work) {
       await db.query(`UPDATE domains SET parent_id = $1 WHERE id = $2`, [ctx.biz2, ctx.core3]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
+      // 受け入れの結果が指す受け入れ条件 (作成の API は id を付け直すので、決まった id は SQL で入れる)
+      await db.query(`INSERT INTO spec_acceptance (id, spec_id, text) VALUES ('acc-r1', $1, 'r1'), ('acc-r2', $1, 'r2'), ('acc-r3', $1, 'r3')`, [ctx.uxSpec]);
+      // 開始時刻が同じ run (要約は id の大きい方を最新にする)。µs だけ違うものは ms では同じ
+      await db.query(`INSERT INTO acceptance_runs (id, project_id, layout_id, platform, status, started_at) VALUES
+        ('tie-b', $1, $2, 'web', 'passed', '2026-01-01T00:00:00.000100Z'), ('tie-a', $1, $2, 'web', 'failed', '2026-01-01T00:00:00.000200Z'),
+        ('tie-old', $1, $2, 'web', 'failed', '2025-12-31T00:00:00Z')`, [dProject.id, ctx.dLayout]);
+      await db.query(`INSERT INTO acceptance_results (run_id, acceptance_id, status) VALUES ('tie-b', 'acc-r1', 'pass'), ('tie-b', 'acc-r2', 'skip'), ('tie-a', 'acc-r1', 'fail')`);
       // 機能マニュアル: 根拠の要約は Node 版 (lib/manual-sources.ts) と同じ材料から計算する
       {
         const sha = (text) => createHash('sha256').update(text).digest('hex');
@@ -946,6 +993,8 @@ async function runMode(mode, pg, work) {
     transcript.push('-- ux_evidence', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_evidence ORDER BY source_ref, target_kind) x`));
     transcript.push('-- domain_memberships', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT c.name AS core, b.name AS business FROM domain_memberships m JOIN domains c ON c.id = m.core_id JOIN domains b ON b.id = m.business_id ORDER BY c.name, b.name) x`));
     transcript.push('-- feature_manuals', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM feature_manuals ORDER BY id) x`));
+    transcript.push('-- acceptance_runs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM acceptance_runs ORDER BY started_at, id) x`));
+    transcript.push('-- acceptance_results', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM acceptance_results ORDER BY id) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

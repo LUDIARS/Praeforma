@@ -31,6 +31,8 @@ const TABLES = [
   ['ux-design', 'uxEvidence', 'ux_evidence'],
   ['ux-design', 'uxImageAnalyses', 'ux_image_analyses'],
   ['feature-manual', 'featureManuals', 'feature_manuals'],
+  ['acceptance', 'acceptanceRuns', 'acceptance_runs'],
+  ['acceptance', 'acceptanceResults', 'acceptance_results'],
 ];
 
 const KIND = {
