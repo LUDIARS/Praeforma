@@ -8,6 +8,7 @@
 
 #include "check.hpp"
 #include "lapilli/json.hpp"
+#include "pf/text/collate.hpp"
 #include "pf/text/js_lower.hpp"
 #include "pf/text/js_nfkc.hpp"
 #include "pf/text/spec_terms.hpp"
@@ -16,8 +17,8 @@ using lapilli::Json;
 
 namespace {
 
-Json fixtures() {
-	std::ifstream in(PF_TEST_FIXTURES "/text.json", std::ios::binary);
+Json fixtures(const char* path = PF_TEST_FIXTURES "/text.json") {
+	std::ifstream in(path, std::ios::binary);
 	std::stringstream ss;
 	ss << in.rdbuf();
 	return lapilli::json::parse(ss.str());
@@ -49,6 +50,19 @@ std::string fnv1a64(const std::string& text) {
 	return buf;
 }
 
+}
+
+//期待値は native/tools/gen-collate-fixtures.mjs で作り直す
+TEST_CASE("js_locale_compare: Node の localeCompare (既定と ja) と同じ") {
+	using namespace pf::text;
+	const Json cases = fixtures(PF_TEST_FIXTURES "/collate.json");
+	CHECK(!cases.empty());
+	for (const Json& row : cases) {
+		const auto a = row.at(0).get<std::string>();
+		const auto b = row.at(1).get<std::string>();
+		CHECK_EQ(js_locale_compare(a, b, Locale::en_US), row.at(2).get<int>());
+		CHECK_EQ(js_locale_compare(a, b, Locale::ja), row.at(3).get<int>());
+	}
 }
 
 TEST_CASE("js_to_lower: 全コードポイント (Σ を除く) を並べた文字列が Node と同じ") {

@@ -3,7 +3,7 @@
 #  - Portus:  HTTP / WebSocket サーバ (cpp/ だけを使う)
 #  - Lapilli: lib/lapilli サブモジュール (Node 側と同じ commit) の native/ の Lapilli::core
 #             (JSON.stringify / Number() と同じ挙動の JSON・数値。nlohmann_json を固定版で取得)
-#  - OpenSSL 3 / libpq (PostgreSQL のクライアント): システムのもの
+#  - OpenSSL 3 / libpq (PostgreSQL のクライアント) / ICU (照合): システムのもの
 #FETCHCONTENT_SOURCE_DIR_LORICA / FETCHCONTENT_SOURCE_DIR_PORTUS で手元の checkout を使える (取得しない)
 include_guard(GLOBAL)
 include(FetchContent)
@@ -11,6 +11,7 @@ include(FetchContent)
 find_package(Threads REQUIRED)
 find_package(OpenSSL 3.0 REQUIRED)
 find_package(PostgreSQL REQUIRED)
+find_package(ICU REQUIRED COMPONENTS i18n uc)
 
 #--- Lorica ---
 set(LORICA_BUILD_PROTECTION OFF CACHE BOOL "" FORCE)

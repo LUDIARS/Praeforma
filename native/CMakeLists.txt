@@ -60,13 +60,14 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/route_util.cpp
 	src/pf/routes/ux_design.cpp
 	src/pf/routes/write_core.cpp
+	src/pf/text/collate.cpp
 	src/pf/text/js_lower.cpp
 	src/pf/text/js_nfkc.cpp
 	src/pf/text/js_space.cpp
 	src/pf/text/spec_terms.cpp
 	src/pf/zod/zod.cpp)
 target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lorica::boundary PostgreSQL::PostgreSQL OpenSSL::Crypto)
+target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lorica::boundary PostgreSQL::PostgreSQL OpenSSL::Crypto ICU::i18n ICU::uc)
 praeforma_configure_target(praeforma_native_core)
 
 add_executable(praeforma-native src/main.cpp)
