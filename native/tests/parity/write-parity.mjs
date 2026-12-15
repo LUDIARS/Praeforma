@@ -560,6 +560,34 @@ const steps = [
   { label: 'ux apply again', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 2, candidate_ids: ['c1'] } },
   { label: 'ux apply already applied', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc2}/canvas/image-analysis/img-x/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1'] } },
   { label: 'ux apply as viewer', method: 'POST', path: (c) => `${c.V}/ux-design/scenarios/x/canvas/image-analysis/y/apply`, body: {} },
+  // ドメインの定義 (routes/domain-definitions.ts) のうち Anatomia を呼ばないもの。分類は下ごしらえの SQL で入れる
+  { label: 'definitions list', method: 'GET', path: (c) => `${c.U}/domain-definitions` },
+  { label: 'definitions assign', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: (c) => ({ businessIds: [c.biz1, c.biz1, c.biz2] }) },
+  { label: 'definitions assign again', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: (c) => ({ businessIds: [c.biz2] }) },
+  { label: 'definitions assign one', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core2}/business-domains/${c.biz1}` },
+  { label: 'definitions assign cycle', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core3}/business-domains/${c.biz2}` },
+  { label: 'definitions assign to business', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.biz1}/business-domains`, body: (c) => ({ businessIds: [c.biz2] }) },
+  { label: 'definitions assign unclassified', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: (c) => ({ businessIds: [c.unclassified] }) },
+  { label: 'definitions assign foreign', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains/${c.otherDomain}` },
+  { label: 'definitions assign empty', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: { businessIds: [] } },
+  { label: 'definitions assign extra key', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: { businessIds: ['x'], extra: 1 } },
+  { label: 'definitions assign not json', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, raw: '{' },
+  { label: 'definitions assign too large', method: 'POST', path: (c) => `${c.U}/domain-definitions/${c.core1}/business-domains`, body: { businessIds: ['x'.repeat(20000)] } },
+  { label: 'definitions requirement link', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/${c.uxSpec}`, body: { linked: true } },
+  { label: 'definitions requirement link again', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/${c.uxSpec}`, body: { linked: true } },
+  { label: 'definitions requirement link business', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.biz1}/requirements/${c.uxSpec}`, body: { linked: true } },
+  { label: 'definitions requirement unlink seeded', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core2}/requirements/${c.uxSpec}`, body: { linked: false } },
+  { label: 'definitions requirement unclassified', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.unclassified}/requirements/${c.uxSpec}`, body: { linked: true } },
+  { label: 'definitions requirement missing spec', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/missing`, body: { linked: true } },
+  { label: 'definitions requirement foreign spec', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/${c.otherSpec}`, body: { linked: true } },
+  { label: 'definitions requirement not boolean', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/${c.uxSpec}`, body: { linked: 'yes' } },
+  { label: 'definitions requirement array', method: 'PUT', path: (c) => `${c.U}/domain-definitions/${c.core1}/requirements/${c.uxSpec}`, body: [true] },
+  { label: 'definitions list after', method: 'GET', path: (c) => `${c.U}/domain-definitions` },
+  { label: 'definitions as designer', method: 'GET', path: (c) => `${c.D}/domain-definitions` },
+  { label: 'definitions assign as designer', method: 'POST', path: (c) => `${c.D}/domain-definitions/x/business-domains/y` },
+  { label: 'definitions link as viewer', method: 'PUT', path: (c) => `${c.V}/domain-definitions/x/requirements/y`, body: { linked: true } },
+  { label: 'definitions assign deleted project', method: 'POST', path: (c) => `${c.G}/domain-definitions/x/business-domains/y` },
+  { label: 'definitions project not mine', method: 'GET', path: () => '/api/projects/missing/domain-definitions' },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -720,6 +748,11 @@ async function runMode(mode, pg, work) {
     ctx.seedSc = (await seed('POST', `${ctx.U}/ux-design/scenarios`, { name: 'Seeded', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' })).scenario.id;
     ctx.seedUc = (await seed('POST', `${ctx.U}/ux-design/scenarios/${ctx.seedSc}/use-cases`, { title: 'Seed', userIntent: 'u', trigger: 't', successOutcome: 's' })).use_case.id;
     ctx.seedSc2 = (await seed('POST', `${ctx.U}/ux-design/scenarios`, { name: 'Seeded 2', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' })).scenario.id;
+    // ドメインの定義: コア 3 つ (core3 は biz2 を親に持つ)、ビジネス 2 つ、未分類 1 つ。要件は core2 に関連付けておく
+    for (const key of ['core1', 'core2', 'core3', 'biz1', 'biz2', 'unclassified']) {
+      ctx[key] = (await seed('POST', `${ctx.U}/domains`, { name: `Def ${key}` })).domain.id;
+    }
+    ctx.uxSpec = (await seed('POST', `${ctx.U}/specs`, { code: 'U-1', title: 'UX spec', targets: [{ kind: 'domain', ref_id: ctx.core2 }] })).spec.id;
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -782,6 +815,9 @@ async function runMode(mode, pg, work) {
           [ctx.seedSc, JSON.stringify(candidates), ctx.seedSc2]);
         await db.query(`UPDATE ux_canvases SET applied_image_analysis_ids = '["img-x"]' WHERE scenario_id = $1`, [ctx.seedSc2]);
       }
+      await db.query(`UPDATE domains SET definition_kind = 'core' WHERE id IN ($1, $2, $3)`, [ctx.core1, ctx.core2, ctx.core3]);
+      await db.query(`UPDATE domains SET definition_kind = 'business' WHERE id IN ($1, $2)`, [ctx.biz1, ctx.biz2]);
+      await db.query(`UPDATE domains SET parent_id = $1 WHERE id = $2`, [ctx.biz2, ctx.core3]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();
@@ -830,6 +866,7 @@ async function runMode(mode, pg, work) {
     transcript.push('-- ux_canvases', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT c.*, s.name FROM ux_canvases c JOIN ux_scenarios s ON s.id = c.scenario_id ORDER BY s.name) x`));
     transcript.push('-- ux_boundary_decisions', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_boundary_decisions ORDER BY proposal_id) x`));
     transcript.push('-- ux_evidence', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_evidence ORDER BY source_ref, target_kind) x`));
+    transcript.push('-- domain_memberships', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT c.name AS core, b.name AS business FROM domain_memberships m JOIN domains c ON c.id = m.core_id JOIN domains b ON b.id = m.business_id ORDER BY c.name, b.name) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');
