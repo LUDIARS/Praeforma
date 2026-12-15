@@ -58,11 +58,15 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },  { method: 'GET', path: /^\/api\/projects\/[^/]+\/data-design$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/visuals$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
 ];
 
 /**
- * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs・constraints・ux-goal ルートは成功時に onChange(pid) を呼ぶ。
+ * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs・constraints・ux-goal・visuals (更新・削除) ルートは成功時に onChange(pid) を呼ぶ。
  * 自動更新の予約は Node 版が持つので、C++ へ転送して 2xx が返ったら Node 版がこの pid で知らせる。
  */
 const MATERIAL_CHANGE_ROUTES: readonly { method: string; path: RegExp }[] = [
@@ -72,7 +76,8 @@ const MATERIAL_CHANGE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/([^/]+)\/constraints$/ },
   { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/ux-goal$/ },
+  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/ux-goal$/ },  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/visuals\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/visuals\/[^/]+$/ },
 ];
 
 /** 材料が変わる書き込みならその project id、違えば null。 */

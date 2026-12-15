@@ -21,6 +21,7 @@ const TABLES = [
   ['project-constraint', 'projectConstraints', 'project_constraints'],
   ['spec-fragment', 'specFragments', 'spec_fragments'],
   ['data-design', 'dataDesigns', 'data_designs'],
+  ['project-visual', 'projectVisuals', 'project_visuals'],
 ];
 
 const KIND = {
