@@ -670,12 +670,68 @@ const steps = [
   { label: 'acceptance summary as viewer', method: 'GET', path: (c) => `${c.V}/acceptance/summary` },
   { label: 'acceptance summary tie', method: 'GET', path: (c) => `${c.D}/acceptance/summary` },
   { label: 'acceptance summary not mine', method: 'GET', path: () => '/api/projects/missing/acceptance/summary' },
+  // 仕様の版。案の登録 (reconstructions/external) は Node に残すので、どの構成でも Node 版に送る (via: 'node')
+  { label: 'versions list', method: 'GET', path: (c) => `${c.R}/spec-versions` },
+  { label: 'versions list offset', method: 'GET', path: (c) => `${c.R}/spec-versions?offset=1&offset=x` },
+  { label: 'versions list empty offset', method: 'GET', path: (c) => `${c.R}/spec-versions?offset=` },
+  ...['-1', '1.5', 'abc'].map((o) => ({ label: `versions list offset ${o}`, method: 'GET', path: (c) => `${c.R}/spec-versions?offset=${o}` })),
+  { label: 'versions none pending', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions` },
+  { label: 'versions propose A', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propA', body: (c) => ({
+    fragmentIds: [c.rf1, c.rf2], plan: { changes: [
+      { specId: c.rs1, domainId: c.rd1, title: 'R-1 updated', description: 'updated', fragmentIds: [c.rf1], rationale: 'r', measurements: [measurement('m2')] },
+      { specId: null, domainId: c.rd2, title: 'New from fragment', description: 'new', fragmentIds: [c.rf2], rationale: 'r', contracts: [contract('c1')] }], deferred: [] } }) },
+  { label: 'versions pending A', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions` },
+  { label: 'versions confirm as designer', method: 'POST', path: (c) => `${c.D}/spec-versions/reconstructions/x/confirm` },
+  { label: 'versions confirm A', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propA}/confirm` },
+  { label: 'versions confirm A again', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propA}/confirm` },
+  { label: 'versions confirm missing', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/missing/confirm` },
+  { label: 'versions confirm other project', method: 'POST', path: (c) => `${c.P}/spec-versions/reconstructions/${c.propA}/confirm` },
+  { label: 'versions propose B', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propB', body: (c) => ({
+    fragmentIds: [c.rf3, c.rf4], plan: { changes: [
+      { specId: null, domainId: c.rd1, title: 'B', description: 'b', fragmentIds: [c.rf3], rationale: 'r' },
+      { specId: c.rs1, domainId: c.rd1, title: 'R-1 again', description: 'again', fragmentIds: [c.rf4], rationale: 'r' }], deferred: [] } }) },
+  { label: 'versions decide invalid', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: -1, reason: ' ' }, { index: 0.5 }], extra: 1 } },
+  { label: 'versions decide not json', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, raw: '{' },
+  { label: 'versions decide out of range', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: 2, reason: 'no' }] } },
+  { label: 'versions decide duplicate', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: 0, reason: 'a' }, { index: 0, reason: 'b' }] } },
+  { label: 'versions decide missing', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/missing/decide`, body: { rejectedChanges: [] } },
+  { label: 'versions decide B', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: 0, reason: ' 不要 ' }] } },
+  { label: 'versions propose S', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propS', body: (c) => ({
+    fragmentIds: [c.rf5, c.rf6], plan: { changes: [{ specId: null, domainId: c.rd2, title: 'S', description: 's', fragmentIds: [c.rf5], rationale: 'r' }],
+      deferred: [{ fragmentId: c.rf6, reason: 'later' }] } }) },
+  { label: 'versions propose D', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propD', delay: 5, body: (c) => ({
+    fragmentIds: [c.rf7], plan: { changes: [], deferred: [{ fragmentId: c.rf7, reason: 'wait' }] } }) },
+  { label: 'versions pending sprint', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions?sprintId=${c.rsp}` },
+  { label: 'versions pending sprint missing', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions?sprintId=nope` },
+  { label: 'versions pending sprint empty', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions?sprintId=` },
+  { label: 'versions pending latest', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions` },
+  { label: 'versions confirm no changes', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propD}/confirm` },
+  { label: 'versions confirm S', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propS}/confirm` },
+  { label: 'versions confirm stale', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propD}/confirm` },
+  { label: 'versions release invalid', method: 'POST', path: (c) => `${c.R}/spec-versions/releases`, body: { expectedRevision: -1, note: '' } },
+  { label: 'versions release wrong revision', method: 'POST', path: (c) => `${c.R}/spec-versions/releases`, body: { expectedRevision: 0, note: 'n' } },
+  { label: 'versions list after', method: 'GET', path: (c) => `${c.R}/spec-versions`, pick: (b) => ({ rRev: b.head.revision }) },
+  { label: 'versions release', method: 'POST', path: (c) => `${c.R}/spec-versions/releases`, body: (c) => ({ expectedRevision: c.rRev, note: ' 公開 ' }) },
+  { label: 'versions release again', method: 'POST', path: (c) => `${c.R}/spec-versions/releases`, body: (c) => ({ expectedRevision: c.rRev, note: 'again' }) },
+  { label: 'versions release as designer', method: 'POST', path: (c) => `${c.D}/spec-versions/releases`, body: { expectedRevision: 0, note: 'n' } },
+  { label: 'versions list deleted project', method: 'GET', path: (c) => `${c.G}/spec-versions` },
+  { label: 'versions list as viewer', method: 'GET', path: (c) => `${c.V}/spec-versions` },
+  { label: 'versions pending as viewer', method: 'GET', path: (c) => `${c.V}/spec-versions/reconstructions` },
+  { label: 'versions list final', method: 'GET', path: (c) => `${c.R}/spec-versions` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
   { label: 'delete parent with child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}` },
   { label: 'list after', method: 'GET', path: (c) => `${c.P}/domains` },
 ];
+
+// 仕様の計測・契約 (shared/spec-terms.ts の形)
+function measurement(id) {
+  return { id, subject: '', metric: 'fps', unit: 'fps', method: '', period: '', target: '60 以上', observed: null };
+}
+function contract(id) {
+  return { id, subject: '', condition: '達成', judgement: '', reward: { content: '称号', amount: null, unit: null }, grantTiming: '', exceptions: '' };
+}
 
 // 機能マニュアルの文書 (形の正しいもの。text で言い換えの検査を、heading で 2 つ目の欄を試す)
 function manualDoc(title, text = 'できること', heading = '使い方') {
@@ -769,7 +825,9 @@ function normalizer() {
       if (!ids.has(id)) ids.set(id, `<id${ids.size + 1}>`);
       return ids.get(id);
     })
-    .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:\d\d)?)/g, '<ts>');
+    .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:\d\d)?)/g, '<ts>')
+    // 版の記録の id は DB のトリガーが md5(random()) で作る
+    .replace(/"id":"[0-9a-f]{32}"/g, '"id":"<md5>"');
 }
 
 async function runMode(mode, pg, work) {
@@ -844,6 +902,17 @@ async function runMode(mode, pg, work) {
     // 機能マニュアルの根拠にする要件 (受け入れ条件の 1 つは無効)
     ctx.manSpec = (await seed('POST', `${ctx.U}/specs`, { code: 'U-2', title: 'Manual spec', description: 'd', targets: [{ kind: 'domain', ref_id: ctx.core1 }], preconditions: ['pre'], acceptance: [
       { text: 'neg', kind: 'negative' }, { text: 'off', enabled: false }] })).spec.id; // 有効なものは 1 つ (id は乱数なので並びに頼らない)
+    // 仕様の版の project: ドメイン 2 つ、要件 1 つ、未処理の断片 7 つ (5・6 はスプリントに入れる)
+    const rProject = (await seed('POST', '/api/projects', { name: 'Versions', org_id: 'org-w' })).project;
+    ctx.R = `/api/projects/${rProject.id}`;
+    ctx.rd1 = (await seed('POST', `${ctx.R}/domains`, { name: 'R one' })).domain.id;
+    ctx.rd2 = (await seed('POST', `${ctx.R}/domains`, { name: 'R two' })).domain.id;
+    ctx.rs1 = (await seed('POST', `${ctx.R}/specs`, { code: 'R-1', title: 'R spec', targets: [{ kind: 'domain', ref_id: ctx.rd1 }], measurements: [measurement('m1')] })).spec.id;
+    for (let n = 1; n <= 7; n++) {
+      await new Promise((r) => setTimeout(r, 5));
+      ctx[`rf${n}`] = (await seed('POST', `${ctx.R}/spec-fragments`, { content: `r fragment ${n}`, sourceEventId: `00000000-0000-4000-8000-00000000010${n}` })).fragment.id;
+    }
+    ctx.rsp = (await seed('POST', `${ctx.R}/spec-sprints`, { title: 'R sprint', fragmentIds: [ctx.rf5, ctx.rf6] })).sprint.id;
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -955,7 +1024,7 @@ async function runMode(mode, pg, work) {
       const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
-      const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
+      const res = await send(step.via === 'node' ? nodePort : target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
         throw new Error(`step "${step.label}" (${mode}): ${e.message}`);
       });
       if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
@@ -995,6 +1064,10 @@ async function runMode(mode, pg, work) {
     transcript.push('-- feature_manuals', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM feature_manuals ORDER BY id) x`));
     transcript.push('-- acceptance_runs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM acceptance_runs ORDER BY started_at, id) x`));
     transcript.push('-- acceptance_results', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM acceptance_results ORDER BY id) x`));
+    transcript.push('-- spec_version_heads', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, h.major, h.minor, h.patch, h.revision, h.suppress FROM spec_version_heads h JOIN projects p ON p.id = h.project_id ORDER BY p.name) x`));
+    transcript.push('-- spec_version_logs R', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT l.version, l.revision, l.kind, l.payload FROM spec_version_logs l JOIN projects p ON p.id = l.project_id WHERE p.name = 'Versions' AND l.kind IN ('reconstruction', 'release') ORDER BY l.revision) x`));
+    transcript.push('-- spec_reconstructions', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT r.confirmed_version, r.payload FROM spec_reconstructions r JOIN projects p ON p.id = r.project_id ORDER BY p.name, r.id) x`));
+    transcript.push('-- spec_reconstruction_fragments', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT f.content, x.disposition, x.reason FROM spec_reconstruction_fragments x JOIN spec_fragments f ON f.id = x.fragment_id ORDER BY f.content) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

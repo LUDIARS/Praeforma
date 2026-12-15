@@ -1,9 +1,12 @@
 #include "pf/routes/fragment_core.hpp"
 
 #include <cmath>
+#include <functional>
 #include <map>
 #include <set>
 
+#include "lapilli/js_math.hpp"
+#include "lapilli/json.hpp"
 #include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
@@ -11,6 +14,8 @@
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
 #include "pf/routes/route_util.hpp"
+#include "pf/routes/spec_schemas.hpp"
+#include "pf/zod/zod.hpp"
 
 namespace pf::routes {
 
@@ -548,6 +553,551 @@ Reply remove_sprint_fragment(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "sprint", read_sprint(db, pid, sid) } });
 }
 
+//--- 仕様の版 (routes/spec-versions.ts と lib/reconstruction-*.ts) ---
+//  案を作る (POST /reconstructions・/reconstructions/external) は Node のメモリの多重実行の印を使うので Node に残す
+
+const std::vector<std::string>& version_edit_roles() {
+	static const std::vector<std::string> roles = { "owner", "planner" };
+	return roles;
+}
+
+struct Head {
+	double major = 0, minor = 0, patch = 0, revision = 0;
+};
+
+Json head_json(const Head& h) {
+	Json out = Json::object();
+	out["major"] = h.major;
+	out["minor"] = h.minor;
+	out["patch"] = h.patch;
+	out["revision"] = h.revision;
+	return out;
+}
+
+std::string version_label(const Head& h) {
+	return lapilli::json::number_to_js_string(h.major) + "." + lapilli::json::number_to_js_string(h.minor) + "." +
+		lapilli::json::number_to_js_string(h.patch);
+}
+
+//nextSpecVersion
+Head next_version(const Head& h, const std::string& kind) {
+	return { h.major + (kind == "major" ? 1 : 0), kind == "major" ? 0 : h.minor + (kind == "minor" ? 1 : 0), kind == "patch" ? h.patch + 1 : 0, h.revision + 1 };
+}
+
+Head read_spec_head(Connection& db, const std::string& pid) {
+	auto stmt = db.prepare("SELECT major,minor,patch,revision FROM spec_version_heads WHERE project_id=?");
+	stmt.bind_all(pid);
+	const auto head = stmt.first([](const db::Row& r) {
+		return Head{ std::stod(std::string(r.text(0))), std::stod(std::string(r.text(1))), std::stod(std::string(r.text(2))), std::stod(std::string(r.text(3))) };
+	});
+	return head.value_or(Head{});
+}
+
+Head head_from(const Json& j) {
+	return { j.at("major").get<double>(), j.at("minor").get<double>(), j.at("patch").get<double>(), j.at("revision").get<double>() };
+}
+
+//node-postgres の値: 文字列・数値 (String(n))・null
+void bind_values(db::Statement& stmt, const std::vector<Json>& args) {
+	stmt.reset();
+	int i = 1;
+	for (const Json& a : args) {
+		if (a.is_null()) stmt.bind_null(i);
+		else if (a.is_number()) stmt.bind_number(i, a.get<double>());
+		else if (a.is_string()) stmt.bind_text(i, a.get<std::string>());
+		else stmt.bind_text(i, lapilli::json::stringify(a));
+		++i;
+	}
+}
+
+//列 0 の値の列 (NULL は空文字)
+std::vector<std::string> first_column(Connection& db, const std::string& sql, const std::vector<Json>& args) {
+	auto stmt = db.prepare(sql);
+	bind_values(stmt, args);
+	std::vector<std::string> out;
+	stmt.for_each([&](const db::Row& r) { out.emplace_back(r.text(0)); });
+	return out;
+}
+
+//isDeepStrictEqual (JSON の値どうし。キーの順は問わない)
+bool deep_equal(const Json& a, const Json& b) {
+	if (a.is_number() && b.is_number()) return a.get<double>() == b.get<double>();
+	if (a.type() != b.type()) return false;
+	if (a.is_object()) {
+		if (a.size() != b.size()) return false;
+		for (auto it = a.begin(); it != a.end(); ++it) {
+			const auto other = b.find(it.key());
+			if (other == b.end() || !deep_equal(it.value(), *other)) return false;
+		}
+		return true;
+	}
+	if (a.is_array()) {
+		if (a.size() != b.size()) return false;
+		for (std::size_t i = 0; i < a.size(); ++i)
+			if (!deep_equal(a[i], b[i])) return false;
+		return true;
+	}
+	return a == b;
+}
+
+bool js_truthy(const Json* v) {
+	if (!v || v->is_null()) return false;
+	if (v->is_boolean()) return v->get<bool>();
+	if (v->is_number()) return v->get<double>() != 0;
+	if (v->is_string()) return !v->get_ref<const std::string&>().empty();
+	return true;
+}
+
+//parseSpecTerms: 文字列なら JSON.parse、null なら []。形を外れていれば ZodError (500)
+Json parse_spec_terms(const std::optional<std::string>& raw, const zod::Schema& schema) {
+	Json value = raw ? lapilli::json::parse(*raw) : Json::array();
+	if (value.is_string()) value = lapilli::json::parse(value.get<std::string>());
+	if (value.is_null()) value = Json::array();
+	const zod::Result r = zod::safe_parse(schema, &value);
+	if (!r.success()) throw std::runtime_error("ZodError");
+	return *r.data;
+}
+
+//reconstructionMaterial: sprint_id はそのスプリントの未処理断片、fragment_ids は外部案が指定した断片だけ
+Json reconstruction_material(Connection& db, const std::string& pid, const Json* sprint_id, const Json* fragment_ids) {
+	static const auto measurements = spec_measurements_schema();
+	static const auto contracts = spec_contracts_schema();
+	const bool in_sprint = js_truthy(sprint_id);
+	std::vector<Json> specs;
+	{
+		auto stmt = db.prepare("SELECT id,code,title,description,version,priority,category,status,preconditions,postconditions,measurements,contracts "
+			"FROM specs WHERE project_id=? AND deleted_at IS NULL ORDER BY id LIMIT 501");
+		stmt.bind_all(pid);
+		stmt.for_each([&](const db::Row& r) {
+			Json s = Json::object();
+			s["id"] = std::string(r.text(0));
+			s["code"] = std::string(r.text(1));
+			s["title"] = std::string(r.text(2));
+			s["description"] = r.is_null(3) ? Json() : Json(std::string(r.text(3)));
+			s["version"] = std::stod(std::string(r.text(4)));
+			s["domainIds"] = Json::array();
+			s["priority"] = std::string(r.text(5));
+			s["category"] = std::string(r.text(6));
+			s["status"] = std::string(r.text(7));
+			s["preconditions"] = r.is_null(8) ? Json() : lapilli::json::parse(r.text(8));
+			s["postconditions"] = r.is_null(9) ? Json() : lapilli::json::parse(r.text(9));
+			s["measurements"] = parse_spec_terms(r.optional_text(10), *measurements);
+			s["contracts"] = parse_spec_terms(r.optional_text(11), *contracts);
+			specs.push_back(std::move(s));
+		});
+	}
+	//pendingFragments
+	std::string base = "SELECT id,content,revision FROM spec_fragments WHERE project_id=? AND NOT EXISTS(SELECT 1 FROM spec_reconstruction_fragments r WHERE r.fragment_id=spec_fragments.id)";
+	std::vector<Json> args = { Json(pid) };
+	if (in_sprint) {
+		base += " AND EXISTS(SELECT 1 FROM spec_sprint_fragments sf WHERE sf.fragment_id=spec_fragments.id AND sf.sprint_id=?)";
+		args.push_back(*sprint_id);
+	}
+	std::string fragment_sql;
+	std::size_t expected = 0;
+	if (!fragment_ids) {
+		fragment_sql = base + " ORDER BY id LIMIT 501";
+	} else {
+		if (!fragment_ids->is_array()) throw std::runtime_error("fragmentIds is not iterable");
+		std::vector<Json> ids;
+		for (const Json& id : *fragment_ids) {
+			bool dup = false;
+			for (const Json& seen : ids) dup = dup || seen == id;
+			if (!dup) ids.push_back(id);
+		}
+		if (ids.size() != fragment_ids->size()) throw AppError::bad_request("invalid_reconstruction_fragment");
+		std::string in;
+		for (std::size_t i = 0; i < ids.size(); ++i) in += i ? ",?" : "?";
+		fragment_sql = base + " AND id IN (" + in + ") ORDER BY id";
+		for (const Json& id : ids) args.push_back(id);
+		expected = ids.size();
+	}
+	Json fragments = Json::array();
+	{
+		auto stmt = db.prepare(fragment_sql);
+		bind_values(stmt, args);
+		stmt.for_each([&](const db::Row& r) {
+			fragments.push_back(Json{ { "id", std::string(r.text(0)) }, { "content", std::string(r.text(1)) }, { "revision", std::stod(std::string(r.text(2))) } });
+		});
+	}
+	if (fragment_ids && fragments.size() != expected) throw AppError::conflict("reconstruction_fragment_unavailable");
+	Json domains = Json::array();
+	{
+		auto stmt = db.prepare("SELECT id,name FROM domains WHERE project_id=? ORDER BY id");
+		stmt.bind_all(pid);
+		stmt.for_each([&](const db::Row& r) { domains.push_back(Json{ { "id", std::string(r.text(0)) }, { "name", std::string(r.text(1)) } }); });
+	}
+	{
+		auto stmt = db.prepare("SELECT t.spec_id,t.ref_id FROM spec_targets t JOIN specs s ON s.id=t.spec_id WHERE s.project_id=? AND t.kind='domain' ORDER BY t.ref_id");
+		stmt.bind_all(pid);
+		stmt.for_each([&](const db::Row& r) {
+			const std::string spec_id(r.text(0));
+			for (Json& s : specs)
+				if (s.at("id") == spec_id) s["domainIds"].push_back(std::string(r.text(1)));
+		});
+	}
+	if (specs.size() > 500 || fragments.size() > 500) throw AppError("reconstruction_material_too_large", 413);
+	Json material = Json::object();
+	material["head"] = head_json(read_spec_head(db, pid));
+	material["specs"] = Json(specs);
+	material["fragments"] = std::move(fragments);
+	material["domains"] = std::move(domains);
+	if (in_sprint) material["sprintId"] = *sprint_id;
+	return material;
+}
+
+const Json* find_by(const Json& list, const char* key, const Json* value) {
+	if (!value) return nullptr;
+	for (const Json& item : list)
+		if (const Json* v = field(item, key); v && *v == *value) return &item;
+	return nullptr;
+}
+
+//validateReconstruction
+void validate_reconstruction(const Json& material, const Json& plan) {
+	std::set<std::string> seen, specs;
+	const Json& fragments = material.at("fragments");
+	const auto known_fragment = [&](const Json& id) { return find_by(fragments, "id", &id) != nullptr; };
+	for (const Json& change : plan.at("changes")) {
+		const Json* spec_id = field(change, "specId");
+		const Json* existing = spec_id && !spec_id->is_null() ? find_by(material.at("specs"), "id", spec_id) : nullptr;
+		const bool known_domain = find_by(material.at("domains"), "id", field(change, "domainId")) != nullptr;
+		bool bad_target = !known_domain;
+		if (!bad_target && js_truthy(spec_id)) {
+			bool in_domains = false;
+			if (existing)
+				for (const Json& d : existing->at("domainIds")) in_domains = in_domains || d == change.at("domainId");
+			bad_target = !existing || specs.count(spec_id->get<std::string>()) || !in_domains;
+		}
+		if (bad_target) throw AppError::bad_request("invalid_reconstruction_target");
+		if (js_truthy(spec_id)) specs.insert(spec_id->get<std::string>());
+		for (const Json& id : change.at("fragmentIds")) {
+			if (seen.count(id.get<std::string>()) || !known_fragment(id)) throw AppError::bad_request("invalid_reconstruction_fragment");
+			seen.insert(id.get<std::string>());
+		}
+	}
+	std::vector<const Json*> items;
+	for (const Json& item : plan.at("deferred")) items.push_back(&item);
+	if (const Json* rejected = field(plan, "rejected"); rejected && !rejected->is_null())
+		for (const Json& item : *rejected) items.push_back(&item);
+	for (const Json* item : items) {
+		const Json& id = item->at("fragmentId");
+		if (seen.count(id.get<std::string>()) || !known_fragment(id)) throw AppError::bad_request("invalid_reconstruction_fragment");
+		seen.insert(id.get<std::string>());
+	}
+	if (seen.size() != fragments.size()) throw AppError::bad_request("unaccounted_reconstruction_fragment");
+}
+
+//applyDecision: 棄却した変更は案から外し、その出典断片を理由付きの棄却にする
+Json apply_decision(const Json& plan, const Json& decision) {
+	const Json& changes = plan.at("changes");
+	std::map<double, std::string> reasons;
+	for (const Json& item : decision.at("rejectedChanges")) {
+		const double index = item.at("index").get<double>();
+		if (index >= static_cast<double>(changes.size()) || reasons.count(index)) throw AppError::bad_request("invalid_reconstruction_decision");
+		reasons.emplace(index, item.at("reason").get<std::string>());
+	}
+	Json kept = Json::array();
+	Json rejected = Json::array();
+	if (const Json* before = field(plan, "rejected"); before && !before->is_null())
+		for (const Json& item : *before) rejected.push_back(item);
+	Json added = Json::array();
+	for (std::size_t i = 0; i < changes.size(); ++i) {
+		const auto it = reasons.find(static_cast<double>(i));
+		if (it == reasons.end()) {
+			kept.push_back(changes[i]);
+			continue;
+		}
+		for (const Json& id : changes[i].at("fragmentIds")) added.push_back(Json{ { "fragmentId", id }, { "reason", it->second } });
+	}
+	for (Json& item : added) rejected.push_back(std::move(item));
+	Json out = plan;
+	out["changes"] = std::move(kept);
+	out["rejected"] = std::move(rejected);
+	return out;
+}
+
+//versionBatch の段: lock は FOR UPDATE を付けて読み、行が条件に合わなければ 409。affected は変わった行の数を確かめる
+void lock_check(Connection& db, const std::string& sql, const std::vector<Json>& args, const std::function<bool(const std::vector<std::string>&)>& ok) {
+	if (!ok(first_column(db, sql + " FOR UPDATE", args))) throw AppError::conflict("spec_version_conflict");
+}
+void expect_affected(Connection& db, const std::string& sql, const std::vector<Json>& args) {
+	if (first_column(db, sql + " RETURNING 1", args).size() != 1) throw AppError::conflict("spec_version_conflict");
+}
+void exec_with(Connection& db, const std::string& sql, const std::vector<Json>& args) { first_column(db, sql, args); }
+
+void version_start(Connection& db, const std::string& pid, const Head& head) {
+	lock_check(db, "SELECT id FROM projects WHERE id=? AND deleted_at IS NULL", { Json(pid) }, [](const auto& rows) { return rows.size() == 1; });
+	exec_with(db, "INSERT INTO spec_version_heads(project_id) VALUES(?) ON CONFLICT DO NOTHING", { Json(pid) });
+	expect_affected(db, "UPDATE spec_version_heads SET suppress=1 WHERE project_id=? AND revision=? AND suppress=0", { Json(pid), Json(head.revision) });
+}
+
+void version_finish(Connection& db, const std::string& pid, const Head& head, const std::string& kind, const Json& payload) {
+	const Head next = next_version(head, kind);
+	expect_affected(db, "UPDATE spec_version_heads SET major=?,minor=?,patch=?,revision=?,suppress=0 WHERE project_id=?",
+		{ Json(next.major), Json(next.minor), Json(next.patch), Json(next.revision), Json(pid) });
+	expect_affected(db, "INSERT INTO spec_version_logs(id,project_id,version,revision,kind,payload,created_at) VALUES(?,?,?,?,?,?,?)",
+		{ Json(new_ulid()), Json(pid), Json(version_label(next)), Json(next.revision), Json(kind == "minor" ? "reconstruction" : "release"),
+			Json(lapilli::json::stringify(payload)), Json(now_timestamp()) });
+}
+
+//confirmReconstruction
+std::string confirm_reconstruction(Connection& db, const std::string& pid, const Json& proposal, const Json& plan, const std::string& actor) {
+	const Json& material = proposal.at("material");
+	//先に資料が変わっていないかを見る (版の確定は下のトランザクションで行ごとに確かめ直す)
+	if (!deep_equal(reconstruction_material(db, pid, field(material, "sprintId"), field(proposal, "fragmentScope")), material))
+		throw AppError::conflict("reconstruction_source_changed");
+	Json rejected = Json::array();
+	if (const Json* r = field(plan, "rejected"); r && !r->is_null()) rejected = *r;
+	const Json& all_changes = plan.at("changes");
+	if (all_changes.empty() && rejected.empty()) throw AppError::bad_request("reconstruction_no_changes");
+	const Json& specs = material.at("specs");
+	std::vector<const Json*> changes;
+	for (const Json& change : all_changes) {
+		const Json* before = find_by(specs, "id", field(change, "specId"));
+		const Json* m = field(change, "measurements");
+		const Json* c = field(change, "contracts");
+		if (!before || before->at("title") != change.at("title") || before->at("description") != change.at("description") ||
+			(m && !deep_equal(*m, before->at("measurements"))) || (c && !deep_equal(*c, before->at("contracts")))) {
+			changes.push_back(&change);
+		}
+	}
+	const Head head = head_from(material.at("head"));
+	const std::string timestamp = now_timestamp();
+	const Head next = next_version(head, "minor");
+	const std::string version = version_label(next);
+	in_transaction(db, [&] {
+		version_start(db, pid, head);
+		for (const Json& spec : specs) {
+			lock_check(db, "SELECT id FROM specs WHERE id=? AND project_id=? AND version=? AND deleted_at IS NULL", { spec.at("id"), Json(pid), spec.at("version") },
+				[](const auto& rows) { return rows.size() == 1; });
+			const Json& domain_ids = spec.at("domainIds");
+			lock_check(db, "SELECT ref_id FROM spec_targets WHERE spec_id=? AND kind='domain' ORDER BY ref_id", { spec.at("id") }, [&](const auto& rows) {
+				Json list = Json::array();
+				for (const std::string& r : rows) list.push_back(r);
+				return lapilli::json::stringify(list) == lapilli::json::stringify(domain_ids);
+			});
+		}
+		for (const Json& fragment : material.at("fragments")) {
+			lock_check(db, "SELECT id FROM spec_fragments WHERE id=? AND project_id=? AND revision=?", { fragment.at("id"), Json(pid), fragment.at("revision") },
+				[](const auto& rows) { return rows.size() == 1; });
+		}
+		Json logs = Json::array();
+		for (const Json* change : changes) {
+			const Json* before = find_by(specs, "id", field(*change, "specId"));
+			const std::string id = before ? before->at("id").get<std::string>() : new_ulid();
+			lock_check(db, "SELECT id FROM domains WHERE id=? AND project_id=?", { change->at("domainId"), Json(pid) }, [](const auto& rows) { return rows.size() == 1; });
+			//計測・契約は省略なら既存のまま
+			const auto terms = [&](const char* key) {
+				const Json* v = field(*change, key);
+				if (v && !v->is_null()) return lapilli::json::stringify(*v);
+				if (before) {
+					const Json* b = field(*before, key);
+					if (b && !b->is_null()) return lapilli::json::stringify(*b);
+				}
+				return std::string("[]");
+			};
+			const std::string measurements = terms("measurements"), contracts = terms("contracts");
+			if (before) {
+				expect_affected(db, "UPDATE specs SET title=?,description=?,measurements=?,contracts=?,version=version+1,updated_at=? WHERE id=? AND project_id=? AND version=? AND deleted_at IS NULL",
+					{ change->at("title"), change->at("description"), Json(measurements), Json(contracts), Json(timestamp), Json(id), Json(pid), before->at("version") });
+			} else {
+				expect_affected(db, "INSERT INTO specs(id,project_id,code,title,description,measurements,contracts,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+					{ Json(id), Json(pid), Json("REC-" + id), change->at("title"), change->at("description"), Json(measurements), Json(contracts), Json(actor), Json(timestamp), Json(timestamp) });
+				expect_affected(db, "INSERT INTO spec_targets(spec_id,kind,ref_id) VALUES(?,?,?)", { Json(id), Json("domain"), change->at("domainId") });
+			}
+			Json after = *change;
+			after["id"] = id;
+			Json used = Json::array();
+			for (const Json& f : material.at("fragments")) {
+				bool hit = false;
+				for (const Json& fid : change->at("fragmentIds")) hit = hit || fid == f.at("id");
+				if (hit) used.push_back(f);
+			}
+			Json entry = Json::object();
+			entry["id"] = id;
+			entry["before"] = before ? *before : Json();
+			entry["after"] = std::move(after);
+			entry["fragments"] = std::move(used);
+			logs.push_back(std::move(entry));
+		}
+		Json integrated = Json::array();
+		for (const Json& change : all_changes) {
+			for (const Json& fragment : change.at("fragmentIds")) {
+				expect_affected(db, "INSERT INTO spec_reconstruction_fragments(fragment_id,reconstruction_id,disposition) VALUES(?,?,'integrated')", { fragment, proposal.at("id") });
+				integrated.push_back(fragment);
+			}
+		}
+		Json rejected_log = Json::array();
+		for (const Json& item : rejected) {
+			expect_affected(db, "INSERT INTO spec_reconstruction_fragments(fragment_id,reconstruction_id,disposition,reason) VALUES(?,?,'rejected',?)",
+				{ item.at("fragmentId"), proposal.at("id"), item.at("reason") });
+			Json entry = item;
+			const Json* f = find_by(material.at("fragments"), "id", &item.at("fragmentId"));
+			entry["content"] = f ? f->at("content") : Json();
+			rejected_log.push_back(std::move(entry));
+		}
+		expect_affected(db, "UPDATE spec_reconstructions SET confirmed_version=? WHERE id=? AND project_id=? AND confirmed_version IS NULL",
+			{ Json(version), proposal.at("id"), Json(pid) });
+		Json payload = Json::object();
+		payload["actor"] = actor;
+		payload["changes"] = std::move(logs);
+		payload["integratedFragments"] = std::move(integrated);
+		if (const Json* deferred = field(plan, "deferred")) payload["deferred"] = *deferred;
+		payload["rejected"] = std::move(rejected_log);
+		version_finish(db, pid, head, "minor", payload);
+	});
+	return version;
+}
+
+Json stored_proposal(const db::Row& row, int column) { return lapilli::json::parse(row.text(column)); }
+
+//sprintProposal: スプリントの未確定案、またはそのスプリントの断片だけを指定した外部案
+Json sprint_proposal(Connection& db, const std::string& pid, const std::string& sid) {
+	std::set<std::string> members;
+	for (const std::string& id : first_column(db, "SELECT fragment_id FROM spec_sprint_fragments WHERE sprint_id=?", { Json(sid) })) members.insert(id);
+	auto stmt = db.prepare("SELECT payload FROM spec_reconstructions WHERE project_id=? AND confirmed_version IS NULL ORDER BY id DESC LIMIT 50");
+	stmt.bind_all(pid);
+	std::vector<Json> rows;
+	stmt.for_each([&](const db::Row& r) { rows.push_back(stored_proposal(r, 0)); });
+	for (const Json& proposal : rows) {
+		const Json& material = proposal.at("material");
+		const Json* sprint = field(material, "sprintId");
+		if (sprint && sprint->is_string() && *sprint == sid) return proposal;
+		const Json* scope = field(proposal, "fragmentScope");
+		if (!js_truthy(sprint) && scope && scope->is_array() && !scope->empty()) {
+			bool all = true;
+			for (const Json& id : *scope) all = all && id.is_string() && members.count(id.get<std::string>());
+			if (all) return proposal;
+		}
+	}
+	return Json();
+}
+
+Reply list_versions(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	const std::string role = enter_sprints(db, ctx, pid);
+	const auto raw = hono_query(ctx.raw_query, "offset");
+	const double offset = raw ? lapilli::js_math::js_to_number(*raw) : 0;
+	if (!std::isfinite(offset) || std::trunc(offset) != offset || offset < 0) throw AppError::bad_request("invalid_page");
+	const Head head = read_spec_head(db, pid);
+	auto stmt = db.prepare("SELECT id,version,kind,payload,created_at FROM spec_version_logs WHERE project_id=? ORDER BY revision DESC LIMIT 21 OFFSET ?");
+	stmt.bind_text(1, pid);
+	bind_number(stmt, 2, offset);
+	Json logs = Json::array();
+	stmt.for_each([&](const db::Row& r) {
+		Json log = Json::object();
+		log["id"] = std::string(r.text(0));
+		log["version"] = std::string(r.text(1));
+		log["kind"] = std::string(r.text(2));
+		log["payload"] = lapilli::json::parse(r.text(3));
+		log["created_at"] = std::string(r.text(4));
+		logs.push_back(std::move(log));
+	});
+	const bool has_more = logs.size() > 20;
+	if (has_more) logs.erase(logs.begin() + 20, logs.end());
+	Json body = Json::object();
+	body["head"] = head_json(head);
+	body["version"] = version_label(head);
+	body["canEdit"] = has_role(version_edit_roles(), role);
+	body["hasMore"] = has_more;
+	body["logs"] = std::move(logs);
+	return json_reply(body);
+}
+
+Reply pending_reconstruction(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
+	Json body = Json::object();
+	if (const auto sid = hono_query(ctx.raw_query, "sprintId")) {
+		read_sprint(db, pid, *sid);
+		body["proposal"] = sprint_proposal(db, pid, *sid);
+		return json_reply(body);
+	}
+	auto stmt = db.prepare("SELECT payload FROM spec_reconstructions WHERE project_id=? AND confirmed_version IS NULL ORDER BY id DESC LIMIT 1");
+	stmt.bind_all(pid);
+	body["proposal"] = stmt.first([](const db::Row& r) { return stored_proposal(r, 0); }).value_or(Json());
+	return json_reply(body);
+}
+
+//確定していない案。無ければ 404、確定済みなら 409
+Json unconfirmed_proposal(Connection& db, const std::string& pid, const std::string& rid) {
+	auto stmt = db.prepare("SELECT payload,confirmed_version FROM spec_reconstructions WHERE id=? AND project_id=?");
+	stmt.bind_all(rid, pid);
+	const auto row = stmt.first([](const db::Row& r) {
+		return std::make_pair(stored_proposal(r, 0), r.optional_text(1));
+	});
+	if (!row) throw AppError::not_found("reconstruction_not_found");
+	if (row->second && !row->second->empty()) throw AppError::conflict("reconstruction_already_confirmed");
+	return row->first;
+}
+
+Reply confirm_route(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
+	const Json proposal = unconfirmed_proposal(db, pid, path_param(ctx, "rid"));
+	const std::string version = confirm_reconstruction(db, pid, proposal, proposal.at("plan"), local_identity().user_id);
+	return json_reply(Json{ { "version", version } });
+}
+
+const zod::Schema& decision_schema() {
+	using namespace zod;
+	static const auto schema = object({
+		{ "rejectedChanges", array(object({
+			{ "index", number()->int_()->min(0) },
+			{ "reason", string()->trim()->min(1)->max(2000) },
+		})->strict(), std::nullopt, 100) },
+	})->strict();
+	return *schema;
+}
+
+Reply decide_route(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
+	const Json decision = parse_body(ctx, decision_schema(), "invalid_reconstruction_decision");
+	const Json proposal = unconfirmed_proposal(db, pid, path_param(ctx, "rid"));
+	const Json plan = apply_decision(proposal.at("plan"), decision);
+	validate_reconstruction(proposal.at("material"), plan);
+	const std::string version = confirm_reconstruction(db, pid, proposal, plan, local_identity().user_id);
+	return json_reply(Json{ { "version", version } });
+}
+
+const zod::Schema& release_schema() {
+	using namespace zod;
+	static const auto schema = object({
+		{ "expectedRevision", number()->int_()->min(0) },
+		{ "note", string()->trim()->min(1)->max(2000) },
+	})->strict();
+	return *schema;
+}
+
+Reply release_route(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
+	const auto body = request_json(ctx);
+	const Json null_body(nullptr);
+	const zod::Result parsed = zod::safe_parse(release_schema(), body ? &*body : &null_body);
+	if (!parsed.success()) throw AppError::bad_request("release_note_required");
+	const Head head = read_spec_head(db, pid);
+	if (head.revision != parsed.data->at("expectedRevision").get<double>()) throw AppError::conflict("spec_version_conflict");
+	const Json payload = Json{ { "note", parsed.data->at("note") }, { "actor", local_identity().user_id } };
+	in_transaction(db, [&] {
+		version_start(db, pid, head);
+		version_finish(db, pid, head, "major", payload);
+	});
+	return json_reply(Json{ { "version", version_label(next_version(head, "major")) } });
+}
+
 }
 
 std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
@@ -565,6 +1115,12 @@ std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 	r.emplace_back("GET", sprints + "/{sid}", [&app](RequestContext& ctx) { return get_sprint(app, ctx); });
 	r.emplace_back("POST", sprints + "/{sid}/fragments", [&app](RequestContext& ctx) { return add_sprint_fragments(app, ctx); });
 	r.emplace_back("DELETE", sprints + "/{sid}/fragments/{fid}", [&app](RequestContext& ctx) { return remove_sprint_fragment(app, ctx); });
+	const std::string versions = "/api/projects/{pid}/spec-versions";
+	r.emplace_back("GET", versions, [&app](RequestContext& ctx) { return list_versions(app, ctx); });
+	r.emplace_back("GET", versions + "/reconstructions", [&app](RequestContext& ctx) { return pending_reconstruction(app, ctx); });
+	r.emplace_back("POST", versions + "/reconstructions/{rid}/confirm", [&app](RequestContext& ctx) { return confirm_route(app, ctx); });
+	r.emplace_back("POST", versions + "/reconstructions/{rid}/decide", [&app](RequestContext& ctx) { return decide_route(app, ctx); });
+	r.emplace_back("POST", versions + "/releases", [&app](RequestContext& ctx) { return release_route(app, ctx); });
 	return r;
 }
 

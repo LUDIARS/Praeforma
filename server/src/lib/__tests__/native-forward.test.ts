@@ -48,8 +48,14 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
-  assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), false);
+  // 仕様の版: 案の登録 (Claude を呼ぶものと外部案) だけ Node に残す
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions/reconstructions'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/r1/confirm'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/r1/decide'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/releases'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/external'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/objects'), true);
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/objects/o1'), true);
   assert.equal(isNativeRoute('DELETE', '/api/projects/p1/objects/o1'), true);

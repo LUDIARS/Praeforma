@@ -91,6 +91,11 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+\/results$/ },
+  // 仕様の版。案の登録 (POST /reconstructions・/reconstructions/external) は Node のメモリの多重実行の印を使うので Node に残す
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/[^/]+\/(confirm|decide)$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/releases$/ },
 ];
 
 /**
