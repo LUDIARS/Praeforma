@@ -743,6 +743,12 @@ const steps = [
     check: r => assert.equal(JSON.parse(r.body).error, 'unknown_scene') },
   { label: 'map read after mixed', method: 'GET', path: c => `${c.U}/scene-map`, status: 200,
     check: (r,c) => assert.deepEqual(JSON.parse(r.body).scenes.find(l => l.id === c.uxScene).position, {x:2,y:3}) },
+  ...['model.json', 'flow.mmd', 'spec.md'].flatMap(exportFile => [
+    { label: 'export ' + exportFile, method: 'GET', path: c => `${c.P}/export/${exportFile}`, status: 200, exportFile },
+    { label: 'export fixed ' + exportFile, method: 'GET', path: c => `${c.V}/export/${exportFile}?group=domain&direction=TB&download=1&download=0`,
+      status: 200, exportFile, download: exportFile !== 'model.json', asset: true },
+  ]),
+  { label: 'export gone', method: 'GET', path: c => `${c.G}/export/spec.md`, status: 200, exportFile: 'spec.md' },
 ];
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
@@ -841,7 +847,7 @@ function dataDesign(variant = 'ok') {
 function normalizer() {
   const ids = new Map();
   return (text) => text
-    .replace(/\b[0-9A-HJKMNP-TV-Z]{26}\b/g, (id) => {
+    .replace(/(?:\b|(?<=s_))[0-9A-HJKMNP-TV-Z]{26}\b/g, (id) => {
       if (!ids.has(id)) ids.set(id, `<id${ids.size + 1}>`);
       return ids.get(id);
     })
@@ -955,6 +961,9 @@ async function runMode(mode, pg, work) {
       const { Client } = serverRequire('pg');
       const db = new Client({ connectionString: url });
       await db.connect();
+      await db.query(`INSERT INTO layouts (id,project_id,name) VALUES ('ex-😀',$1,'亜|"'),('ex-b',$1,'一')`, [vProject.id]);
+      await db.query(`INSERT INTO transitions (id,project_id,from_layout_id,to_layout_id,condition) VALUES ('ex-t',$1,'ex-b','ex-😀','a|b')`, [vProject.id]);
+      await db.query(`INSERT INTO cc_links (id,project_id,target_kind,target_id,cc_kind,cc_id) VALUES ('ex-c',$1,'layout','ex-b','taskflow_task','B-2')`, [vProject.id]);
       await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
       await db.query(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1`, [vProject.id]);
       await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
@@ -1049,13 +1058,18 @@ async function runMode(mode, pg, work) {
       });
       if (step.status) assert.equal(res.status, step.status, step.label);
       if (step.check) step.check(res, ctx);
+      if (step.exportFile) {
+        assert.equal(res.headers['content-disposition'], step.download ? `attachment; filename="${step.exportFile}"` : undefined);
+        assert.equal(res.headers['content-type'], step.exportFile === 'flow.mmd' ? 'text/vnd.mermaid; charset=utf-8'
+          : step.exportFile === 'spec.md' ? 'text/markdown; charset=utf-8' : 'application/json');
+      }
       if (step.asset) {
         const headers = ['content-type', 'cache-control', 'cdn-cache-control', 'cloudflare-cdn-cache-control', 'expires', 'pragma'];
         transcript.push(JSON.stringify([headers.map(h => res.headers[h]), res.bytes.toString('base64')]));
       }
       if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
       if (step.pick && res.status < 300) Object.assign(ctx, step.pick(JSON.parse(res.body)));
-      transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${normalize(res.body)}`);
+      transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${step.asset ? "<bytes>" : normalize(res.body)}`);
     }
 
     // 最後の DB の行 (audit_log は書いた順、domains は project と名前の順)

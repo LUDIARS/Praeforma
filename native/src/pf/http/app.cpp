@@ -10,6 +10,7 @@
 #include "pf/routes/fragment_core.hpp"
 #include "pf/routes/ux_design.hpp"
 #include "pf/routes/scene_map.hpp"
+#include "pf/routes/export.hpp"
 #include "pf/routes/read_core.hpp"
 #include "pf/routes/write_core.hpp"
 
@@ -57,6 +58,7 @@ portus::HttpServerOptions make_server_options(const AppContext& app, const portu
 	for (auto& route : routes::manual_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : routes::acceptance_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : routes::scene_map_routes(app)) api_routes.push_back(std::move(route));
+	for (auto& route : routes::export_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : api_routes) {
 		//空の段を含むパスは Node 版では API に当たらないので、静的配信 (SPA フォールバック) として返す
 		auto handler = route.handler;

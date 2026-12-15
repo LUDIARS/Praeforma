@@ -30,6 +30,7 @@ struct Table {
 };
 
 const Table& scene_documents();
+const Table& cc_links();
 const Table& projects();
 const Table& project_members();
 const Table& domains();
