@@ -65,7 +65,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-  // UX 設計のうち外のサービス (Claude・Anatomia) を呼ばないもの。解析・画像解析・Anatomia の根拠は Node に残す
+  // UX 設計のうち外のサービス (Claude・Anatomia) を呼ばないもの。解析・画像解析 (候補を作るところ)・Anatomia の根拠は Node に残す
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/workspace$/ },
@@ -75,6 +75,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/proposals\/[^/]+\/decisions$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/evidence$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis\/[^/]+\/apply$/ },
 ];
 
 /**
