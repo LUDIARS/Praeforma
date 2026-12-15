@@ -251,7 +251,7 @@ void check_canvas_references(const Json& v, zod::Context& ctx) {
 	}
 }
 
-const zod::Schema& canvas_schema() {
+zod::SchemaPtr canvas_schema_ptr() {
 	using namespace zod;
 	static const auto schema = [] {
 		const auto position = [] { return number()->finite()->min(-100'000)->max(100'000); };
@@ -315,8 +315,10 @@ const zod::Schema& canvas_schema() {
 			{ "transitions", array(transition, std::nullopt, 2000) },
 		})->strict(), check_canvas_references);
 	}();
-	return *schema;
+	return schema;
 }
+
+const zod::Schema& canvas_schema() { return *canvas_schema_ptr(); }
 
 //scenarioExperienceIssues: 合わせた後の値で見る (PATCH の一部だけの編集で決まりを抜けない)
 std::optional<std::string> experience_issue(const std::string& category, const std::string& experience, const std::string& visual_direction) {
@@ -970,6 +972,12 @@ Reply apply_image_analysis(const AppContext& app, RequestContext& ctx) {
 	if (!updated) throw AppError::conflict("ux_canvas_revision_conflict");
 	return json_reply(Json{ { "canvas", *updated } });
 }
+}
+
+zod::SchemaPtr design_canvas_schema() { return canvas_schema_ptr(); }
+
+Json review_workspace(Connection& db, const std::string& pid, const std::string& sid) {
+	return read_workspace(db, pid, sid);
 }
 
 std::vector<portus::RouteDef> ux_design_routes(const AppContext& app) {

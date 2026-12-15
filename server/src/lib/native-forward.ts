@@ -103,6 +103,11 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/export\/spec.md$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/export\/model.json$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/definition-todos$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/required-parts$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay\/manifest$/ },
 ];
 
 /**

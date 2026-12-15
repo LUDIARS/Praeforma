@@ -36,6 +36,14 @@ function img(type, pad = 0, size = 0) {
   return `data:image/${type};base64,${bytes.toString('base64')}`;
 }
 
+function editorInput(c, expected_revision = 0, extra = {}) {
+  return { canvas: uxCanvas(c, 'ok', expected_revision),
+    sources: [{ id: 'src', frameId: 'f1', fingerprint: null, image: img('webp'), runtime: null, notes: [] }],
+    layers: [{ id: 'layer', frameId: 'f1', layoutId: c.uxScene, layoutFrameId: 'f0' }],
+    web: { version: 1, variants: [{ frameId: 'f1', nodes: [] }],
+      styles: [{ className: 'example', device: 'mobile', declarations: { color: ' red ' } }] }, ...extra };
+}
+const editorPath = c => `${c.U}/layouts/${c.uxLegacy}/scene-editor`;
 const steps = [
   { label: 'create root', method: 'POST', path: (c) => `${c.P}/domains`, save: 'root',
     body: { name: 'Root', color: '#112233', required_attrs: [{ name: 'hp', type: 'number', default: 1e21, extra: 1 }, { name: 'kind', type: 'enum', enum: ['a', 'b'] }],
@@ -757,6 +765,54 @@ const steps = [
       if (key === 'U') assert.ok(items.some(i => i.kind === 'unclassified-domain'));
     },
   })),
+  { label: 'editor inherited', method: 'GET', path: c => `${c.P}/layouts/${c.main}/scene-editor`, status: 200 },
+  { label: 'editor required', method: 'GET', path: c => `${c.P}/layouts/${c.main}/scene-editor/required-parts`, status: 200 },
+  { label: 'editor foreign', method: 'GET', path: c => `${c.U}/layouts/${c.otherLayout}/scene-editor`, status: 404 },
+  { label: 'editor designer', method: 'PUT', path: c => `${c.D}/layouts/${c.dLayout}/scene-editor`, body: {}, status: 403 },
+  { label: 'editor invalid', method: 'PUT', path: editorPath, body: { canvas: {}, sources: [{}] }, status: 400 },
+  { label: 'editor CSS', method: 'PUT', path: editorPath, status: 400, body: c => {
+    const data = editorInput(c);
+    data.web.styles[0].declarations = { unknown: 'x', color: 'url(x)' };
+    return data;
+  } },
+  { label: 'editor invalid runtime', method: 'PUT', path: editorPath, status: 400, body: c => {
+    const data = editorInput(c);
+    data.sources[0].runtime = { version: 1, source: 'test', capturedAt: '2025-02-29T12:00:00Z',
+      viewport: { width: 10, height: 10 }, nodes: [{ id: 'a', parentId: 'a', label: 'a', kind: 'box',
+        bounds: { x: 0, y: 0, width: 1, height: 1 }, ontologyRef: null, sampleText: null }] };
+    return data;
+  } },
+  { label: 'editor invalid DOM', method: 'PUT', path: editorPath, status: 400, body: c => {
+    const data = editorInput(c);
+    data.web.variants[0].nodes.push({ id: 'item', parentId: 'item', tag: 'br', text: 'bad', attributes: {}, classes: [] });
+    return data;
+  } },
+  { label: 'editor self', method: 'PUT', path: editorPath, status: 400, body: c => {
+    const data = editorInput(c);
+    data.layers[0].layoutId = c.uxLegacy;
+    return data;
+  } },
+  { label: 'editor save', method: 'PUT', path: editorPath, status: 200, body: c => editorInput(c) },
+  { label: 'editor capture', method: 'GET', path: c => `${c.U}/scene-map/scenes/${c.uxLegacy}/capture`, status: 200, asset: true },
+  { label: 'editor stale', method: 'PUT', path: editorPath, status: 409, body: c => editorInput(c) },
+  { label: 'editor mixed layers', method: 'PUT', path: editorPath, status: 400, body: c => {
+    const data = editorInput(c,1);
+    data.layers.push({ ...data.layers[0], id: 'foreign', layoutId: c.otherLayout });
+    return data;
+  }, check: r => assert.equal(JSON.parse(r.body).error, 'unknown_scene_layer_layout') },
+  { label: 'editor read after mixed', method: 'GET', path: editorPath, status: 200, check: r => assert.equal(JSON.parse(r.body).document.canvas.revision, 1) },
+  { label: 'editor update', method: 'PUT', path: editorPath, status: 200, body: c => editorInput(c,1,{ layers: [] }) },
+  ...['P','U','V'].map(key => ({ label: 'review manifest ' + key, method: 'GET',
+    path: c => `${c[key]}/review-overlay/manifest`, status: 200, manifest: true })),
+  { label: 'review deleted', method: 'GET', path: c => `${c.G}/review-overlay`, status: 404 },
+  { label: 'review deleted manifest', method: 'GET', path: c => `${c.G}/review-overlay/manifest`, status: 404 },
+  { label: 'review all', method: 'GET', path: c => `${c.U}/review-overlay`, status: 200 },
+  { label: 'review foreign', method: 'GET', path: c => `${c.U}/review-overlay?layout_id=${c.otherLayout}`, status: 404 },
+  { label: 'review inherited', method: 'GET', path: c => `${c.P}/review-overlay?layout_id=${c.main}`, status: 200 },
+  { label: 'review linked', method: 'GET', path: c => `${c.U}/review-overlay?layout_id=${c.uxLegacy}`, status: 200 },
+  { label: 'review tela', method: 'GET', path: c => `${c.U}/review-overlay?format=tela`, status: 200 },
+  { label: 'review frame', method: 'GET', path: c => `${c.U}/review-overlay?layout_id=${c.uxLegacy}&format=tela&frame_id=f1`, status: 200 },
+  { label: 'review missing frame', method: 'GET', path: c => `${c.U}/review-overlay?format=tela&frame_id=nope`, status: 400 },
 ];
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
@@ -870,6 +926,7 @@ async function runMode(mode, pg, work) {
   const nodePort = await freePort();
   const nativePort = await freePort();
   const common = {
+    PRAEFORMA_ACTIO_URL: '', PRAEFORMA_ACTIO_CLIENT_ID: '', PRAEFORMA_ACTIO_CLIENT_SECRET: '',
     PRAEFORMA_LOCAL_MODE: '1',
     PRAEFORMA_LOCAL_STORAGE: 'postgres',
     PRAEFORMA_DATABASE_URL: url,
@@ -892,6 +949,15 @@ async function runMode(mode, pg, work) {
     children.push(node);
     await waitHealthy(nodePort, node, `node(${mode})`);
     const target = mode === 'native' ? nativePort : nodePort;
+    // 版のハッシュには構成ごとに異なる ID と時刻が入る。同じ DB に対する Node の実応答と比較してから伏せる。
+    let oraclePort = nodePort;
+    if (mode === 'fwd') {
+      oraclePort = await freePort();
+      const oracle = start('oracle', process.execPath, ['--import', 'tsx', 'server/src/local.ts'],
+        { ...common, PRAEFORMA_NATIVE_URL: '', PRAEFORMA_PORT: String(oraclePort) });
+      children.push(oracle);
+      await waitHealthy(oraclePort, oracle, 'oracle');
+    }
     const normalize = normalizer();
 
     // 下ごしらえ (どの構成でも Node 版の API で作る。プロジェクトの作成はまだ移していない)
@@ -1064,6 +1130,12 @@ async function runMode(mode, pg, work) {
       const res = await send(step.via === 'node' ? nodePort : target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
         throw new Error(`step "${step.label}" (${mode}): ${e.message}`);
       });
+      if (step.manifest) {
+        const oracle = await send(oraclePort, 'GET', step.path(ctx), JSON_HEADERS);
+        assert.equal(oracle.status, 200);
+        assert.deepEqual(res.bytes, oracle.bytes, step.label);
+        res.body = res.body.replace(/"revision":"[0-9a-f]{64}"/g, '"revision":"<verified>"');
+      }
       if (step.status) assert.equal(res.status, step.status, step.label);
       if (step.check) step.check(res, ctx);
       if (step.exportFile) {
@@ -1085,6 +1157,7 @@ async function runMode(mode, pg, work) {
     const db = new Client({ connectionString: url });
     await db.connect();
     const dump = async (sql) => (await db.query(sql)).rows.map((r) => normalize(JSON.stringify(r.row)));
+    transcript.push('-- scenes', ...await dump('SELECT row_to_json(d) AS row FROM scene_documents d ORDER BY layout_id'));
     transcript.push('-- positions', ...await dump('SELECT row_to_json(p) AS row FROM scene_map_positions p JOIN layouts l ON p.layout_id=l.id ORDER BY l.name'));
     transcript.push('-- domains', ...await dump(`SELECT row_to_json(d) AS row FROM domains d JOIN projects p ON p.id = d.project_id ORDER BY p.name, d.name`));
     transcript.push('-- objects', ...await dump(`SELECT row_to_json(o) AS row FROM objects o JOIN projects p ON p.id = o.project_id ORDER BY p.name, o.label`));
