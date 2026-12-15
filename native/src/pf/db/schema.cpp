@@ -7,6 +7,22 @@ namespace {
 using K = ColumnKind;
 }
 
+const Table& cc_links() {
+	static const Table t{ "cc_links", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "ccKind", "cc_kind", K::text },
+		{ "ccId", "cc_id", K::text },
+		{ "status", "status", K::text },
+		{ "lastSyncedAt", "last_synced_at", K::timestamptz },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 const Table& scene_documents() {
 	static const Table t{ "scene_documents", {
 		{ "layoutId", "layout_id", K::text },
