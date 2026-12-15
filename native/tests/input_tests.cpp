@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "pf/utf8_path.hpp"
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/http/hono_query.hpp"
@@ -15,7 +16,7 @@ using lapilli::Json;
 namespace {
 
 Json fixtures() {
-	std::ifstream in(PF_TEST_FIXTURES "/text.json", std::ios::binary);
+	std::ifstream in(pf::utf8_path(PF_TEST_FIXTURES "/text.json"), std::ios::binary);
 	std::stringstream ss;
 	ss << in.rdbuf();
 	return lapilli::json::parse(ss.str());

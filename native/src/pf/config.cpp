@@ -3,15 +3,23 @@
 #include <cstdlib>
 #include <stdexcept>
 
+#ifdef _WIN32
+#include "lapilli/process.hpp"
+#endif
 #include "lapilli/text.hpp"
 #include "pf/local_access.hpp"
 
 namespace pf {
 
 std::optional<std::string> process_env(const std::string& name) {
+#ifdef _WIN32
+	// Lapilli reads GetEnvironmentStringsW and converts to UTF-8. getenv uses the active code page.
+	return lapilli::process::env_get(lapilli::process::current_environment(), name);
+#else
 	const char* value = std::getenv(name.c_str());
 	if (!value) return std::nullopt;
 	return std::string(value);
+#endif
 }
 
 namespace {

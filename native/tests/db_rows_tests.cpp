@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "pf/utf8_path.hpp"
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/db/pg.hpp"
@@ -26,7 +27,7 @@ TEST_CASE("iso_from_ms: JSON.stringify(new Date(ms)) と同じ") {
 }
 
 TEST_CASE("timestamptz: Postgres のテキスト出力に new Date() を当てた結果と同じ (tests/fixtures/text.json)") {
-	std::ifstream in(PF_TEST_FIXTURES "/text.json", std::ios::binary);
+	std::ifstream in(pf::utf8_path(PF_TEST_FIXTURES "/text.json"), std::ios::binary);
 	std::stringstream ss;
 	ss << in.rdbuf();
 	const Json f = lapilli::json::parse(ss.str());

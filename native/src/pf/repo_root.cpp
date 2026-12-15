@@ -1,3 +1,4 @@
+#include "pf/utf8_path.hpp"
 #include "pf/repo_root.hpp"
 
 #include <system_error>
@@ -48,7 +49,7 @@ std::optional<fs::path> search_upwards(fs::path dir) {
 
 std::optional<fs::path> resolve_repo_root(const EnvLookup& env) {
 	if (const auto explicit_root = env("PRAEFORMA_REPO_ROOT"); explicit_root && !explicit_root->empty()) {
-		const fs::path dir = fs::absolute(fs::path(*explicit_root));
+		const fs::path dir = fs::absolute(utf8_path(*explicit_root));
 		if (looks_like_repo_root(dir)) return dir;
 		return std::nullopt;
 	}
