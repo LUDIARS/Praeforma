@@ -89,6 +89,10 @@ test('企画概要書の材料が変わる書き込み (specs の作成・更新
   assert.equal(materialChangeProject('GET', '/api/projects/p1/constraints'), null);
   assert.equal(materialChangeProject('PUT', '/api/projects/p1/ux-goal'), 'p1');
   assert.equal(materialChangeProject('GET', '/api/projects/p1/ux-goal'), null);
+  // ビジュアルは登録では知らせず、更新・削除で知らせる (routes/project-visuals.ts)
+  assert.equal(materialChangeProject('POST', '/api/projects/p1/visuals'), null);
+  assert.equal(materialChangeProject('PUT', '/api/projects/p1/visuals/v1'), 'p1');
+  assert.equal(materialChangeProject('DELETE', '/api/projects/p1/visuals/v1'), 'p1');
 });
 
 test('C++ で成功した specs の書き込みは、Node 版の自動更新に知らせる (失敗は知らせない)', async () => {

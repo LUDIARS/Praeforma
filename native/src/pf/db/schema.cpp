@@ -262,4 +262,25 @@ const Table& data_designs() {
 	return t;
 }
 
+const Table& project_visuals() {
+	static const Table t{ "project_visuals", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "kind", "kind", K::text },
+		{ "label", "label", K::text },
+		{ "note", "note", K::text },
+		{ "featured", "featured", K::boolean },
+		{ "mimeType", "mime_type", K::text },
+		{ "byteSize", "byte_size", K::integer },
+		{ "digest", "digest", K::text },
+		{ "dataUrl", "data_url", K::text },
+		{ "revision", "revision", K::integer },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+		{ "deletedAt", "deleted_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }

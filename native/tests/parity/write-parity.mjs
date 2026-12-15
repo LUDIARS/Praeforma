@@ -23,6 +23,17 @@ const PUBLIC_URL = 'https://pf.example.test';
 const JSON_HEADERS = { origin: PUBLIC_URL, 'content-type': 'application/json' };
 
 // 手順。各手順は前の手順の応答から id を拾える (ctx)。raw は JSON にせずそのまま送る本文
+// 画像の先頭 (署名) と、data URL を作る。pad で末尾の '=' を出す長さに、size で中身の大きさを決める
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1];
+const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49];
+const WEBP = [...Buffer.from('RIFF'), 4, 0, 0, 0, ...Buffer.from('WEBP'), 0x56, 0x50, 0x38];
+function img(type, pad = 0, size = 0) {
+  const head = { png: PNG, jpeg: JPEG, webp: WEBP }[type];
+  const bytes = Buffer.alloc(Math.max(size, head.length + pad));
+  Buffer.from(head).copy(bytes);
+  return `data:image/${type};base64,${bytes.toString('base64')}`;
+}
+
 const steps = [
   { label: 'create root', method: 'POST', path: (c) => `${c.P}/domains`, save: 'root',
     body: { name: 'Root', color: '#112233', required_attrs: [{ name: 'hp', type: 'number', default: 1e21, extra: 1 }, { name: 'kind', type: 'enum', enum: ['a', 'b'] }],
@@ -379,6 +390,58 @@ const steps = [
   { label: 'data-design save deleted project', method: 'PUT', path: (c) => `${c.G}/data-design`, body: { definition: { schemaVersion: 2 }, expectedRevision: 0 } },
   { label: 'data-design project not mine', method: 'PUT', path: () => '/api/projects/missing/data-design', body: {} },
   { label: 'data-design broken storage', method: 'GET', path: (c) => `${c.D}/data-design` },
+  // ビジュアル素材 (routes/project-visuals.ts)。画像は data URL、版一致の更新・削除、版が使ったものは印だけ付けて残す
+  { label: 'visuals list empty-ish', method: 'GET', path: (c) => `${c.P}/visuals` },
+  { label: 'visual create png', delay: 5, method: 'POST', path: (c) => `${c.P}/visuals`, save: 'vis1', body: { kind: 'key_visual', label: ' Key ', dataUrl: img('png') } },
+  { label: 'visual create jpeg', delay: 5, method: 'POST', path: (c) => `${c.P}/visuals`, save: 'vis2', body: { kind: 'screenshot', label: 'Shot', note: ' n \n x ', featured: true, dataUrl: img('jpeg') } },
+  { label: 'visual create webp', delay: 5, method: 'POST', path: (c) => `${c.P}/visuals`, save: 'vis3', body: { kind: 'concept_art', label: 'Art', dataUrl: img('webp') } },
+  { label: 'visual create base64 remainder', delay: 5, method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'concept_art', label: 'Odd', dataUrl: `${img('png')}A` } },
+  { label: 'visual create padded', delay: 5, method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'concept_art', label: 'Pad', dataUrl: img('png', 1) } },
+  { label: 'visual bad signature', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: `data:image/png;base64,${Buffer.from(JPEG).toString('base64')}` } },
+  { label: 'visual empty image', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: 'data:image/png;base64,' } },
+  { label: 'visual only padding', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: 'data:image/png;base64,A==' } },
+  { label: 'visual gif', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: 'data:image/gif;base64,R0lGODlh' } },
+  { label: 'visual not data url', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: 'https://example.com/a.png' } },
+  { label: 'visual too many bytes', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: img('png', 0, 4 * 1024 * 1024 + 1) } },
+  { label: 'visual data url too long', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: `data:image/png;base64,${'A'.repeat(5_592_500)}` } },
+  // 本文全体の上限超え (413) は比べない。Node 版は読まなかった本文を 500 ms だけ読み捨てて接続を閉じるので、遅い環境では応答の前に切れる
+  { label: 'visual bad fields', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'logo', label: 'a\nb', note: 'x'.repeat(1001), featured: 'yes', extra: 1 } },
+  { label: 'visual blank label', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: '   ', dataUrl: img('png') } },
+  { label: 'visual long label', method: 'POST', path: (c) => `${c.P}/visuals`, body: { kind: 'key_visual', label: 'あ'.repeat(61), dataUrl: img('png') } },
+  { label: 'visual not json', method: 'POST', path: (c) => `${c.P}/visuals`, raw: '{' },
+  { label: 'visual one', method: 'GET', path: (c) => `${c.P}/visuals/${c.vis2}` },
+  { label: 'visual one missing', method: 'GET', path: (c) => `${c.P}/visuals/missing` },
+  { label: 'visual one other project', method: 'GET', path: (c) => `${c.P}/visuals/${c.otherVisual}` },
+  { label: 'visual update', method: 'PUT', path: (c) => `${c.P}/visuals/${c.vis1}`, body: { kind: 'concept_art', label: 'Key 2', note: ' memo ', featured: true, expectedRevision: 1 } },
+  { label: 'visual update stale', method: 'PUT', path: (c) => `${c.P}/visuals/${c.vis1}`, body: { kind: 'concept_art', label: 'Key 3', featured: false, expectedRevision: 1 } },
+  { label: 'visual update missing', method: 'PUT', path: (c) => `${c.P}/visuals/missing`, body: { kind: 'concept_art', label: 'K', featured: false, expectedRevision: 1 } },
+  { label: 'visual update other project', method: 'PUT', path: (c) => `${c.P}/visuals/${c.otherVisual}`, body: { kind: 'concept_art', label: 'K', featured: false, expectedRevision: 1 } },
+  { label: 'visual update no featured', method: 'PUT', path: (c) => `${c.P}/visuals/${c.vis1}`, body: { kind: 'concept_art', label: 'K', expectedRevision: 2 } },
+  { label: 'visual update bad revision', method: 'PUT', path: (c) => `${c.P}/visuals/${c.vis1}`, body: { kind: 'concept_art', label: 'K', featured: false, expectedRevision: 0 } },
+  { label: 'visual update dataUrl', method: 'PUT', path: (c) => `${c.P}/visuals/${c.vis1}`, body: { kind: 'concept_art', label: 'K', featured: false, expectedRevision: 2, dataUrl: img('png') } },
+  { label: 'visual delete no revision', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.vis2}` },
+  { label: 'visual delete bad revision', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.vis2}?expectedRevision=1.5` },
+  { label: 'visual delete zero revision', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.vis2}?expectedRevision=0` },
+  { label: 'visual delete stale', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.vis2}?expectedRevision=4` },
+  { label: 'visual delete hex revision', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.vis2}?expectedRevision=0x1&expectedRevision=9` },
+  { label: 'visual delete missing', method: 'DELETE', path: (c) => `${c.P}/visuals/missing?expectedRevision=1` },
+  { label: 'visual delete used by version', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.usedVisual}?expectedRevision=1` },
+  { label: 'visual delete used again', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.usedVisual}?expectedRevision=2` },
+  { label: 'visual one soft deleted', method: 'GET', path: (c) => `${c.P}/visuals/${c.usedVisual}` },
+  { label: 'visual update soft deleted', method: 'PUT', path: (c) => `${c.P}/visuals/${c.usedVisual}`, body: { kind: 'concept_art', label: 'K', featured: false, expectedRevision: 2 } },
+  { label: 'visual delete other project', method: 'DELETE', path: (c) => `${c.P}/visuals/${c.otherVisual}?expectedRevision=1` },
+  { label: 'visuals list after', method: 'GET', path: (c) => `${c.P}/visuals` },
+  { label: 'visual create as designer (last slot)', method: 'POST', path: (c) => `${c.D}/visuals`, body: { kind: 'key_visual', label: 'Last', dataUrl: img('webp') } },
+  { label: 'visual create as designer limit', method: 'POST', path: (c) => `${c.D}/visuals`, body: { kind: 'key_visual', label: 'Over', dataUrl: img('webp') } },
+  { label: 'visuals designer list', method: 'GET', path: (c) => `${c.D}/visuals` },
+  { label: 'visuals as viewer', method: 'GET', path: (c) => `${c.V}/visuals` },
+  { label: 'visual create as viewer', method: 'POST', path: (c) => `${c.V}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: img('png') } },
+  { label: 'visual update as viewer', method: 'PUT', path: (c) => `${c.V}/visuals/x`, body: {} },
+  { label: 'visual delete as viewer', method: 'DELETE', path: (c) => `${c.V}/visuals/x?expectedRevision=1` },
+  { label: 'visuals deleted project', method: 'GET', path: (c) => `${c.G}/visuals` },
+  { label: 'visual create deleted project', method: 'POST', path: (c) => `${c.G}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: img('png') } },
+  { label: 'visual delete deleted project', method: 'DELETE', path: (c) => `${c.G}/visuals/x?expectedRevision=1` },
+  { label: 'visuals project not mine', method: 'GET', path: () => '/api/projects/missing/visuals' },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -489,6 +552,8 @@ async function runMode(mode, pg, work) {
       await new Promise((r) => setTimeout(r, 5));
       ctx[key] = (await seed('POST', `${ctx.P}/spec-fragments`, { content: `seed ${n}`, sourceEventId: `00000000-0000-4000-8000-00000000000${n}` })).fragment.id;
     }
+    ctx.otherVisual = (await seed('POST', `/api/projects/${other.id}/visuals`, { kind: 'key_visual', label: 'Foreign', dataUrl: img('png') })).visual.id;
+    ctx.usedVisual = (await seed('POST', `${ctx.P}/visuals`, { kind: 'key_visual', label: 'Used', dataUrl: img('jpeg') })).visual.id;
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -516,6 +581,14 @@ async function runMode(mode, pg, work) {
       await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
       // 保存済みのデータ設計が形を外れている (Node 版は 500 data_design_invalid_storage)
       await db.query(`INSERT INTO data_designs (project_id, definition, revision, updated_by) VALUES ($1, '{"schemaVersion":2}', 1, 'someone')`, [dProject.id]);
+      // ビジュアル: Designer は上限の 1 つ手前 (削除の印の行は数えない)。usedVisual は企画概要書の版が使っている
+      await db.query(`INSERT INTO project_visuals (id, project_id, kind, label, mime_type, byte_size, digest, data_url, created_by, created_at, updated_at, deleted_at)
+        SELECT 'dv-' || lpad(n::text, 2, '0'), $1, 'screenshot', 'seed ' || n, 'image/png', 1, 'd', 'data:image/png;base64,iQ==', 'someone',
+          '2026-01-01T00:00:00Z'::timestamptz + n * interval '1 minute', '2026-01-01T00:00:00Z', CASE WHEN n = 30 THEN '2026-01-02T00:00:00Z'::timestamptz END
+        FROM generate_series(1, 30) n`, [dProject.id]);
+      await db.query(`INSERT INTO concept_sheets (id, project_id, payload, auto_update) VALUES ('cs-1', $1, '{}', false)`, [project.id]);
+      await db.query(`INSERT INTO concept_sheet_versions (sheet_id, rv, project_id, payload, visual_refs, kind, created_by)
+        VALUES ('cs-1', 1, $1, '{}', $2::jsonb, 'manual', 'someone')`, [project.id, JSON.stringify([{ visualId: ctx.usedVisual, digest: 'x' }])]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();
@@ -556,6 +629,7 @@ async function runMode(mode, pg, work) {
     transcript.push('-- spec_sprint_fragments', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT s.title, f.content, sf.added_by, sf.added_at FROM spec_sprint_fragments sf JOIN spec_sprints s ON s.id = sf.sprint_id JOIN spec_fragments f ON f.id = sf.fragment_id ORDER BY s.title, f.content) x`));
     transcript.push('-- spec_version_logs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, l.version, l.revision, l.kind, l.payload->'after'->>'content' AS content FROM spec_version_logs l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.revision) x`));
     transcript.push('-- data_designs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, d.definition::text AS definition, d.revision, d.updated_by, d.created_at, d.updated_at FROM data_designs d JOIN projects p ON p.id = d.project_id ORDER BY p.name) x`));
+    transcript.push('-- project_visuals', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, v.id, v.kind, v.label, v.note, v.featured, v.mime_type, v.byte_size, v.digest, md5(v.data_url) AS data_url, v.revision, v.created_by, v.created_at, v.updated_at, v.deleted_at FROM project_visuals v JOIN projects p ON p.id = v.project_id ORDER BY p.name, v.label) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

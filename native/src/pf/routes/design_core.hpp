@@ -1,5 +1,5 @@
 #pragma once
-//段3: 仕様・設計の群 (プロジェクトの制約・UX/Goal・データ設計)
+//段3: 仕様・設計の群 (プロジェクトの制約・UX/Goal・データ設計・ビジュアル素材)
 #include <vector>
 
 #include "pf/http/app.hpp"

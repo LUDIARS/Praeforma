@@ -35,6 +35,9 @@ bool has_empty_segment(const std::string& path) {
 portus::HttpServerOptions make_server_options(const AppContext& app, const portus::Logger& log) {
 	portus::HttpServerOptions options;
 	options.log = log;
+	//Node 版は全体の上限を持たず、ルートごとに bodyLimit で絞る (ビジュアルの登録は 5.3 MiB まで)。
+	//全体の上限はそれより広くし、ルートの上限は各ルートで見る (routes/route_util の enforce_body_limit)
+	options.max_body_bytes = 16 * 1024 * 1024;
 	options.middlewares = { no_store_responses(), local_origin_guard(app.config), local_cors(app.config), app_errors(log) };
 	options.routes.emplace_back("GET", "/api/health", [app](portus::RequestContext&) -> portus::Reply {
 		return hono_json(health_body(app));
