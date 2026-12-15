@@ -76,6 +76,11 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/proposals\/[^/]+\/decisions$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/evidence$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis\/[^/]+\/apply$/ },
+  // ドメインの定義のうち Anatomia を呼ばないもの。定義の保存 (PUT /:did) は Node に残す
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/domain-definitions$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/requirements\/[^/]+$/ },
 ];
 
 /**
