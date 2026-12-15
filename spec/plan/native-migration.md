@@ -72,7 +72,7 @@
 - constraints・ux-goal の書き込みも企画概要書の材料なので、`MATERIAL_CHANGE_ROUTES` に足した (段2の specs と同じ扱い)。
 - zod の `regex(re, message)` の message は fieldErrors にそのまま出る (`catchcopy_single_line`)。C++ の `regex` に message を足した。
 - 制約の一覧は SQL で作成順に読み、種類の順に安定ソートする (Node の `Array.prototype.sort` は安定)。
-- `hono/body-limit` は上限を超えると HTTPException(413) を投げ、`app.onError` は AppError でないものを 500 `internal_error` にする。C++ も 500 を返す (`route_util` の `enforce_body_limit`)。ビジュアルの登録だけは `onError` で 413 `scene_image_too_large` にしている。
+- `hono/body-limit` は上限を超えると HTTPException(413) を投げ、`app.onError` は AppError でないものを 500 `internal_error` にする。C++ も 500 を返す (`route_util` の `enforce_body_limit`)。ビジュアルの登録だけは `onError` で 413 `scene_image_too_large` にしている。この 413 は突き合わせで比べない。`@hono/node-server` は読まなかった本文を 500 ms だけ読み捨てて接続を閉じるので、遅い環境では応答の前に切れることがある。
 - Node の `Buffer.from(s, 'base64')` は 4 文字に満たない末尾の 1 文字を捨てる。C++ の data URL の読み取りも同じにした (`design_core.cpp` の `decode_scene_image`)。
 - 作成時刻で並ぶ一覧は、同じ ms に作った行が ULID の乱数で並ぶ。突き合わせの手順は作成を ms ずつずらす (`delay`)。
 - zod の `literal` と `discriminatedUnion` を足した。literal は値が無くても Required でなく `Invalid literal value, expected 1`。判別の値が当たらなければ `Invalid discriminator value. Expected ...` (位置は判別のキー)。
