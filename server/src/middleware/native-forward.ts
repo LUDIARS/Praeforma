@@ -60,6 +60,8 @@ export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialC
     const resHeaders: Record<string, string> = {};
     const type = res.headers.get('content-type');
     if (type) resHeaders['content-type'] = type;
+    const disposition = res.headers.get('content-disposition');
+    if (disposition) resHeaders['content-disposition'] = disposition;
     return c.newResponse(resBody, res.status as 200, resHeaders);
   };
 }
