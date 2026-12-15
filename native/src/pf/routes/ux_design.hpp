@@ -1,6 +1,6 @@
 #pragma once
 //段3: UX 設計 (routes/ux-design.ts) のうち、外のサービス (Claude・Anatomia) を呼ばないもの
-//  シナリオ・ユースケース・キャンバス・境界の判断・根拠の記録と、作業面の読み取り
+//  シナリオ・ユースケース・キャンバス (画像解析の候補の反映を含む)・境界の判断・根拠の記録と、作業面の読み取り
 #include <vector>
 
 #include "pf/http/app.hpp"

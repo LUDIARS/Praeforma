@@ -428,4 +428,20 @@ const Table& ux_evidence() {
 	return t;
 }
 
+const Table& ux_image_analyses() {
+	static const Table t{ "ux_image_analyses", {
+		{ "id", "id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "baseCanvasRevision", "base_canvas_revision", K::integer },
+		{ "imageFingerprint", "image_fingerprint", K::text },
+		{ "status", "status", K::text },
+		{ "candidates", "candidates", K::jsonb },
+		{ "errorCode", "error_code", K::text },
+		{ "requestedBy", "requested_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "completedAt", "completed_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }

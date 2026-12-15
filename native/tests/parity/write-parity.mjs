@@ -545,6 +545,21 @@ const steps = [
   { label: 'ux canvas as viewer', method: 'PUT', path: (c) => `${c.V}/ux-design/scenarios/x/canvas`, body: {} },
   { label: 'ux scenarios deleted project', method: 'GET', path: (c) => `${c.G}/ux-design/scenarios` },
   { label: 'ux scenarios project not mine', method: 'GET', path: () => '/api/projects/missing/ux-design/scenarios' },
+  // 画像解析の候補の反映 (解析の行は下ごしらえの SQL)。候補を作る解析そのものは Node に残す
+  { label: 'ux apply bad body', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: -1, candidate_ids: [] } },
+  { label: 'ux apply duplicate candidates', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1', ' c1 '] } },
+  { label: 'ux apply unknown candidate', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1', 'nope'] } },
+  { label: 'ux apply running', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-run/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1'] } },
+  { label: 'ux apply missing', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/nope/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1'] } },
+  { label: 'ux apply canvas conflict', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 5, candidate_ids: ['c1'] } },
+  { label: 'ux apply old analysis', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-old/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1'] } },
+  { label: 'ux apply broken candidate', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['bad'] } },
+  { label: 'ux apply duplicate element ids', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['dup'] } },
+  { label: 'ux apply dangling follow', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['dangling'] } },
+  { label: 'ux apply', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c2', 'c1'] } },
+  { label: 'ux apply again', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/canvas/image-analysis/img-1/apply`, body: { expected_canvas_revision: 2, candidate_ids: ['c1'] } },
+  { label: 'ux apply already applied', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc2}/canvas/image-analysis/img-x/apply`, body: { expected_canvas_revision: 1, candidate_ids: ['c1'] } },
+  { label: 'ux apply as viewer', method: 'POST', path: (c) => `${c.V}/ux-design/scenarios/x/canvas/image-analysis/y/apply`, body: {} },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
@@ -704,6 +719,7 @@ async function runMode(mode, pg, work) {
     ctx.uxScene = (await seed('POST', `${ctx.U}/layouts`, { name: 'UX scene' })).layout.id;
     ctx.seedSc = (await seed('POST', `${ctx.U}/ux-design/scenarios`, { name: 'Seeded', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' })).scenario.id;
     ctx.seedUc = (await seed('POST', `${ctx.U}/ux-design/scenarios/${ctx.seedSc}/use-cases`, { title: 'Seed', userIntent: 'u', trigger: 't', successOutcome: 's' })).use_case.id;
+    ctx.seedSc2 = (await seed('POST', `${ctx.U}/ux-design/scenarios`, { name: 'Seeded 2', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' })).scenario.id;
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -749,6 +765,23 @@ async function runMode(mode, pg, work) {
         FROM (VALUES ('pr-1', 'an-1', 'Core one', 'core', '2026-01-02T00:00:01Z'), ('pr-2', 'an-1', 'Support', 'supporting', '2026-01-02T00:00:02Z'),
           ('pr-3', 'an-old', 'Old', 'core', '2026-01-01T00:00:01Z'), ('pr-4', 'an-1', 'Maybe', 'generic', '2026-01-02T00:00:03Z')) AS v(id, an, name, cls, at)`,
         [ctx.seedSc, JSON.stringify([ctx.seedUc])]);
+      // UX: 画像解析の結果 (候補)。走っているもの・古い版のもの・反映済みのもの
+      {
+        const frame = (name) => ({ id: 'orig', name, description: '', states: [], x: 0, y: 0, width: 10, height: 10, viewport: { width: 1, height: 1 } });
+        const el = (id, extra = {}) => ({ id, frame_id: 'orig', kind: 'box', label: id, x: 1, y: 1, width: 1, height: 1, sample_text: null, dynamic: null, follow: null, ...extra });
+        const candidates = [
+          { id: 'c1', frame: frame('From image'), elements: [el('a'), el('b', { follow: { target_element_id: 'a', condition: 'c' } }), el('c', { dynamic: { enabled: false, source: null, update_condition: null } })] },
+          { id: 'dup', frame: frame('Dup'), elements: [el('a'), el('a', { label: 'again' })] },
+          { id: 'c2', frame: { ...frame('Second'), device: 'desktop' }, elements: [] },
+          { id: 'bad', frame: frame(''), elements: [] },
+          { id: 'dangling', frame: frame('D'), elements: [el('x', { follow: { target_element_id: 'zzz', condition: 'c' } })] },
+        ];
+        await db.query(`INSERT INTO ux_image_analyses (id, scenario_id, base_canvas_revision, image_fingerprint, status, candidates, requested_by) VALUES
+          ('img-1', $1, 1, 'fp', 'completed', $2::jsonb, 'someone'), ('img-run', $1, 1, 'pending', 'running', '[]', 'someone'),
+          ('img-old', $1, 0, 'fp', 'completed', $2::jsonb, 'someone'), ('img-x', $3, 1, 'fp', 'completed', $2::jsonb, 'someone')`,
+          [ctx.seedSc, JSON.stringify(candidates), ctx.seedSc2]);
+        await db.query(`UPDATE ux_canvases SET applied_image_analysis_ids = '["img-x"]' WHERE scenario_id = $1`, [ctx.seedSc2]);
+      }
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();

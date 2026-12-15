@@ -23,6 +23,7 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis/a1/apply'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/definition-todos'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);

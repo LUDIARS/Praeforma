@@ -840,6 +840,136 @@ Reply create_evidence(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "evidence", *created } }, 201);
 }
 
+
+const zod::Schema& image_apply_schema() {
+	using namespace zod;
+	static const auto schema = object({
+		{ "expected_canvas_revision", number()->int_()->min(0) },
+		{ "candidate_ids", array(string()->trim()->min(1), 1, 8) },
+	})->strict();
+	return *schema;
+}
+
+//{ ...value }: object はそのまま写し、配列は位置をキーにする。それ以外 (null・数など) は何も写さない
+Json js_spread(const Json* value) {
+	if (value && value->is_object()) return *value;
+	Json out = Json::object();
+	if (value && value->is_array())
+		for (std::size_t i = 0; i < value->size(); ++i) out[std::to_string(i)] = (*value)[i];
+	return out;
+}
+
+//Map のキーの比べ方 (SameValueZero)。nullptr は undefined。object・配列は同じものでなければ別
+bool same_key(const Json* a, const Json* b) {
+	if (!a || !b) return !a && !b;
+	if (a->is_object() || a->is_array() || b->is_object() || b->is_array()) return a == b;
+	return js_strict_eq(a, b);
+}
+
+//POST /scenarios/:scenarioId/canvas/image-analysis/:analysisId/apply: 画像解析の候補を新しい画面としてキャンバスへ足す
+Reply apply_image_analysis(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
+	const std::string sid = path_param(ctx, "scenarioId");
+	scenario_in_project(db, pid, sid);
+	const Json data = parse_body(ctx, image_apply_schema(), "bad_body");
+	const auto analysis = select_one(db, db::ux_image_analyses(),
+		"(\"ux_image_analyses\".\"id\" = ? AND \"ux_image_analyses\".\"scenario_id\" = ?)", { path_param(ctx, "analysisId"), sid });
+	if (!analysis || analysis->at("status") != "completed") throw AppError::not_found("ux_image_analysis_not_ready");
+	const Json& candidates = analysis->at("candidates");
+	std::set<std::string> selected_ids;
+	for (const Json& id : data.at("candidate_ids")) selected_ids.insert(id.get<std::string>());
+	if (selected_ids.size() != data.at("candidate_ids").size()) throw AppError::bad_request("duplicate_image_candidate");
+	//candidates.filter(c => selectedIds.has(c.id)): 配列でない・null の候補は TypeError (500)
+	if (!candidates.is_array()) throw std::runtime_error("candidates.filter is not a function");
+	std::vector<const Json*> selected;
+	for (const Json& candidate : candidates) {
+		if (candidate.is_null()) throw std::runtime_error("candidate is null");
+		const Json* id = prop(candidate, "id");
+		if (id && id->is_string() && selected_ids.count(id->get<std::string>())) selected.push_back(&candidate);
+	}
+	if (selected.size() != selected_ids.size()) throw AppError::bad_request("unknown_image_candidate");
+	const Json canvas = current_canvas(db, sid);
+	if (!js_strict_eq(&canvas.at("revision"), &data.at("expected_canvas_revision"))) throw AppError::conflict("ux_canvas_revision_conflict");
+	if (!js_strict_eq(&canvas.at("revision"), &analysis->at("baseCanvasRevision"))) throw AppError::conflict("ux_image_analysis_stale");
+	const Json& applied = canvas.at("appliedImageAnalysisIds");
+	if (applied.is_array())
+		for (const Json& id : applied)
+			if (js_strict_eq(&id, &analysis->at("id"))) throw AppError::conflict("ux_image_analysis_already_applied");
+	Json frames = canvas.at("frames").is_array() ? canvas.at("frames") : Json::array();
+	Json elements = canvas.at("elements").is_array() ? canvas.at("elements") : Json::array();
+	const std::string analysis_id = analysis->at("id").get<std::string>();
+	for (std::size_t index = 0; index < selected.size(); ++index) {
+		const Json& candidate = *selected[index];
+		const std::string frame_id = "image-" + analysis_id + "-" + std::to_string(index);
+		const Json* list = prop(candidate, "elements");
+		if (!list || !list->is_array()) throw std::runtime_error("candidate.elements.map is not a function");
+		//new Map(elements.map(e => [e.id, ulid()])): 同じ id は後の ulid が勝つ
+		std::vector<const Json*> keys;
+		std::vector<std::string> ulids;
+		for (const Json& element : *list) {
+			if (element.is_null()) throw std::runtime_error("element is null");
+			keys.push_back(prop(element, "id"));
+			ulids.push_back(new_ulid());
+		}
+		const auto lookup = [&](const Json* key) -> std::optional<std::string> {
+			std::optional<std::string> found;
+			for (std::size_t j = 0; j < keys.size(); ++j)
+				if (same_key(keys[j], key)) found = ulids[j];
+			return found;
+		};
+		Json frame = js_spread(prop(candidate, "frame"));
+		frame["id"] = frame_id;
+		frames.push_back(std::move(frame));
+		for (std::size_t k = 0; k < list->size(); ++k) {
+			const Json& element = (*list)[k];
+			Json out = js_spread(&element);
+			const auto id = lookup(keys[k]);
+			if (id) out["id"] = *id;
+			else out.erase("id");
+			out["frame_id"] = frame_id;
+			const Json* follow = prop(element, "follow");
+			if (js_truthy(follow)) {
+				const auto target = lookup(prop(*follow, "target_element_id"));
+				if (!target) throw AppError("image_candidate_reference_invalid", 502);
+				Json f = js_spread(follow);
+				f["target_element_id"] = *target;
+				out["follow"] = std::move(f);
+			} else {
+				out["follow"] = nullptr;
+			}
+			elements.push_back(std::move(out));
+		}
+	}
+	//足した後のキャンバスを canvasSchema で検査する (候補が崩れていれば 400)
+	Json merged_input = Json::object();
+	merged_input["expected_revision"] = canvas.at("revision");
+	merged_input["frames"] = std::move(frames);
+	merged_input["elements"] = std::move(elements);
+	merged_input["transitions"] = canvas.at("transitions");
+	const auto parsed = zod::safe_parse(canvas_schema(), &merged_input);
+	if (!parsed.success()) throw AppError::bad_request("bad_body", parsed.flatten());
+	const Json& merged = *parsed.data;
+	Json applied_ids = applied.is_array() ? applied : Json::array();
+	applied_ids.push_back(analysis_id);
+	const double revision = num(canvas.at("revision"));
+	auto stmt = db.prepare("UPDATE \"ux_canvases\" SET \"revision\" = ?, \"frames\" = ?, \"elements\" = ?, \"applied_image_analysis_ids\" = ?, "
+		"\"updated_by\" = ?, \"updated_at\" = ? WHERE (\"ux_canvases\".\"scenario_id\" = ? AND \"ux_canvases\".\"revision\" = ?) RETURNING " +
+		returning_all(db::ux_canvases()));
+	stmt.bind_number(1, revision + 1);
+	bind_value(stmt, 2, merged.at("frames"), true);
+	bind_value(stmt, 3, merged.at("elements"), true);
+	bind_value(stmt, 4, applied_ids, true);
+	stmt.bind_text(5, local_identity().user_id);
+	stmt.bind_text(6, now_timestamp());
+	stmt.bind_text(7, sid);
+	stmt.bind_number(8, revision);
+	const auto updated = stmt.first([](const db::Row& row) { return db::read_row(row, db::ux_canvases()); });
+	if (!updated) throw AppError::conflict("ux_canvas_revision_conflict");
+	return json_reply(Json{ { "canvas", *updated } });
+}
 }
 
 std::vector<portus::RouteDef> ux_design_routes(const AppContext& app) {
@@ -854,6 +984,8 @@ std::vector<portus::RouteDef> ux_design_routes(const AppContext& app) {
 	r.emplace_back("PUT", base + "/{scenarioId}/canvas", [&app](RequestContext& ctx) { return put_canvas(app, ctx); });
 	r.emplace_back("POST", base + "/{scenarioId}/proposals/{proposalId}/decisions", [&app](RequestContext& ctx) { return create_decision(app, ctx); });
 	r.emplace_back("POST", base + "/{scenarioId}/evidence", [&app](RequestContext& ctx) { return create_evidence(app, ctx); });
+	r.emplace_back("POST", base + "/{scenarioId}/canvas/image-analysis/{analysisId}/apply",
+		[&app](RequestContext& ctx) { return apply_image_analysis(app, ctx); });
 	return r;
 }
 
