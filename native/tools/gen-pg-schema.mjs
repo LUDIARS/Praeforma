@@ -22,6 +22,13 @@ const TABLES = [
   ['spec-fragment', 'specFragments', 'spec_fragments'],
   ['data-design', 'dataDesigns', 'data_designs'],
   ['project-visual', 'projectVisuals', 'project_visuals'],
+  ['ux-design', 'uxScenarios', 'ux_scenarios'],
+  ['ux-design', 'uxUseCases', 'ux_use_cases'],
+  ['ux-design', 'uxCanvases', 'ux_canvases'],
+  ['ux-design', 'uxAnalysisRuns', 'ux_analysis_runs'],
+  ['ux-design', 'uxBoundaryProposals', 'ux_boundary_proposals'],
+  ['ux-design', 'uxBoundaryDecisions', 'ux_boundary_decisions'],
+  ['ux-design', 'uxEvidence', 'ux_evidence'],
 ];
 
 const KIND = {

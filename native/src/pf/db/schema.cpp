@@ -283,4 +283,149 @@ const Table& project_visuals() {
 	return t;
 }
 
+const Table& ux_scenarios() {
+	static const Table t{ "ux_scenarios", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "name", "name", K::text },
+		{ "actor", "actor", K::text },
+		{ "category", "category", K::text },
+		{ "experience", "experience", K::text },
+		{ "visualDirection", "visual_direction", K::text },
+		{ "context", "context", K::text },
+		{ "goal", "goal", K::text },
+		{ "successOutcome", "success_outcome", K::text },
+		{ "sourceProjectKey", "source_project_key", K::text },
+		{ "sourceRefs", "source_refs", K::jsonb },
+		{ "status", "status", K::text },
+		{ "revision", "revision", K::integer },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_use_cases() {
+	static const Table t{ "ux_use_cases", {
+		{ "id", "id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "title", "title", K::text },
+		{ "userIntent", "user_intent", K::text },
+		{ "trigger", "trigger", K::text },
+		{ "preconditions", "preconditions", K::jsonb },
+		{ "successOutcome", "success_outcome", K::text },
+		{ "failureOutcomes", "failure_outcomes", K::jsonb },
+		{ "interruptionRecovery", "interruption_recovery", K::text },
+		{ "ordinal", "ordinal", K::integer },
+		{ "revision", "revision", K::integer },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_canvases() {
+	static const Table t{ "ux_canvases", {
+		{ "scenarioId", "scenario_id", K::text },
+		{ "revision", "revision", K::integer },
+		{ "frames", "frames", K::jsonb },
+		{ "elements", "elements", K::jsonb },
+		{ "transitions", "transitions", K::jsonb },
+		{ "appliedImageAnalysisIds", "applied_image_analysis_ids", K::jsonb },
+		{ "updatedBy", "updated_by", K::text },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_analysis_runs() {
+	static const Table t{ "ux_analysis_runs", {
+		{ "id", "id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "scenarioRevision", "scenario_revision", K::integer },
+		{ "useCaseIds", "use_case_ids", K::jsonb },
+		{ "useCaseRevisions", "use_case_revisions", K::jsonb },
+		{ "note", "note", K::text },
+		{ "visibility", "visibility", K::text },
+		{ "status", "status", K::text },
+		{ "anatomiaSourceRevision", "anatomia_source_revision", K::text },
+		{ "geniusQuery", "genius_query", K::jsonb },
+		{ "errorCode", "error_code", K::text },
+		{ "requestedBy", "requested_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "completedAt", "completed_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_boundary_proposals() {
+	static const Table t{ "ux_boundary_proposals", {
+		{ "id", "id", K::text },
+		{ "analysisId", "analysis_id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "useCaseIds", "use_case_ids", K::jsonb },
+		{ "name", "name", K::text },
+		{ "purpose", "purpose", K::text },
+		{ "classification", "classification", K::text },
+		{ "responsibilities", "responsibilities", K::jsonb },
+		{ "businessRules", "business_rules", K::jsonb },
+		{ "inScope", "in_scope", K::jsonb },
+		{ "outOfScope", "out_of_scope", K::jsonb },
+		{ "collaborations", "collaborations", K::jsonb },
+		{ "assumptions", "assumptions", K::jsonb },
+		{ "unresolvedQuestions", "unresolved_questions", K::jsonb },
+		{ "alternatives", "alternatives", K::jsonb },
+		{ "confidence", "confidence", K::integer },
+		{ "rationale", "rationale", K::text },
+		{ "existingDomainRefs", "existing_domain_refs", K::jsonb },
+		{ "geniusAssessments", "genius_assessments", K::jsonb },
+		{ "humanQuestions", "human_questions", K::jsonb },
+		{ "status", "status", K::text },
+		{ "revision", "revision", K::integer },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_boundary_decisions() {
+	static const Table t{ "ux_boundary_decisions", {
+		{ "id", "id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "proposalId", "proposal_id", K::text },
+		{ "action", "action", K::text },
+		{ "proposalRevision", "proposal_revision", K::integer },
+		{ "rationale", "rationale", K::text },
+		{ "resultBoundaries", "result_boundaries", K::jsonb },
+		{ "decidedBy", "decided_by", K::text },
+		{ "geniusPublishStatus", "genius_publish_status", K::text },
+		{ "geniusCardId", "genius_card_id", K::text },
+		{ "geniusError", "genius_error", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& ux_evidence() {
+	static const Table t{ "ux_evidence", {
+		{ "id", "id", K::text },
+		{ "scenarioId", "scenario_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "kind", "kind", K::text },
+		{ "sourceProjectKey", "source_project_key", K::text },
+		{ "sourceRevision", "source_revision", K::text },
+		{ "sourceRef", "source_ref", K::text },
+		{ "status", "status", K::text },
+		{ "scenarioRevision", "scenario_revision", K::integer },
+		{ "useCaseRevision", "use_case_revision", K::integer },
+		{ "canvasRevision", "canvas_revision", K::integer },
+		{ "payload", "payload", K::jsonb },
+		{ "recordedBy", "recorded_by", K::text },
+		{ "recordedAt", "recorded_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }
