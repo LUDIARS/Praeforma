@@ -7,6 +7,14 @@ import { isNativeRoute, materialChangeProject, nativeQuery, parseNativeUrl, shou
 import { nativeForward } from '../../middleware/native-forward.ts';
 
 test('native forward: 移したルートだけを転送する', () => {
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/review-overlay'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/review-overlay/manifest'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/review-overlay'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/x/scene-editor'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/x/scene-editor/required-parts'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/layouts/x/scene-editor'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/suggest-parts'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/analyze'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/definition-todos'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/definition-todos'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/export/flow.mmd'), true);

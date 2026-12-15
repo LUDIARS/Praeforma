@@ -59,6 +59,10 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/scene_map.cpp
 	src/pf/routes/export.cpp
 	src/pf/routes/definition_todos.cpp
+	src/pf/routes/scene_editor.cpp
+	src/pf/routes/review_overlay.cpp
+	src/pf/routes/review_tela.cpp
+	src/pf/routes/review_actio.cpp
 	src/pf/routes/read_core.cpp
 	src/pf/routes/route_util.cpp
 	src/pf/routes/ux_design.cpp

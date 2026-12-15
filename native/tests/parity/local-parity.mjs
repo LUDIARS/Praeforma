@@ -10,6 +10,7 @@
 //
 // 先に `npm ci` と `npm run build:web` が要る。Node 版が DB を作り、native はそれを開く。
 // 比べるもの: ステータス、本文 (health は port を除く)、Content-Type・キャッシュ無効化・CORS のヘッダ。
+import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -31,6 +32,19 @@ const work = mkdtempSync(join(tmpdir(), 'pf-parity-'));
 const children = [];
 let failures = 0;
 let pgServer = null;
+// 自分で立てたループバックの応答だけを使い、実際の Actio には接続しない。
+let expectedPath, reviewSpec;
+const actio = createServer((req, res) => {
+  if (req.url !== expectedPath || req.headers['x-api-client-id'] !== 'fixture' ||
+      req.headers['x-api-client-secret'] !== 'fixture' || req.headers['x-decided-by'] !== 'local-reviewer') {
+    res.writeHead(403).end();
+    return;
+  }
+  const item = { kind: 'spec', id: reviewSpec.id, title: reviewSpec.title, specificationRevision: 'r',
+    state: 'completed', tasks: [{ id: 't', title: 'Fix', status: 'done', isBacklog: false }], confirmation: null };
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify({ projectId: req.url.split('/').at(-3), items: [item, { ...item, id: 'absent' }] }));
+});
 try {
   pgServer = await startPostgres(join(work, 'pg'), values['pg-bindir']);
   migrate(pgServer.url);
@@ -48,7 +62,10 @@ try {
   mkdirSync(join(repos, 'plain-dir'), { recursive: true });
   mkdirSync(join(repos, 'Gitfile'), { recursive: true });
   writeFileSync(join(repos, 'Gitfile', '.git'), 'gitdir: ../linked-repo/.git\n');
+  await new Promise(resolve => actio.listen(0, '127.0.0.1', resolve));
   const common = {
+    PRAEFORMA_ACTIO_URL: `http://127.0.0.1:${actio.address().port}`,
+    PRAEFORMA_ACTIO_CLIENT_ID: 'fixture', PRAEFORMA_ACTIO_CLIENT_SECRET: 'fixture',
     PRAEFORMA_LOCAL_MODE: '1',
     PRAEFORMA_LOCAL_STORAGE: 'postgres',
     PRAEFORMA_DATABASE_URL: pgServer.url,
@@ -95,6 +112,7 @@ try {
       const strip = (t) => { const j = JSON.parse(t); delete j.port; return JSON.stringify(j); };
       bodyA = strip(bodyA); bodyB = strip(bodyB);
     }
+    if (c.path.startsWith('/assets/') && !a.bytes.equals(b.bytes)) diffs.push('asset bytes differ');
     if (bodyA !== bodyB) diffs.push(`body differs (${bodyA.length} vs ${bodyB.length} bytes): ${bodyA.slice(0, 120)} | ${bodyB.slice(0, 120)}`);
     for (const h of COMPARED_HEADERS) {
       const va = a.headers[h] ?? null;
@@ -160,7 +178,7 @@ try {
   const goneLay = (await post('POST', `${P}/layouts`, { name: 'Gone layout' })).layout;
   await post('DELETE', `${P}/layouts/${goneLay.id}`, undefined, [200, 204]);
   await post('POST', `${P}/specs`, { code: 'S-1', title: '一つ目', status: 'review', preconditions: ['前提'], targets: [{ kind: 'domain', ref_id: root.id }] });
-  await post('POST', `${P}/specs`, { code: 'S-2', title: 'two', targets: [{ kind: 'domain', ref_id: child.id }] });
+  await post('POST', `${P}/specs`, { code: 'S-2', title: 'two', targets: [{ kind: 'domain', ref_id: child.id }, { kind: 'object', ref_id: obj1.id }] });
   const m = (o) => ({ id: 'm1', subject: '', metric: 'Latency', unit: 'ms', method: '', period: '', target: '', observed: null, ...o });
   const c = (o) => ({ id: 'c1', subject: '', condition: '', judgement: '', reward: { content: '', amount: null, unit: null },
     grantTiming: '', exceptions: '', ...o });
@@ -189,7 +207,11 @@ try {
   await raw.query("UPDATE projects SET deleted_at = now() WHERE id = $1", [gone.id]);
   await raw.end();
 
+  reviewSpec = termsSpec;
+  expectedPath = `/api/teams/org-a/planning/praeforma/projects/${project.id}/implementation/service`;
   const apiPaths = [
+    `${P}/review-overlay`, `${P}/review-overlay?format=tela`, `${P}/review-overlay/manifest`,
+    `${P}/layouts/${lay1.id}/scene-editor`, `${P}/layouts/${lay1.id}/scene-editor/required-parts`,
     '/api/auth/me', P, `${P}/members`, `/api/projects/${other.id}`, '/api/projects/missing',
     `${P}/domains`, `${P}/domains/${root.id}`, `${P}/domains/${child.id}`, `${P}/domains/missing`, `/api/projects/${other.id}/domains`,
     `${P}/objects`, `${P}/objects?limit=1`, `${P}/objects?limit=1&offset=1`, `${P}/objects?domain=${root.id}`,
@@ -215,6 +237,13 @@ try {
   for (const path of apiPaths) {
     const [a, b, c] = await Promise.all([send(nodePort, 'GET', path, {}), send(nativePort, 'GET', path, {}), send(fwdPort, 'GET', path, {})]);
     const diffs = [];
+    if (path.endsWith('/required-parts') && !JSON.parse(a.body).some(item => item.id === obj1.id && item.spec === 'S-2 two')) {
+      diffs.push('placed actor missing from required parts');
+    }
+    if (path === `${P}/review-overlay`) {
+      const implementation = JSON.parse(a.body).implementation;
+      if (implementation?.state !== 'available' || implementation.items.length !== 1) diffs.push('invalid Actio fixture');
+    }
     for (const [name, other] of nativeDirectKnown.has(path) ? [['fwd', c]] : [['native', b], ['fwd', c]]) {
       if (a.status !== other.status) diffs.push(`${name}: status ${a.status} != ${other.status}`);
       if (a.body !== other.body) diffs.push(`${name}: body differs\n    node:   ${a.body.slice(0, 300)}\n    ${name}: ${other.body.slice(0, 300)}`);
@@ -243,6 +272,7 @@ try {
   console.error(String(e?.stack ?? e));
   for (const c of children) console.error(`--- ${c.label} log ---\n${c.log()}`);
 } finally {
+  actio.close();
   for (const c of children) c.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 300));
   try { pgServer?.stop(); } catch (e) { console.error(`pg_ctl stop failed: ${e}`); }
