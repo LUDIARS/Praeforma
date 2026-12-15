@@ -30,6 +30,12 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domain-definitions/d1/business-domains/b1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domain-definitions/d1/requirements/s1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domain-definitions/d1'), false);
+  // 機能マニュアル: 生成 (Claude を呼ぶ) だけ Node に残す
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/sources'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/m1'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/manuals/m1'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);

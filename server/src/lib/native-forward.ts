@@ -81,6 +81,10 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/requirements\/[^/]+$/ },
+  // 機能マニュアルのうち Claude を呼ばないもの。生成 (POST /generate) は Node に残す
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
 ];
 
 /**

@@ -7,7 +7,8 @@
 // ULID と時刻は毎回変わるので、出てきた順の記号 (<id1> …) と <ts> に置き換えてから比べる。
 //
 //   node native/tests/parity/write-parity.mjs --native <praeforma-native の実行ファイル> [--pg-bindir <dir>]
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -588,12 +589,59 @@ const steps = [
   { label: 'definitions link as viewer', method: 'PUT', path: (c) => `${c.V}/domain-definitions/x/requirements/y`, body: { linked: true } },
   { label: 'definitions assign deleted project', method: 'POST', path: (c) => `${c.G}/domain-definitions/x/business-domains/y` },
   { label: 'definitions project not mine', method: 'GET', path: () => '/api/projects/missing/domain-definitions' },
+  // 機能マニュアル (生成を除く)。行は下の SQL で入れる (根拠の要約は各構成の DB から計算する)
+  { label: 'manuals sources', method: 'GET', path: (c) => `${c.U}/manuals/sources` },
+  { label: 'manuals sources page', method: 'GET', path: (c) => `${c.U}/manuals/sources?limit=1&offset=1` },
+  { label: 'manuals sources fragment', method: 'GET', path: (c) => `${c.P}/manuals/sources?kind=fragment&kind=x&limit=2` },
+  { label: 'manuals sources fragment second', method: 'GET', path: (c) => `${c.P}/manuals/sources?kind=x&kind=fragment` },
+  { label: 'manuals sources fractional limit', method: 'GET', path: (c) => `${c.U}/manuals/sources?limit=1.5` },
+  { label: 'manuals sources bad offset', method: 'GET', path: (c) => `${c.U}/manuals/sources?offset=abc` },
+  { label: 'manuals sources as viewer', method: 'GET', path: (c) => `${c.V}/manuals/sources` },
+  { label: 'manuals list', method: 'GET', path: (c) => `${c.U}/manuals` },
+  { label: 'manuals list page', method: 'GET', path: (c) => `${c.U}/manuals?limit=2&offset=2` },
+  { label: 'manuals list fractional', method: 'GET', path: (c) => `${c.U}/manuals?offset=0.5` },
+  { label: 'manuals list as viewer', method: 'GET', path: (c) => `${c.V}/manuals` },
+  { label: 'manuals list deleted project', method: 'GET', path: (c) => `${c.G}/manuals` },
+  ...['man-cur', 'man-pub', 'man-same', 'man-old', 'man-none', 'man-missing', 'man-skill', 'man-frag', 'nope'].map((id) => (
+    { label: `manuals get ${id}`, method: 'GET', path: (c) => `${c.U}/manuals/${id}` })),
+  { label: 'manuals get fragment', method: 'GET', path: (c) => `${c.P}/manuals/man-frag` },
+  { label: 'manuals get as viewer', method: 'GET', path: (c) => `${c.V}/manuals/man-v-pub` },
+  { label: 'manuals get draft as viewer', method: 'GET', path: (c) => `${c.V}/manuals/man-v-draft` },
+  { label: 'manuals save proposal', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc(' Saved ') } },
+  { label: 'manuals save stale revision', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('Again') } },
+  { label: 'manuals save saved basis', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 2, basis: 'saved', document: manualDoc('Saved twice') } },
+  { label: 'manuals get after save', method: 'GET', path: (c) => `${c.U}/manuals/man-cur` },
+  { label: 'manuals save fragment', method: 'PUT', path: (c) => `${c.P}/manuals/man-frag`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('Fragment doc') } },
+  { label: 'manuals save outdated', method: 'PUT', path: (c) => `${c.U}/manuals/man-old`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals save no published', method: 'PUT', path: (c) => `${c.U}/manuals/man-none`, body: { expectedRevision: 1, basis: 'saved', document: manualDoc('x') } },
+  { label: 'manuals save no source', method: 'PUT', path: (c) => `${c.U}/manuals/man-none`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals save missing', method: 'PUT', path: (c) => `${c.U}/manuals/nope`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals save other project', method: 'PUT', path: (c) => `${c.U}/manuals/man-frag`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals save jargon', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 3, basis: 'proposal', document: manualDoc('API と DB',
+    'スキーマを見る。api は ſchema と KLI ではない。APIs や myDB は言葉の一部。<b>太字</b> と ``` と < a> と </x', 'API') } },
+  { label: 'manuals save invalid', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 0, basis: 'draft', extra: 1, document: {
+    ...manualDoc('t'.repeat(101), '  '), sections: [], diagram: { caption: 'c', steps: [{ label: 'a', branches: Array(5).fill({ condition: 'c', result: 'r' }) }], more: 1 } } } },
+  { label: 'manuals save wrong types', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: '3', basis: 'saved', document: { title: 1 } } },
+  { label: 'manuals save not json', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, raw: '{' },
+  { label: 'manuals save too large', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 3, basis: 'proposal', document: manualDoc('x'.repeat(100001)) } },
+  { label: 'manuals save as viewer', method: 'PUT', path: (c) => `${c.V}/manuals/man-v-pub`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals save deleted project', method: 'PUT', path: (c) => `${c.G}/manuals/x`, body: { expectedRevision: 1, basis: 'proposal', document: manualDoc('x') } },
+  { label: 'manuals spec changes', method: 'PATCH', path: (c) => `${c.U}/specs/${c.manSpec}`, body: { prev_version: 1, title: 'Manual spec changed' } },
+  { label: 'manuals get after spec change', method: 'GET', path: (c) => `${c.U}/manuals/man-cur` },
+  { label: 'manuals save after spec change', method: 'PUT', path: (c) => `${c.U}/manuals/man-cur`, body: { expectedRevision: 3, basis: 'saved', document: manualDoc('x') } },
+  { label: 'manuals list after', method: 'GET', path: (c) => `${c.U}/manuals` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
   { label: 'delete parent with child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}` },
   { label: 'list after', method: 'GET', path: (c) => `${c.P}/domains` },
 ];
+
+// 機能マニュアルの文書 (形の正しいもの。text で言い換えの検査を、heading で 2 つ目の欄を試す)
+function manualDoc(title, text = 'できること', heading = '使い方') {
+  return { title, purpose: '目的', sections: [{ heading, text }], diagram: { caption: '流れ', steps: [
+    { label: '押す', branches: [] }, { label: '見る', branches: [{ condition: '条件', result: '結果' }] }] } };
+}
 
 // UX 設計のキャンバス。variant で参照の誤り・形の誤り・別 project の場面を混ぜる
 function uxCanvas(c, variant, expected) {
@@ -753,6 +801,9 @@ async function runMode(mode, pg, work) {
       ctx[key] = (await seed('POST', `${ctx.U}/domains`, { name: `Def ${key}` })).domain.id;
     }
     ctx.uxSpec = (await seed('POST', `${ctx.U}/specs`, { code: 'U-1', title: 'UX spec', targets: [{ kind: 'domain', ref_id: ctx.core2 }] })).spec.id;
+    // 機能マニュアルの根拠にする要件 (受け入れ条件の 1 つは無効)
+    ctx.manSpec = (await seed('POST', `${ctx.U}/specs`, { code: 'U-2', title: 'Manual spec', description: 'd', targets: [{ kind: 'domain', ref_id: ctx.core1 }], preconditions: ['pre'], acceptance: [
+      { text: 'neg', kind: 'negative' }, { text: 'off', enabled: false }] })).spec.id; // 有効なものは 1 つ (id は乱数なので並びに頼らない)
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -820,6 +871,33 @@ async function runMode(mode, pg, work) {
       await db.query(`UPDATE domains SET parent_id = $1 WHERE id = $2`, [ctx.biz2, ctx.core3]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
+      // 機能マニュアル: 根拠の要約は Node 版 (lib/manual-sources.ts) と同じ材料から計算する
+      {
+        const sha = (text) => createHash('sha256').update(text).digest('hex');
+        const skillDigest = sha(readFileSync(join(repoRoot, 'skills', 'feature-manual', 'SKILL.md'), 'utf8'));
+        const spec = (await db.query(`SELECT title, description, version, status, preconditions, postconditions FROM specs WHERE id = $1`, [ctx.manSpec])).rows[0];
+        const acceptance = (await db.query(`SELECT text, kind, enabled FROM spec_acceptance WHERE spec_id = $1 ORDER BY id`, [ctx.manSpec])).rows;
+        const specDigest = sha(JSON.stringify({ ...spec, acceptance: acceptance.filter((a) => a.enabled).map((a) => ({ text: a.text, kind: a.kind })) }));
+        const f = (await db.query(`SELECT content, revision, implementation_state, implementation_evidence FROM spec_fragments WHERE id = $1`, [ctx.fragC])).rows[0];
+        const fragDigest = sha(JSON.stringify({ content: f.content, revision: f.revision, implementationState: f.implementation_state, implementationEvidence: f.implementation_evidence }));
+        const src = { specId: ctx.manSpec, specDigest, implementation: { reference: 'r', version: 'v', content: 'c'.repeat(20) }, implementationDigest: 'i1', skillDigest };
+        const doc = manualDoc;
+        const rows = [
+          ['man-cur', uxProject.id, { document: null, proposal: doc('Proposal cur'), source: src, publishedSource: null }, 1, '2026-01-03T00:00:00Z'],
+          ['man-pub', uxProject.id, { document: doc('Published'), proposal: doc('Prop pub'), source: { ...src, implementationDigest: 'i2' }, publishedSource: src }, 2, '2026-01-02T00:00:00Z'],
+          ['man-same', uxProject.id, { document: doc('Same'), proposal: doc('Prop same'), source: src, publishedSource: src }, 1, '2026-01-02T00:00:00Z'],
+          ['man-old', uxProject.id, { document: null, proposal: doc('Old'), source: { ...src, specDigest: 'stale' }, publishedSource: null }, 1, '2026-01-01T00:00:00Z'],
+          ['man-none', uxProject.id, { proposal: doc('No source') }, 1, '2026-01-01T00:00:00Z'],
+          ['man-missing', uxProject.id, { document: null, proposal: doc('Missing'), source: { ...src, specId: 'nope' }, publishedSource: null }, 1, '2026-01-01T00:00:00Z'],
+          ['man-skill', uxProject.id, { document: null, proposal: doc('Skill'), source: { ...src, skillDigest: 'old' }, publishedSource: null }, 1, '2026-01-01T00:00:00Z'],
+          ['man-frag', project.id, { document: null, proposal: doc('Frag'), source: { ...src, specId: `fragment:${ctx.fragC}`, specDigest: fragDigest }, publishedSource: null }, 1, '2026-01-01T00:00:00Z'],
+          ['man-v-pub', vProject.id, { document: doc('V pub'), proposal: doc('V prop'), source: src, publishedSource: src }, 1, '2026-01-02T00:00:00Z'],
+          ['man-v-draft', vProject.id, { document: null, proposal: doc('V draft'), source: src, publishedSource: null }, 1, '2026-01-01T00:00:00Z'],
+        ];
+        for (const [id, pid, payload, revision, at] of rows) {
+          await db.query(`INSERT INTO feature_manuals (id, project_id, payload, revision, updated_at) VALUES ($1, $2, $3::jsonb, $4, $5)`, [id, pid, JSON.stringify(payload), revision, at]);
+        }
+      }
       await db.end();
     }
 
@@ -867,6 +945,7 @@ async function runMode(mode, pg, work) {
     transcript.push('-- ux_boundary_decisions', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_boundary_decisions ORDER BY proposal_id) x`));
     transcript.push('-- ux_evidence', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_evidence ORDER BY source_ref, target_kind) x`));
     transcript.push('-- domain_memberships', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT c.name AS core, b.name AS business FROM domain_memberships m JOIN domains c ON c.id = m.core_id JOIN domains b ON b.id = m.business_id ORDER BY c.name, b.name) x`));
+    transcript.push('-- feature_manuals', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM feature_manuals ORDER BY id) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

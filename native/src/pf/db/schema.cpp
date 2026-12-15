@@ -444,4 +444,15 @@ const Table& ux_image_analyses() {
 	return t;
 }
 
+const Table& feature_manuals() {
+	static const Table t{ "feature_manuals", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "payload", "payload", K::jsonb },
+		{ "revision", "revision", K::integer },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }
