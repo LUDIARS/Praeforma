@@ -48,6 +48,8 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/data_design.cpp
 	src/pf/routes/design_core.cpp
 	src/pf/routes/domain_definitions.cpp
+	src/pf/routes/generation.cpp
+	src/pf/routes/layout_analysis.cpp
 	src/pf/routes/manuals.cpp
 	src/pf/routes/acceptance.cpp
 	src/pf/routes/domain_schemas.cpp
@@ -74,7 +76,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/text/spec_terms.cpp
 	src/pf/zod/zod.cpp)
 target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lorica::boundary PostgreSQL::PostgreSQL OpenSSL::Crypto ICU::i18n ICU::uc)
+target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lapilli::one_shot Lorica::boundary PostgreSQL::PostgreSQL OpenSSL::Crypto ICU::i18n ICU::uc)
 praeforma_configure_target(praeforma_native_core)
 
 add_executable(praeforma-native src/main.cpp)

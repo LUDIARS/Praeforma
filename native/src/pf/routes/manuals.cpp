@@ -1,3 +1,5 @@
+#include "pf/routes/generation.hpp"
+#include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/manuals.hpp"
 
 #include <algorithm>
@@ -9,7 +11,8 @@
 #include <string>
 #include <vector>
 
-#include <openssl/evp.h>
+#include <map>
+#include <cctype>
 
 #include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
@@ -34,19 +37,6 @@ namespace {
 const std::vector<std::string>& edit_roles() {
 	static const std::vector<std::string> roles = { "owner", "planner", "designer", "programmer", "reviewer" };
 	return roles;
-}
-
-std::string sha256_hex(std::string_view text) {
-	unsigned char hash[EVP_MAX_MD_SIZE];
-	unsigned int length = 0;
-	if (EVP_Digest(text.data(), text.size(), hash, &length, EVP_sha256(), nullptr) != 1) throw std::runtime_error("sha256 failed");
-	static const char* hex = "0123456789abcdef";
-	std::string out;
-	for (unsigned int i = 0; i < length; ++i) {
-		out += hex[hash[i] >> 4];
-		out += hex[hash[i] & 15];
-	}
-	return out;
 }
 
 //--- shared/feature-manual.ts の manualLanguageIssues ---
@@ -179,21 +169,39 @@ void manual_language_issues(const Json& doc, zod::Context& ctx) {
 
 zod::SchemaPtr sentence(double max) { return zod::string()->trim()->min(1)->max(1200)->max(max); }
 
+zod::SchemaPtr manual_document() {
+	using namespace zod;
+	static const auto schema = [] {
+		return super_refine(
+			object(
+				{
+					{"title", sentence(100)},
+					{"purpose", sentence(1200)},
+					{"sections", array(object({{"heading", sentence(100)}, {"text", sentence(1200)}})->strict(), 1, 12)},
+					{"diagram", object({
+										   {"caption", sentence(300)},
+										   {"steps", array(object({
+																	  {"label", sentence(200)},
+																	  {"branches", array(object({{"condition", sentence(150)},
+																								 {"result", sentence(250)}})
+																							 ->strict(),
+																						 std::nullopt, 4)},
+																  })
+															   ->strict(),
+														   2, 12)},
+									   })
+									->strict()},
+				})
+				->strict(),
+			manual_language_issues);
+	}();
+	return schema;
+}
+
 const zod::Schema& manual_save_schema() {
 	using namespace zod;
 	static const auto schema = [] {
-		const auto document = super_refine(object({
-			{ "title", sentence(100) },
-			{ "purpose", sentence(1200) },
-			{ "sections", array(object({ { "heading", sentence(100) }, { "text", sentence(1200) } })->strict(), 1, 12) },
-			{ "diagram", object({
-				{ "caption", sentence(300) },
-				{ "steps", array(object({
-					{ "label", sentence(200) },
-					{ "branches", array(object({ { "condition", sentence(150) }, { "result", sentence(250) } })->strict(), std::nullopt, 4) },
-				})->strict(), 2, 12) },
-			})->strict() },
-		})->strict(), manual_language_issues);
+		const auto document = manual_document();
 		return object({
 			{ "expectedRevision", number()->int_()->positive() },
 			{ "basis", enum_({ "saved", "proposal" }) },
@@ -220,7 +228,7 @@ ManualSpec read_manual_spec(Connection& db, const std::string& pid, const std::s
 		if (!row) throw AppError::not_found("manual_spec_not_found");
 		Json material = Json::object();
 		for (const char* key : { "content", "revision", "implementationState", "implementationEvidence" }) material[key] = row->at(key);
-		return { sha256_hex(lapilli::json::stringify(material)), material };
+		return {generation::digest(lapilli::json::stringify(material)), material};
 	}
 	auto stmt = db.prepare(db::select_from(db::specs()) +
 		" WHERE (\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL) LIMIT ?");
@@ -237,17 +245,17 @@ ManualSpec read_manual_spec(Connection& db, const std::string& pid, const std::s
 	Json material = Json::object();
 	for (const char* key : { "title", "description", "version", "status", "preconditions", "postconditions" }) material[key] = spec->at(key);
 	material["acceptance"] = std::move(acceptance);
-	return { sha256_hex(lapilli::json::stringify(material)), material };
+	return {generation::digest(lapilli::json::stringify(material)), material};
 }
 
 //loadManualSkill: skills/feature-manual/SKILL.md の sha256
-std::string skill_digest(const AppContext& app) {
+std::string skill_text(const AppContext& app) {
 	if (!app.repo_root) throw std::runtime_error("repo root unknown");
 	std::ifstream in(*app.repo_root / "skills" / "feature-manual" / "SKILL.md", std::ios::binary);
 	if (!in) throw std::runtime_error("SKILL.md unreadable");
 	std::ostringstream text;
 	text << in.rdbuf();
-	return sha256_hex(lapilli::text::sanitize_utf8(text.str()));
+	return lapilli::text::sanitize_utf8(text.str());
 }
 
 const Json* prop(const Json& value, const char* key) {
@@ -264,7 +272,7 @@ std::string manual_freshness(const AppContext& app, Connection& db, const std::s
 		const Json* spec_id = prop(source, "specId");
 		if (!spec_id || !spec_id->is_string()) return "unavailable";
 		const ManualSpec spec = read_manual_spec(db, pid, spec_id->get<std::string>());
-		const Json spec_digest(spec.digest), skill(skill_digest(app));
+		const Json spec_digest(spec.digest), skill(generation::digest(skill_text(app)));
 		return same_string(&spec_digest, prop(source, "specDigest")) && same_string(&skill, prop(source, "skillDigest")) ? "current" : "outdated";
 	} catch (...) {
 		return "unavailable";
@@ -424,6 +432,171 @@ Reply get_manual(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body);
 }
 
+void persist_manual(Connection& db, const std::string& pid, const std::string& id, const Json& next, double expected) {
+	if (expected == 0) {
+		auto insert =
+			db.prepare("INSERT INTO feature_manuals(id,project_id,payload,revision,updated_at) SELECT ?,id,?::jsonb,1,? FROM "
+					   "projects WHERE id=? AND deleted_at IS NULL ON CONFLICT(id) DO NOTHING RETURNING id");
+		insert.bind_all(id, lapilli::json::stringify(next), now_timestamp(), pid);
+		if (!insert.first([](const db::Row&) { return true; }))
+			throw AppError::conflict("manual_revision_conflict");
+		return;
+	}
+	// persistManual: 版一致と project が生きていることを 1 文で確かめる
+	auto update = db.prepare("UPDATE feature_manuals SET payload=?::jsonb,revision=revision+1,updated_at=? WHERE id=? AND "
+							 "project_id=? AND revision=? "
+							 "AND EXISTS(SELECT 1 FROM projects WHERE id=? AND deleted_at IS NULL) RETURNING id");
+	update.bind_text(1, lapilli::json::stringify(next));
+	update.bind_text(2, now_timestamp());
+	update.bind_text(3, id);
+	update.bind_text(4, pid);
+	bind_number(update, 5, expected);
+	update.bind_text(6, pid);
+	std::size_t changes = 0;
+	update.for_each([&](const db::Row&) { ++changes; });
+	if (changes != 1)
+		throw AppError::conflict("manual_revision_conflict");
+}
+
+std::string shape_issue(const zod::Issue& issue) {
+	static const std::map<std::string, std::string> fields = {
+		{"title", "題名"},	 {"purpose", "できること"}, {"sections", "節"},			 {"heading", "見出し"},
+		{"text", "本文"},	 {"diagram", "図"},			{"caption", "図の説明"},	 {"steps", "図の段"},
+		{"label", "段の文"}, {"branches", "分岐"},		{"condition", "分岐の条件"}, {"result", "分岐の結果"}};
+	std::vector<std::string> parts;
+	for (size_t i = 0; i < issue.path.size(); ++i) {
+		if (!issue.path[i].is_string())
+			continue;
+		auto key = issue.path[i].get<std::string>();
+		if (key == "diagram" && i + 1 < issue.path.size())
+			continue;
+		if (i + 1 < issue.path.size() && issue.path[i + 1].is_number()) {
+			auto n = std::to_string(issue.path[i + 1].get<int>() + 1);
+			parts.push_back(key == "steps" ? "図の " + n + " 段目" : n + " 番目の" + fields.at(key));
+		} else
+			parts.push_back(fields.at(key));
+	}
+	auto where = parts.empty() ? "文書" : lapilli::text::js_join(parts, "の");
+	const auto& m = issue.message;
+	auto start = m.find_first_of("0123456789");
+	auto n = start == m.npos ? "" : m.substr(start, m.find(' ', start) - start);
+	if (m.starts_with("「"))
+		return m;
+	if (m.starts_with("String must contain at most"))
+		return where + "が長すぎます（" + n + " 字まで）。";
+	if (m.starts_with("String must contain at least"))
+		return where + "が空です。";
+	if (m.starts_with("Array must contain at most"))
+		return where + "が多すぎます（" + n + " 個まで）。";
+	if (m.starts_with("Array must contain at least"))
+		return where + "が少なすぎます（" + n + " 個以上）。";
+	if (m.starts_with("Unrecognized key"))
+		return where + "に決められていない項目があります。";
+	return where + "の形が違います。";
+}
+
+Json write_manual(const AppContext& app, const std::string& skill, const Json& material) {
+	auto input = lapilli::json::stringify(material);
+	if (lapilli::text::js_length(input) > 180000)
+		throw AppError("manual_source_too_large", 413);
+	auto prompt = skill + prompts::manual + input;
+	for (int attempt = 0;; ++attempt) {
+		auto raw = generation::run(generation::Mode::manual, prompt, app);
+		std::vector<std::string> issues;
+		std::optional<Json> value;
+		try {
+			value = generation::extract(raw);
+		} catch (const AppError&) {
+		}
+		if (value) {
+			if (value->is_object() && value->size() == 1 && value->contains("error") && value->at("error").is_string()) {
+				auto reason = lapilli::text::js_trim(value->at("error").get<std::string>());
+				if (!reason.empty())
+					throw AppError("manual_insufficient_material", 422,
+								   Json{{"reason", lapilli::text::js_slice(reason, 0, 1000)}});
+			}
+			auto parsed = zod::safe_parse(*manual_document(), &*value);
+			if (parsed.success())
+				return *parsed.data;
+			for (const auto& issue : parsed.issues) {
+				auto msg = shape_issue(issue);
+				if (std::find(issues.begin(), issues.end(), msg) == issues.end())
+					issues.push_back(msg);
+			}
+		}
+		if (attempt) {
+			if (issues.empty())
+				throw AppError("manual_quality_check_failed", 422);
+			throw AppError("manual_quality_check_failed", 422, Json{{"issues", issues}});
+		}
+		if (issues.empty())
+			issues.push_back("出力が決められた形の JSON として読めませんでした。");
+		prompt += "\n\n前回の出力は次の問題で受け付けられなかった。問題だけを直し、上の形の JSON だけを出し直す。\n- " +
+				  lapilli::text::js_join(issues, "\n- ") + "\n前回の出力:\n" + lapilli::text::js_slice(raw, 0, 20000);
+	}
+}
+
+Reply generate_manual(const AppContext& app, RequestContext& ctx) {
+	using namespace zod;
+	auto lease = open_db(app);
+	auto& db = *lease;
+	auto pid = path_param(ctx, "pid");
+	require_edit(enter_manuals(db, pid), edit_roles());
+	enforce_body_limit(ctx, 400000);
+	static const auto implementation =
+		object({{"reference", sentence(300)}, {"version", sentence(200)}, {"content", string()->trim()->min(20)->max(80000)}})
+			->strict();
+	static const auto schema =
+		object({{"id", string()->regex([](const std::string& s) {
+					 if (s.size() != 36)
+						 return false;
+					 for (size_t i = 0; i < s.size(); ++i)
+						 if ((i == 8 || i == 13 || i == 18 || i == 23) ? s[i] != '-'
+																	   : !std::isxdigit(static_cast<unsigned char>(s[i])))
+							 return false;
+					 return true;
+				 })},
+				{"expectedRevision", number()->int_()->min(0)},
+				{"specId", string()->min(1)->max(100)},
+				{"implementation", implementation}})
+			->strict();
+	auto body = request_json(ctx);
+	if (!body)
+		throw AppError::bad_request("invalid_manual_source");
+	auto parsed = safe_parse(*schema, &*body);
+	if (!parsed.success())
+		throw AppError::bad_request("invalid_manual_source");
+	const auto& data = *parsed.data;
+	auto id = data.at("id").get<std::string>(), spec_id = data.at("specId").get<std::string>();
+	auto before = find_manual(db, pid, id);
+	double rev = data.at("expectedRevision").get<double>();
+	if (rev != (before ? before->at("revision").get<double>() : 0))
+		throw AppError::conflict("manual_revision_conflict");
+	static generation::Active generating;
+	generation::Guard guard(generating, pid, "manual_generation_busy", 2);
+	auto spec = read_manual_spec(db, pid, spec_id);
+	auto skill = skill_text(app);
+	Json previous = before ? before->at("payload") : Json::object();
+	auto impl = data.at("implementation");
+	auto proposal = write_manual(
+		app, skill,
+		Json{{"specification", spec.material}, {"implementation", impl}, {"existingDocument", previous["document"]}});
+	if (read_manual_spec(db, pid, spec_id).digest != spec.digest)
+		throw AppError::conflict("manual_source_changed");
+	Json source = {{"specId", spec_id},
+				   {"specDigest", spec.digest},
+				   {"implementation", impl},
+				   {"implementationDigest", generation::digest(lapilli::json::stringify(impl))},
+				   {"skillDigest", generation::digest(skill)}};
+	Json payload = {{"document", previous["document"]},
+					{"proposal", proposal},
+					{"publishedSource", previous["publishedSource"]},
+					{"source", source}};
+	persist_manual(db, pid, id, payload, rev);
+	record_audit(db, {pid, "manual.generate", "manual", id, Json{{"revision", rev + 1}}});
+	return json_reply(Json{{"id", id}, {"revision", rev + 1}}, 201);
+}
+
 Reply save_manual(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -444,18 +617,7 @@ Reply save_manual(const AppContext& app, RequestContext& ctx) {
 	next["document"] = input.at("document");
 	next["publishedSource"] = basis_copy;
 	const double expected = input.at("expectedRevision").get<double>();
-	//persistManual: 版一致と project が生きていることを 1 文で確かめる
-	auto update = db.prepare("UPDATE feature_manuals SET payload=?::jsonb,revision=revision+1,updated_at=? WHERE id=? AND project_id=? AND revision=? "
-		"AND EXISTS(SELECT 1 FROM projects WHERE id=? AND deleted_at IS NULL) RETURNING id");
-	update.bind_text(1, lapilli::json::stringify(next));
-	update.bind_text(2, now_timestamp());
-	update.bind_text(3, id);
-	update.bind_text(4, pid);
-	bind_number(update, 5, expected);
-	update.bind_text(6, pid);
-	std::size_t changes = 0;
-	update.for_each([&](const db::Row&) { ++changes; });
-	if (changes != 1) throw AppError::conflict("manual_revision_conflict");
+	persist_manual(db, pid, id, next, expected);
 	record_audit(db, { pid, "manual.save", "manual", id, Json{ { "revision", Json(expected + 1) } } });
 	Json body = Json::object();
 	body["id"] = id;
@@ -468,6 +630,7 @@ Reply save_manual(const AppContext& app, RequestContext& ctx) {
 std::vector<portus::RouteDef> manual_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> r;
 	const std::string base = "/api/projects/{pid}/manuals";
+	r.emplace_back("POST", base + "/generate", [&app](RequestContext& ctx) { return generate_manual(app, ctx); });
 	r.emplace_back("GET", base + "/sources", [&app](RequestContext& ctx) { return list_sources(app, ctx); });
 	r.emplace_back("GET", base, [&app](RequestContext& ctx) { return list_manuals(app, ctx); });
 	r.emplace_back("GET", base + "/{id}", [&app](RequestContext& ctx) { return get_manual(app, ctx); });
