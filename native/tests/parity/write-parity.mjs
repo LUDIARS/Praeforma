@@ -749,6 +749,14 @@ const steps = [
       status: 200, exportFile, download: exportFile !== 'model.json', asset: true },
   ]),
   { label: 'export gone', method: 'GET', path: c => `${c.G}/export/spec.md`, status: 200, exportFile: 'spec.md' },
+  ...['P','V','U','G'].map(key => ({
+    label: 'definition todos ' + key, method: 'GET', path: c => `${c[key]}/ux-design/definition-todos`, status: 200,
+    check: r => {
+      const { items } = JSON.parse(r.body);
+      if (key === 'V') assert.equal(items[0]?.kind, 'missing-core');
+      if (key === 'U') assert.ok(items.some(i => i.kind === 'unclassified-domain'));
+    },
+  })),
 ];
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
