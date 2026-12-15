@@ -359,12 +359,70 @@ const steps = [
   { label: 'sprint create as viewer', method: 'POST', path: (c) => `${c.V}/spec-sprints`, body: { title: 'x' } },
   { label: 'sprints deleted project', method: 'GET', path: (c) => `${c.G}/spec-sprints` },
   { label: 'sprints project not mine', method: 'GET', path: () => '/api/projects/missing/spec-sprints/unassigned' },
+  // データ設計 (routes/data-design.ts)。形は zod、意味の決まりは shared/data-design-validation.ts。版一致で置き換える
+  { label: 'data-design empty', method: 'GET', path: (c) => `${c.P}/data-design` },
+  { label: 'data-design save', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign(), expectedRevision: 0 } },
+  { label: 'data-design save again first', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign(), expectedRevision: 0 } },
+  { label: 'data-design save stale', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign(), expectedRevision: 5 } },
+  { label: 'data-design save warnings', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign('warnings'), expectedRevision: 1 } },
+  { label: 'data-design save errors', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign('errors'), expectedRevision: 2 } },
+  { label: 'data-design save empty', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: { datasets: [], schemaVersion: 1 }, expectedRevision: 2 } },
+  { label: 'data-design bad shape', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign('shape'), expectedRevision: 3, extra: 1 } },
+  { label: 'data-design bad storage', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: dataDesign('storage'), expectedRevision: 3 } },
+  { label: 'data-design bad version', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { definition: { schemaVersion: '1', datasets: {} }, expectedRevision: -1 } },
+  { label: 'data-design no definition', method: 'PUT', path: (c) => `${c.P}/data-design`, body: { expectedRevision: 3 } },
+  { label: 'data-design not json', method: 'PUT', path: (c) => `${c.P}/data-design`, raw: '[' },
+  { label: 'data-design after', method: 'GET', path: (c) => `${c.P}/data-design` },
+  { label: 'data-design as viewer', method: 'GET', path: (c) => `${c.V}/data-design` },
+  { label: 'data-design save as viewer', method: 'PUT', path: (c) => `${c.V}/data-design`, body: { definition: dataDesign(), expectedRevision: 0 } },
+  { label: 'data-design deleted project', method: 'GET', path: (c) => `${c.G}/data-design` },
+  { label: 'data-design save deleted project', method: 'PUT', path: (c) => `${c.G}/data-design`, body: { definition: { schemaVersion: 2 }, expectedRevision: 0 } },
+  { label: 'data-design project not mine', method: 'PUT', path: () => '/api/projects/missing/data-design', body: {} },
+  { label: 'data-design broken storage', method: 'GET', path: (c) => `${c.D}/data-design` },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
   { label: 'delete parent with child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}` },
   { label: 'list after', method: 'GET', path: (c) => `${c.P}/domains` },
 ];
+
+// データ設計の本文。variant で警告・意味の誤り・形の誤りを混ぜる
+function dataDesign(variant = 'ok') {
+  const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const field = (n, extra = {}) => ({
+    storage: { kind: 'service_db', location: 'main' }, id: uuid(n), name: `f${n}`, type: 'text', required: true, primaryKey: false,
+    description: '', referenceFieldId: null, personalData: false, protection: 'not_required',
+    protectionNote: '', readAccess: '', writeAccess: '', retention: '', ...extra,
+  });
+  const dataset = (n, fields, extra = {}) => ({ fields, id: uuid(n), name: `d${n}`, label: `データ ${n}`, purpose: '', kind: 'master',
+    authority: 'team', cardinality: 'collection', ...extra });
+  if (variant === 'ok') return { schemaVersion: 1, datasets: [dataset(1, [field(11, { primaryKey: true }), field(12, { referenceFieldId: uuid(11) })])] };
+  if (variant === 'warnings') return { schemaVersion: 1, datasets: [
+    dataset(1, [field(11, { storage: { kind: 'unassigned' }, protection: 'undecided' }), field(12, { storage: { kind: 'local', location: '  ' } })], { authority: ' ' }),
+    dataset(2, [], { label: '' }),
+    dataset(3, [field(31, { protection: 'required', readAccess: 'x', storage: { location: 'bucket', kind: 'object_storage' } }),
+      field(32, { personalData: true, protection: 'required', protectionNote: 'p', readAccess: 'r', writeAccess: 'w', retention: '1y',
+        type: 'uuid', storage: { kind: 'cernere_profile', field: 'users.id' } })], { kind: 'user', cardinality: 'per_user' }),
+  ] };
+  if (variant === 'errors') return { schemaVersion: 1, datasets: [
+    dataset(1, [field(11, { name: '1bad', primaryKey: true, required: false }), field(12, { name: '1bad', id: uuid(11) }),
+      field(13, { personalData: true, storage: { kind: 'service_db', location: 'x' } }),
+      field(14, { storage: { kind: 'cernere_profile', field: 'users.email' }, type: 'json' }),
+      field(15, { referenceFieldId: uuid(99) }), field(16, { referenceFieldId: uuid(16) }), field(17, { referenceFieldId: uuid(41), type: 'integer' })]),
+    dataset(1, [], { name: 'd1', label: '' }),
+    dataset(4, [field(41, { type: 'decimal', primaryKey: true, storage: { kind: 'cernere_project', projectKey: 'x', module: ' ', column: 'User_Id' } }),
+      field(42, { name: '', storage: { kind: 'cernere_project', projectKey: 'pk-1', module: 'm', column: 'col' } }),
+      field(43, { storage: { kind: 'cernere_project', projectKey: 'pk-1', module: 'n', column: 'col' } })], { name: 'with space', label: '', kind: 'user' }),
+  ] };
+  if (variant === 'shape') return { schemaVersion: 1, datasets: [dataset(1, [field(11, { id: 'nope', type: 'float', required: 'yes', extra: 1,
+    referenceFieldId: 'x', protection: 'maybe' }), 7], { kind: 'other', name: 'x'.repeat(64), cardinality: null })] };
+  // storage の判別
+  return { schemaVersion: 1, datasets: [dataset(1, [
+    field(11, { storage: { kind: 'cloud' } }), field(12, { storage: 'local' }), field(13, { storage: {} }),
+    field(14, { storage: { kind: 'cernere_profile', field: 'users.password' } }), field(15, { storage: { kind: 'unassigned', location: 'x' } }),
+    field(16, { storage: { kind: 'cernere_project', projectKey: 'k'.repeat(64) } }), field(17, { storage: { kind: 1 } }),
+  ])] };
+}
 
 // ULID と時刻を出てきた順の記号にする
 function normalizer() {
@@ -456,6 +514,8 @@ async function runMode(mode, pg, work) {
       await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
       await db.query(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1`, [vProject.id]);
       await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
+      // 保存済みのデータ設計が形を外れている (Node 版は 500 data_design_invalid_storage)
+      await db.query(`INSERT INTO data_designs (project_id, definition, revision, updated_by) VALUES ($1, '{"schemaVersion":2}', 1, 'someone')`, [dProject.id]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();
@@ -495,6 +555,7 @@ async function runMode(mode, pg, work) {
     transcript.push('-- spec_sprints', ...await dump(`SELECT row_to_json(s) AS row FROM spec_sprints s JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.title`));
     transcript.push('-- spec_sprint_fragments', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT s.title, f.content, sf.added_by, sf.added_at FROM spec_sprint_fragments sf JOIN spec_sprints s ON s.id = sf.sprint_id JOIN spec_fragments f ON f.id = sf.fragment_id ORDER BY s.title, f.content) x`));
     transcript.push('-- spec_version_logs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, l.version, l.revision, l.kind, l.payload->'after'->>'content' AS content FROM spec_version_logs l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.revision) x`));
+    transcript.push('-- data_designs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, d.definition::text AS definition, d.revision, d.updated_by, d.created_at, d.updated_at FROM data_designs d JOIN projects p ON p.id = d.project_id ORDER BY p.name) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

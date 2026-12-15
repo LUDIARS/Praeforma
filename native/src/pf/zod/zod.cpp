@@ -124,6 +124,50 @@ private:
 	std::vector<SchemaPtr> options_;
 };
 
+class LiteralSchema : public Schema {
+public:
+	explicit LiteralSchema(Json value) : value_(std::move(value)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		if (!value || *value != value_) {
+			ctx.add("Invalid literal value, expected " + lapilli::json::stringify(value_));
+			ctx.abort();
+			return std::nullopt;
+		}
+		return *value;
+	}
+
+private:
+	Json value_;
+};
+
+class DiscriminatedUnionSchema : public Schema {
+public:
+	DiscriminatedUnionSchema(std::string key, std::vector<std::pair<std::string, SchemaPtr>> options)
+		: key_(std::move(key)), options_(std::move(options)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		if (!value || !value->is_object()) {
+			invalid_type(ctx, "object", value);
+			return std::nullopt;
+		}
+		const auto it = value->find(key_);
+		if (it != value->end() && it->is_string()) {
+			for (const auto& [name, option] : options_)
+				if (name == it->get<std::string>()) return option->parse(value, ctx);
+		}
+		std::vector<std::string> names;
+		for (const auto& option : options_) names.push_back(option.first);
+		ctx.push(Json(key_));
+		ctx.add("Invalid discriminator value. Expected " + join_values(names));
+		ctx.pop();
+		ctx.abort();
+		return std::nullopt;
+	}
+
+private:
+	std::string key_;
+	std::vector<std::pair<std::string, SchemaPtr>> options_;
+};
+
 class SuperRefineSchema : public Schema {
 public:
 	SuperRefineSchema(SchemaPtr inner, std::function<void(const Json&, Context&)> fn) : inner_(std::move(inner)), fn_(std::move(fn)) {}
@@ -355,6 +399,10 @@ SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json&, Context&
 	return std::make_shared<SuperRefineSchema>(std::move(inner), std::move(fn));
 }
 SchemaPtr default_(SchemaPtr inner, Json value) { return std::make_shared<DefaultSchema>(std::move(inner), std::move(value)); }
+SchemaPtr literal(Json value) { return std::make_shared<LiteralSchema>(std::move(value)); }
+SchemaPtr discriminated_union(std::string key, std::vector<std::pair<std::string, SchemaPtr>> options) {
+	return std::make_shared<DiscriminatedUnionSchema>(std::move(key), std::move(options));
+}
 SchemaPtr union_(std::vector<SchemaPtr> options) { return std::make_shared<UnionSchema>(std::move(options)); }
 SchemaPtr optional(SchemaPtr inner) { return std::make_shared<OptionalSchema>(std::move(inner)); }
 SchemaPtr nullable(SchemaPtr inner) { return std::make_shared<NullableSchema>(std::move(inner)); }

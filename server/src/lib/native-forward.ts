@@ -57,7 +57,8 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },  { method: 'GET', path: /^\/api\/projects\/[^/]+\/data-design$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },
 ];
 
 /**
