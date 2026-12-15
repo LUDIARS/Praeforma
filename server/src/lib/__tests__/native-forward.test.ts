@@ -15,6 +15,15 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/domains/d1'), true);
   assert.equal(isNativeRoute('DELETE', '/api/projects/p1/domains/d1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domains/d1'), false);
+  // UX 設計: 外のサービスを呼ばないものだけ
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/scenarios'), true);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/ux-design/scenarios/s1'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/scenarios/s1/canvas'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/decisions'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/definition-todos'), false);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);

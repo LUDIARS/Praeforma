@@ -45,5 +45,12 @@ const Table& project_constraints();
 const Table& spec_fragments();
 const Table& data_designs();
 const Table& project_visuals();
+const Table& ux_scenarios();
+const Table& ux_use_cases();
+const Table& ux_canvases();
+const Table& ux_analysis_runs();
+const Table& ux_boundary_proposals();
+const Table& ux_boundary_decisions();
+const Table& ux_evidence();
 
 }

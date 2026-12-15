@@ -442,12 +442,155 @@ const steps = [
   { label: 'visual create deleted project', method: 'POST', path: (c) => `${c.G}/visuals`, body: { kind: 'key_visual', label: 'x', dataUrl: img('png') } },
   { label: 'visual delete deleted project', method: 'DELETE', path: (c) => `${c.G}/visuals/x?expectedRevision=1` },
   { label: 'visuals project not mine', method: 'GET', path: () => '/api/projects/missing/visuals' },
+  // UX 設計 (routes/ux-design.ts) のうち外のサービスを呼ばないもの。解析の行と提案は下ごしらえの SQL で入れる
+  { label: 'ux scenarios empty', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios` },
+  { label: 'ux scenario create', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`, save: 'sc1',
+    body: { name: ' Onboarding ', actor: 'Player', experience: ' Learn ', goal: 'Start', successOutcome: 'Played', sourceProjectKey: ' pk ', sourceRefs: [' a '] } },
+  { label: 'ux scenario create expression', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`, save: 'sc2',
+    body: { name: 'Look', actor: 'A', category: 'expression', experience: 'E', visualDirection: 'neon', context: 'ctx', goal: 'G', successOutcome: 'S', sourceProjectKey: null } },
+  { label: 'ux scenario expression no direction', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`,
+    body: { name: 'Bare', actor: 'A', category: 'expression', experience: 'E', visualDirection: '  ', goal: 'G', successOutcome: 'S' } },
+  { label: 'ux scenario duplicate name', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`, body: { name: 'Look', actor: 'A', experience: 'E', goal: 'G', successOutcome: 'S' } },
+  { label: 'ux scenario bad body', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`, body: { name: '', category: 'other', sourceRefs: Array(51).fill('x'), extra: 1 } },
+  { label: 'ux scenario not json', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios`, raw: 'x' },
+  { label: 'ux scenarios list', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios` },
+  { label: 'ux workspace fresh', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/workspace` },
+  { label: 'ux workspace missing', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/missing/workspace` },
+  { label: 'ux workspace other project', method: 'GET', path: (c) => `${c.P}/ux-design/scenarios/${c.sc1}/workspace` },
+  { label: 'ux scenario patch', delay: 5, method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}`, body: { goal: ' Finish ', sourceProjectKey: null, sourceRefs: [], status: 'reviewed', expectedRevision: 1 } },
+  { label: 'ux scenario patch stale', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}`, body: { goal: 'x', expectedRevision: 1 } },
+  { label: 'ux scenario patch to expression', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}`, body: { category: 'expression', expectedRevision: 2 } },
+  { label: 'ux scenario patch blank direction', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc2}`, body: { visualDirection: ' ', expectedRevision: 1 } },
+  { label: 'ux scenario patch bad', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}`, body: { status: 'done', expectedRevision: 0 } },
+  { label: 'ux scenario patch only revision', delay: 5, method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc2}`, body: { expectedRevision: 1 } },
+  { label: 'ux scenario patch missing', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/missing`, body: { expectedRevision: 1 } },
+  { label: 'ux scenario patch huge revision', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc2}`, body: { expectedRevision: 1e300 } },
+  { label: 'ux use case create', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases`, save: 'uc1',
+    body: { title: ' Tap ', userIntent: 'Go', trigger: 'tap', successOutcome: 'ok', preconditions: [' logged in '], ordinal: 2 } },
+  { label: 'ux use case create second', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases`, save: 'uc2',
+    body: { title: 'Swipe', userIntent: 'Go', trigger: 'swipe', successOutcome: 'ok', failureOutcomes: ['lost'], interruptionRecovery: 'retry' } },
+  { label: 'ux use case bad', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases`, body: { title: 'x', ordinal: -1, preconditions: [''] } },
+  { label: 'ux use case huge ordinal', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases`, body: { title: 'x', userIntent: 'u', trigger: 't', successOutcome: 's', ordinal: 1e300 } },
+  { label: 'ux use case missing scenario', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/missing/use-cases`, body: {} },
+  { label: 'ux use case patch', delay: 5, method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases/${c.uc2}`, body: { ordinal: 0, failureOutcomes: [], expectedRevision: 1 } },
+  { label: 'ux use case patch stale', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases/${c.uc2}`, body: { ordinal: 1, expectedRevision: 1 } },
+  { label: 'ux use case patch missing', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/use-cases/missing`, body: { expectedRevision: 1 } },
+  { label: 'ux use case patch wrong scenario', method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.sc2}/use-cases/${c.uc1}`, body: { expectedRevision: 1 } },
+  { label: 'ux canvas put', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'ok', 1) },
+  { label: 'ux canvas put stale', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'ok', 1) },
+  { label: 'ux canvas broken references', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'refs', 2) },
+  { label: 'ux canvas bad shape', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'shape', 2) },
+  { label: 'ux canvas foreign scene', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'foreign', 2) },
+  { label: 'ux evidence on canvas', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/evidence`,
+    body: { targetKind: 'scenario', targetId: '', kind: 'manual', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'ref', status: 'ok', expectedScenarioRevision: 3 } },
+  { label: 'ux evidence on canvas fixed', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/evidence`,
+    body: (c) => ({ targetKind: 'scenario', targetId: ` ${c.sc1} `, kind: 'manual', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'ref', status: 'ok', expectedScenarioRevision: 2, expectedCanvasRevision: 2 }) },
+  { label: 'ux workspace with scenes', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/workspace` },
+  { label: 'ux canvas without scene revision', method: 'PUT', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/canvas`, body: (c) => uxCanvas(c, 'norev', 2) },
+  { label: 'ux workspace scenes stale', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/${c.sc1}/workspace` },
+  { label: 'ux decision accept core', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-1/decisions`,
+    body: (c) => ({ action: 'accept', expected_proposal_revision: 1, rationale: ' fine ', result_boundaries: [{ name: 'Core', responsibility: 'r', classification: 'core', rules: [' a '], use_case_ids: [c.seedUc] }] }) },
+  { label: 'ux decision again', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-1/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'no' } },
+  { label: 'ux decision revise default class', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-2/decisions`,
+    body: { action: 'revise', expected_proposal_revision: 1, rationale: 'r', result_boundaries: [{ name: 'Sup', responsibility: 'r' }, { name: 'Gen', responsibility: 'r', classification: 'generic' }] } },
+  { label: 'ux decision reject with boundaries', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'r', result_boundaries: [{ name: 'X', responsibility: 'r' }] } },
+  { label: 'ux decision accept empty', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'accept', expected_proposal_revision: 1, rationale: 'r' } },
+  { label: 'ux decision bad shape', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'accept', expected_proposal_revision: 0, rationale: '', result_boundaries: [{ name: 'X' }] } },
+  { label: 'ux decision duplicate names', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'split', expected_proposal_revision: 1, rationale: 'r', result_boundaries: [{ name: 'A', responsibility: 'r' }, { name: 'A', responsibility: 's' }] } },
+  { label: 'ux decision unknown use case', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'merge', expected_proposal_revision: 1, rationale: 'r', result_boundaries: [{ name: 'A', responsibility: 'r', use_case_ids: ['nope'] }] } },
+  { label: 'ux decision stale revision', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 2, rationale: 'r' } },
+  { label: 'ux decision stale analysis', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-3/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'r' } },
+  { label: 'ux decision missing proposal', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/nope/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'r' } },
+  { label: 'ux decision reject', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-4/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'r' } },
+  { label: 'ux evidence use case', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: (c) => ({ targetKind: 'use_case', targetId: c.seedUc, kind: 'test', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'a', status: 'pass', expectedScenarioRevision: 1, expectedUseCaseRevision: 1, payload: { n: 1, '__proto__': 2, deep: { x: [1, 2] } } }) },
+  { label: 'ux evidence use case again', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: (c) => ({ targetKind: 'use_case', targetId: c.seedUc, kind: 'test', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'a', status: 'other', expectedScenarioRevision: 1, expectedUseCaseRevision: 1 }) },
+  { label: 'ux evidence use case no revision', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: (c) => ({ targetKind: 'use_case', targetId: c.seedUc, kind: 'test', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'b', status: 'pass', expectedScenarioRevision: 1 }) },
+  { label: 'ux evidence missing use case', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'use_case', targetId: 'nope', kind: 'test', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'b', status: 'pass', expectedScenarioRevision: 1 } },
+  { label: 'ux evidence proposal', delay: 5, method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'proposal', targetId: 'pr-2', kind: 'implementation', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'c', status: 'done', expectedScenarioRevision: 1, expectedCanvasRevision: 1 } },
+  { label: 'ux evidence missing proposal', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'proposal', targetId: 'nope', kind: 'implementation', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'c', status: 'done', expectedScenarioRevision: 1 } },
+  { label: 'ux evidence canvas stale', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'proposal', targetId: 'pr-2', kind: 'implementation', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'd', status: 'done', expectedScenarioRevision: 1, expectedCanvasRevision: 0 } },
+  { label: 'ux evidence scenario stale', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'proposal', targetId: 'pr-2', kind: 'implementation', sourceProjectKey: 'k', sourceRevision: 'r', sourceRef: 'd', status: 'done', expectedScenarioRevision: 2 } },
+  { label: 'ux evidence bad', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/evidence`,
+    body: { targetKind: 'canvas', targetId: ' ', kind: 'test', expectedScenarioRevision: 1, payload: [1] } },
+  { label: 'ux workspace decided', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/workspace` },
+  { label: 'ux use case bump seeded', delay: 5, method: 'PATCH', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/use-cases/${c.seedUc}`, body: { title: 'Changed', expectedRevision: 1 } },
+  { label: 'ux workspace after bump', method: 'GET', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/workspace` },
+  { label: 'ux decision after bump', method: 'POST', path: (c) => `${c.U}/ux-design/scenarios/${c.seedSc}/proposals/pr-2/decisions`,
+    body: { action: 'reject', expected_proposal_revision: 1, rationale: 'r' } },
+  { label: 'ux scenario create as designer', delay: 5, method: 'POST', path: (c) => `${c.D}/ux-design/scenarios`, save: 'scD',
+    body: { name: 'D', actor: 'A', experience: 'E', goal: 'G', successOutcome: 'S' } },
+  { label: 'ux scenario review as designer', method: 'PATCH', path: (c) => `${c.D}/ux-design/scenarios/${c.scD}`, body: { status: 'reviewed', expectedRevision: 1 } },
+  { label: 'ux scenario edit as designer', method: 'PATCH', path: (c) => `${c.D}/ux-design/scenarios/${c.scD}`, body: { name: 'D2', expectedRevision: 1 } },
+  { label: 'ux evidence as designer', method: 'POST', path: (c) => `${c.D}/ux-design/scenarios/${c.scD}/evidence`, body: {} },
+  { label: 'ux scenarios as viewer', method: 'GET', path: (c) => `${c.V}/ux-design/scenarios` },
+  { label: 'ux scenario create as viewer', method: 'POST', path: (c) => `${c.V}/ux-design/scenarios`, body: {} },
+  { label: 'ux canvas as viewer', method: 'PUT', path: (c) => `${c.V}/ux-design/scenarios/x/canvas`, body: {} },
+  { label: 'ux scenarios deleted project', method: 'GET', path: (c) => `${c.G}/ux-design/scenarios` },
+  { label: 'ux scenarios project not mine', method: 'GET', path: () => '/api/projects/missing/ux-design/scenarios' },
   { label: 'delete child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.child}` },
   { label: 'delete missing', method: 'DELETE', path: (c) => `${c.P}/domains/missing` },
   { label: 'delete other project', method: 'DELETE', path: (c) => `${c.P}/domains/${c.otherDomain}` },
   { label: 'delete parent with child', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}` },
   { label: 'list after', method: 'GET', path: (c) => `${c.P}/domains` },
 ];
+
+// UX 設計のキャンバス。variant で参照の誤り・形の誤り・別 project の場面を混ぜる
+function uxCanvas(c, variant, expected) {
+  const frame = (id, extra = {}) => ({ id, name: ` ${id} `, description: '', states: [], x: 0, y: 0, width: 100, height: 200, viewport: { width: 390, height: 844 }, ...extra });
+  const element = (id, frameId, extra = {}) => ({ id, frame_id: frameId, kind: 'box', label: id, x: 1, y: 2, width: 3, height: 4, sample_text: null, dynamic: null, follow: null, ...extra });
+  if (variant === 'ok' || variant === 'norev') return { expected_revision: expected,
+    frames: [
+      frame('f1', { device: 'mobile', states: [{ id: 's1', name: ' Idle ', condition: '', content: 'c' }],
+        scene_ref: variant === 'ok' ? { layout_id: c.uxLegacy, frame_id: 'legacy-frame', revision: 0 } : { layout_id: c.uxLegacy, frame_id: 'legacy-frame' } }),
+      frame('f2', { x: 150.5, y: -20, scene_ref: { layout_id: c.uxScene, frame_id: 'f1', revision: 3 } }),
+      frame('f3'),
+    ],
+    elements: [
+      element('e1', 'f1', { kind: 'button', dynamic: { enabled: true, source: 'api', update_condition: null } }),
+      element('e2', 'f1', { kind: 'text', sample_text: 's', follow: { target_element_id: 'e1', condition: ' c ' } }),
+    ],
+    transitions: [{ id: 't1', from: { frame_id: 'f1', element_id: 'e1' }, to_frame_id: 'f2', trigger: 'tap', label: '' },
+      { id: 't2', from: { frame_id: 'f2', element_id: null }, to_frame_id: 'f3', trigger: 'auto', label: 'l' }] };
+  if (variant === 'refs') return { expected_revision: expected,
+    frames: [frame('f1'), frame('f1'), frame('f2')],
+    elements: [
+      element('e1', 'zz', { label: 'x'.repeat(301) }),
+      element('e2', 'f1', { follow: { target_element_id: 'nope', condition: 'c' } }),
+      element('e3', 'f1', { follow: { target_element_id: 'e4', condition: 'c' } }),
+      element('e4', 'f1', { follow: { target_element_id: 'e3', condition: 'c' } }),
+      element('e5', 'f1', { follow: { target_element_id: 'e6', condition: 'c' } }),
+      element('e6', 'f2'),
+      element('e6', 'f2', { x: 100001 }),
+    ],
+    transitions: [
+      { id: 't1', from: { frame_id: 'f1', element_id: null }, to_frame_id: 'f9', trigger: 't', label: '' },
+      { id: 't1', from: { frame_id: 'f1', element_id: 'ghost' }, to_frame_id: 'f2', trigger: 't', label: '' },
+      { id: 't3', from: { frame_id: 'f1', element_id: 'e6' }, to_frame_id: 'f2', trigger: 't', label: '' },
+    ] };
+  if (variant === 'shape') return { expected_revision: -1, frames: [frame('f1', { width: 0, viewport: { width: 1 }, device: 'tv', extra: 1 }), 3],
+    elements: [element('e1', 'f1', { kind: 'blob', x: Infinity, dynamic: { enabled: 'yes' } })], transitions: 'none' };
+  // 別 project の場面を指す
+  return { expected_revision: expected, frames: [frame('f1', { scene_ref: { layout_id: c.otherLayout, frame_id: 'x' } }), frame('f2', { scene_ref: { layout_id: c.uxLegacy, frame_id: 'x' } })],
+    elements: [], transitions: [] };
+}
 
 // データ設計の本文。variant で警告・意味の誤り・形の誤りを混ぜる
 function dataDesign(variant = 'ok') {
@@ -554,6 +697,13 @@ async function runMode(mode, pg, work) {
     }
     ctx.otherVisual = (await seed('POST', `/api/projects/${other.id}/visuals`, { kind: 'key_visual', label: 'Foreign', dataUrl: img('png') })).visual.id;
     ctx.usedVisual = (await seed('POST', `${ctx.P}/visuals`, { kind: 'key_visual', label: 'Used', dataUrl: img('jpeg') })).visual.id;
+    // UX 設計の project: 場面 (scene_documents の無いものと有るもの)、提案を下ごしらえするシナリオとユースケース
+    const uxProject = (await seed('POST', '/api/projects', { name: 'UX Lab', org_id: 'org-w' })).project;
+    ctx.U = `/api/projects/${uxProject.id}`;
+    ctx.uxLegacy = (await seed('POST', `${ctx.U}/layouts`, { name: 'UX legacy' })).layout.id;
+    ctx.uxScene = (await seed('POST', `${ctx.U}/layouts`, { name: 'UX scene' })).layout.id;
+    ctx.seedSc = (await seed('POST', `${ctx.U}/ux-design/scenarios`, { name: 'Seeded', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' })).scenario.id;
+    ctx.seedUc = (await seed('POST', `${ctx.U}/ux-design/scenarios/${ctx.seedSc}/use-cases`, { title: 'Seed', userIntent: 'u', trigger: 't', successOutcome: 's' })).use_case.id;
     // 編集できない役割 (viewer) の project と、削除済みの project (メンバーのまま)
     const vProject = (await seed('POST', '/api/projects', { name: 'Viewer', org_id: 'org-w' })).project;
     ctx.V = `/api/projects/${vProject.id}`;
@@ -589,6 +739,16 @@ async function runMode(mode, pg, work) {
       await db.query(`INSERT INTO concept_sheets (id, project_id, payload, auto_update) VALUES ('cs-1', $1, '{}', false)`, [project.id]);
       await db.query(`INSERT INTO concept_sheet_versions (sheet_id, rv, project_id, payload, visual_refs, kind, created_by)
         VALUES ('cs-1', 1, $1, '{}', $2::jsonb, 'manual', 'someone')`, [project.id, JSON.stringify([{ visualId: ctx.usedVisual, digest: 'x' }])]);
+      // UX: 場面の文書、解析 (今の版のものと古い版のもの) と提案
+      await db.query(`INSERT INTO scene_documents (layout_id, project_id, payload, revision, updated_at) VALUES ($1, $2, '{"canvas":{"frames":[{"id":"f0"},{"id":"f1"}]}}', 3, now())`, [ctx.uxScene, uxProject.id]);
+      await db.query(`INSERT INTO ux_analysis_runs (id, scenario_id, scenario_revision, use_case_ids, use_case_revisions, status, requested_by, created_at)
+        VALUES ('an-1', $1, 1, $2::jsonb, $3::jsonb, 'completed', 'someone', '2026-01-02T00:00:00Z'), ('an-old', $1, 0, '[]', '{}', 'completed', 'someone', '2026-01-01T00:00:00Z')`,
+        [ctx.seedSc, JSON.stringify([ctx.seedUc]), JSON.stringify({ [ctx.seedUc]: 1 })]);
+      await db.query(`INSERT INTO ux_boundary_proposals (id, analysis_id, scenario_id, use_case_ids, name, purpose, classification, confidence, rationale, created_at)
+        SELECT v.id, v.an, $1, $2::jsonb, v.name, 'p', v.cls, 80, 'why', v.at::timestamptz
+        FROM (VALUES ('pr-1', 'an-1', 'Core one', 'core', '2026-01-02T00:00:01Z'), ('pr-2', 'an-1', 'Support', 'supporting', '2026-01-02T00:00:02Z'),
+          ('pr-3', 'an-old', 'Old', 'core', '2026-01-01T00:00:01Z'), ('pr-4', 'an-1', 'Maybe', 'generic', '2026-01-02T00:00:03Z')) AS v(id, an, name, cls, at)`,
+        [ctx.seedSc, JSON.stringify([ctx.seedUc])]);
       await db.query(`INSERT INTO spec_reconstructions (id, project_id, payload, confirmed_version) VALUES ('rec-1', $1, '{}', '1.1.0')`, [project.id]);
       await db.query(`INSERT INTO spec_reconstruction_fragments (fragment_id, reconstruction_id, disposition, reason) VALUES ($1, 'rec-1', 'integrated', NULL), ($2, 'rec-1', 'rejected', '重複')`, [ctx.fragA, ctx.fragB]);
       await db.end();
@@ -601,7 +761,9 @@ async function runMode(mode, pg, work) {
       const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
-      const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body);
+      const res = await send(target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
+        throw new Error(`step "${step.label}" (${mode}): ${e.message}`);
+      });
       if (step.save && res.status < 300) ctx[step.save] = Object.values(JSON.parse(res.body))[0].id;
       if (step.pick && res.status < 300) Object.assign(ctx, step.pick(JSON.parse(res.body)));
       transcript.push(`${step.label}: ${res.status} ${res.headers['content-type'] ?? '-'} ${normalize(res.body)}`);
@@ -630,6 +792,11 @@ async function runMode(mode, pg, work) {
     transcript.push('-- spec_version_logs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, l.version, l.revision, l.kind, l.payload->'after'->>'content' AS content FROM spec_version_logs l JOIN projects p ON p.id = l.project_id ORDER BY p.name, l.revision) x`));
     transcript.push('-- data_designs', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, d.definition::text AS definition, d.revision, d.updated_by, d.created_at, d.updated_at FROM data_designs d JOIN projects p ON p.id = d.project_id ORDER BY p.name) x`));
     transcript.push('-- project_visuals', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT p.name, v.id, v.kind, v.label, v.note, v.featured, v.mime_type, v.byte_size, v.digest, md5(v.data_url) AS data_url, v.revision, v.created_by, v.created_at, v.updated_at, v.deleted_at FROM project_visuals v JOIN projects p ON p.id = v.project_id ORDER BY p.name, v.label) x`));
+    transcript.push('-- ux_scenarios', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_scenarios ORDER BY name) x`));
+    transcript.push('-- ux_use_cases', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_use_cases ORDER BY title) x`));
+    transcript.push('-- ux_canvases', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT c.*, s.name FROM ux_canvases c JOIN ux_scenarios s ON s.id = c.scenario_id ORDER BY s.name) x`));
+    transcript.push('-- ux_boundary_decisions', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_boundary_decisions ORDER BY proposal_id) x`));
+    transcript.push('-- ux_evidence', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM ux_evidence ORDER BY source_ref, target_kind) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');

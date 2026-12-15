@@ -27,4 +27,20 @@ void require_live_project(db::Connection& db, const std::string& pid);
 //bodyLimit({ maxSize }): 超えたら HTTPException(413) を投げ、app.onError が AppError でないので 500 internal_error にする
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size);
 
+//BEGIN … COMMIT。投げたら ROLLBACK して投げ直す (Drizzle の transaction と同じ)
+template <class F>
+void in_transaction(db::Connection& db, F&& body) {
+	db.exec("BEGIN");
+	try {
+		body();
+		db.exec("COMMIT");
+	} catch (...) {
+		try {
+			db.exec("ROLLBACK");
+		} catch (...) {
+		}
+		throw;
+	}
+}
+
 }

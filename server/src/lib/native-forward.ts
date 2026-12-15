@@ -57,12 +57,24 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },  { method: 'GET', path: /^\/api\/projects\/[^/]+\/data-design$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/data-design$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/visuals$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
+  // UX 設計のうち外のサービス (Claude・Anatomia) を呼ばないもの。解析・画像解析・Anatomia の根拠は Node に残す
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/workspace$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/use-cases$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/use-cases\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/proposals\/[^/]+\/decisions$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/evidence$/ },
 ];
 
 /**
@@ -76,7 +88,8 @@ const MATERIAL_CHANGE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/([^/]+)\/constraints$/ },
   { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/constraints\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/ux-goal$/ },  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/visuals\/[^/]+$/ },
+  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/ux-goal$/ },
+  { method: 'PUT', path: /^\/api\/projects\/([^/]+)\/visuals\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/([^/]+)\/visuals\/[^/]+$/ },
 ];
 

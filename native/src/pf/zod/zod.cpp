@@ -45,6 +45,30 @@ public:
 	}
 };
 
+//z.record(z.string(), value): object でなければ型の問題。キーは文字列なので検査しない。
+//  出力の組み立て (mergeObjectSync) は "__proto__" のキーを捨てる
+class RecordSchema : public Schema {
+public:
+	explicit RecordSchema(SchemaPtr value) : value_(std::move(value)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		if (!value || !value->is_object()) {
+			invalid_type(ctx, "object", value);
+			return std::nullopt;
+		}
+		Json out = Json::object();
+		for (const auto& [key, item] : value->items()) {
+			ctx.push(Json(key));
+			auto parsed = value_->parse(&item, ctx);
+			ctx.pop();
+			if (key != "__proto__" && parsed) out[key] = std::move(*parsed);
+		}
+		return out;
+	}
+
+private:
+	SchemaPtr value_;
+};
+
 class EnumSchema : public Schema {
 public:
 	explicit EnumSchema(std::vector<std::string> values) : values_(std::move(values)) {}
@@ -390,6 +414,7 @@ std::shared_ptr<StringSchema> string() { return std::make_shared<StringSchema>()
 std::shared_ptr<NumberSchema> number() { return std::make_shared<NumberSchema>(); }
 SchemaPtr boolean() { return std::make_shared<BooleanSchema>(); }
 SchemaPtr unknown() { return std::make_shared<UnknownSchema>(); }
+SchemaPtr record(SchemaPtr value) { return std::make_shared<RecordSchema>(std::move(value)); }
 SchemaPtr enum_(std::vector<std::string> values) { return std::make_shared<EnumSchema>(std::move(values)); }
 SchemaPtr array(SchemaPtr element, std::optional<double> min, std::optional<double> max, std::optional<double> length) {
 	return std::make_shared<ArraySchema>(std::move(element), min, max, length);

@@ -22,7 +22,9 @@ export function freePort() {
 // fetch は URL の ".." を潰すので、生のパスを送れる node:http を使う。
 export function send(port, method, path, headers, body) {
   return new Promise((ok, ng) => {
-    const req = request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
+    // 毎回新しい接続にする。@hono/node-server は読まなかった本文のある接続を 500 ms 後に閉じるので、
+    // keep-alive で使い回すと次の要求が閉じかけの接続に乗って socket hang up になる
+    const req = request({ host: '127.0.0.1', port, method, path, headers, agent: false }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }));

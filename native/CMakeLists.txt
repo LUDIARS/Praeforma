@@ -55,6 +55,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/fragment_core.cpp
 	src/pf/routes/read_core.cpp
 	src/pf/routes/route_util.cpp
+	src/pf/routes/ux_design.cpp
 	src/pf/routes/write_core.cpp
 	src/pf/text/js_lower.cpp
 	src/pf/text/js_nfkc.cpp

@@ -117,6 +117,8 @@ SchemaPtr enum_(std::vector<std::string> values);
 SchemaPtr array(SchemaPtr element, std::optional<double> min = std::nullopt, std::optional<double> max = std::nullopt,
 	std::optional<double> length = std::nullopt);
 std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape);
+//z.record(z.string(), value)
+SchemaPtr record(SchemaPtr value);
 //z.literal(v): === でなければ "Invalid literal value, expected <JSON.stringify(v)>" (値が無くても Required にはならない)
 SchemaPtr literal(Json value);
 //z.discriminatedUnion(key, [...]): object でなければ型の問題、key の値に当たる選択肢が無ければ

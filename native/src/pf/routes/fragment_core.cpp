@@ -24,22 +24,6 @@ namespace {
 
 //--- 共通 ---
 
-//BEGIN … COMMIT。投げたら ROLLBACK して投げ直す (db/spec-version-store.ts の versionBatch)
-template <class F>
-void in_transaction(Connection& db, F&& body) {
-	db.exec("BEGIN");
-	try {
-		body();
-		db.exec("COMMIT");
-	} catch (...) {
-		try {
-			db.exec("ROLLBACK");
-		} catch (...) {
-		}
-		throw;
-	}
-}
-
 //Number(text ?? 0): pg は COUNT・SUM を文字列で返す。SUM は 0 行なら null
 double number_or_zero(const db::Row& row, int index) {
 	const auto v = row.optional_text(index);
