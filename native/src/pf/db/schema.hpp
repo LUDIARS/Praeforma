@@ -29,6 +29,7 @@ struct Table {
 	std::vector<Column> columns;
 };
 
+const Table& scene_documents();
 const Table& projects();
 const Table& project_members();
 const Table& domains();

@@ -27,7 +27,7 @@ export function send(port, method, path, headers, body) {
     const req = request({ host: '127.0.0.1', port, method, path, headers, agent: false }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
-      res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }));
+      res.on('end', () => ok({ status: res.statusCode, headers: res.headers, bytes: Buffer.concat(chunks), body: Buffer.concat(chunks).toString('utf8') }));
     });
     req.on('error', ng);
     req.setTimeout(10_000, () => req.destroy(new Error(`timeout ${method} ${path}`)));
