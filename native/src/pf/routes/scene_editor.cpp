@@ -1,3 +1,5 @@
+#include "pf/routes/generation.hpp"
+#include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/scene_editor.hpp"
 #include "pf/routes/ux_design.hpp"
 #include "pf/routes/route_util.hpp"
@@ -70,6 +72,51 @@ Json parts(Connection& db, const std::string& pid, const std::string& lid) {
 
 std::string string_or_empty(const Json& v) {
 	return v.is_string() ? v.get<std::string>() : "";
+}
+
+Json suggest(const AppContext& app, Connection& db, const std::string& pid, const std::string& lid) {
+	using namespace zod;
+	auto stmt = db.prepare(R"SQL(SELECT s.id,s.code,s.title,s.description FROM specs s
+    WHERE s.project_id=? AND s.deleted_at IS NULL AND s.status!='obsolete' AND s.priority!='wont'
+    AND EXISTS (SELECT 1 FROM spec_targets t WHERE t.spec_id=s.id AND ((t.kind='layout' AND t.ref_id=?)
+      OR (t.kind='object' AND EXISTS (SELECT 1 FROM layout_objects p WHERE p.layout_id=? AND p.object_id=t.ref_id))))
+    ORDER BY s.code)SQL");
+	stmt.bind_all(pid, lid, lid);
+	auto rows = Json::array(), out = Json::array();
+	stmt.for_each([&](const Row& r) {
+		rows.push_back(Json{{"id", std::string(r.text(0))},
+							{"code", std::string(r.text(1))},
+							{"title", std::string(r.text(2))},
+							{"description", r.is_null(3) ? Json() : Json(std::string(r.text(3)))}});
+	});
+	if (rows.empty())
+		return out;
+	auto material = lapilli::json::stringify(rows);
+	if (lapilli::text::js_length(material) > 120000)
+		throw AppError::bad_request("scene_specs_too_large");
+	auto response = generation::extract(generation::run(generation::Mode::parts, prompts::parts + material, app));
+	auto part = object({{"specId", string()},
+						{"label", string()->trim()->min(1)->max(200)},
+						{"shape", enum_({"text", "image", "button", "input", "listbox", "box"})},
+						{"evidence", string()->trim()->min(1)->max(300)}});
+	auto parsed = safe_parse(*object({{"parts", array(part, std::nullopt, 100)}}), &response);
+	if (!parsed.success())
+		throw AppError("invalid_part_suggestions", 502);
+	for (const auto& item : parsed.data->at("parts")) {
+		auto evidence = item.at("evidence").get<std::string>();
+		for (const auto& row : rows)
+			if (row.at("id") == item.at("specId") &&
+				(string_or_empty(row.at("title")).find(evidence) != std::string::npos ||
+				 string_or_empty(row.at("description")).find(evidence) != std::string::npos)) {
+				auto label = item.at("label").get<std::string>();
+				out.push_back(Json{{"id", "suggested-" + generation::digest(label)},
+								   {"label", label},
+								   {"shape", item.at("shape")},
+								   {"spec", string_or_empty(row.at("code")) + "「" + evidence + "」"}});
+				break;
+			}
+	}
+	return out;
 }
 
 void check_tree(const Json& list, zod::Context& ctx, bool web) {
@@ -324,7 +371,7 @@ void scene_issues(const Json& data, zod::Context& ctx) {
 	}
 }
 
-const zod::Schema& scene_schema() {
+zod::SchemaPtr runtime_schema() {
 	using namespace zod;
 	static const auto schema = [] {
 		const auto id = string()->trim()->min(1)->max(120);
@@ -338,13 +385,22 @@ const zod::Schema& scene_schema() {
 								  {"ontologyRef", nullable(string()->max(500))},
 								  {"sampleText", nullable(string()->max(2000))}})
 							  ->strict();
-		const auto runtime = super_refine(object({{"version", literal(1)},
-												  {"source", string()->trim()->min(1)->max(500)},
-												  {"capturedAt", string()->regex(timestamp, "Invalid datetime")},
-												  {"viewport", object({{"width", size}, {"height", size}})->strict()},
-												  {"nodes", array(node, 1, 200)}})
-											  ->strict(),
-										  [](const Json& r, Context& c) { check_tree(r.at("nodes"), c, false); });
+		return super_refine(object({{"version", literal(1)},
+									{"source", string()->trim()->min(1)->max(500)},
+									{"capturedAt", string()->regex(timestamp, "Invalid datetime")},
+									{"viewport", object({{"width", size}, {"height", size}})->strict()},
+									{"nodes", array(node, 1, 200)}})
+								->strict(),
+							[](const Json& r, Context& c) { check_tree(r.at("nodes"), c, false); });
+	}();
+	return schema;
+}
+
+const zod::Schema& scene_schema() {
+	using namespace zod;
+	static const auto schema = [] {
+		const auto id = string()->trim()->min(1)->max(120);
+		const auto runtime = runtime_schema();
 		const auto source =
 			object({{"id", id},
 					{"frameId", id},
@@ -461,9 +517,16 @@ Json scene_document(Connection& db, const std::string& pid, const std::string& l
 std::vector<portus::RouteDef> scene_editor_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> routes;
 	const std::string base = "/api/projects/{pid}/layouts/{lid}/scene-editor";
-	for (const std::string op : {"get", "put", "parts"}) {
+	for (const std::string op : {"get", "put", "parts", "analyze", "suggest-parts"}) {
+		const bool post = op == "analyze" || op == "suggest-parts";
 		routes.emplace_back(
-			op == "put" ? "PUT" : "GET", base + (op == "parts" ? "/required-parts" : ""), [&app, op](RequestContext& ctx) {
+			post		  ? "POST"
+			: op == "put" ? "PUT"
+						  : "GET",
+			base + (post			? "/" + op
+					: op == "parts" ? "/required-parts"
+									: ""),
+			[&app, op, post](RequestContext& ctx) {
 				auto lease = open_db(app);
 				auto& db = *lease;
 				const auto pid = path_param(ctx, "pid"), lid = path_param(ctx, "lid");
@@ -479,6 +542,33 @@ std::vector<portus::RouteDef> scene_editor_routes(const AppContext& app) {
 				if (op == "parts")
 					return json_reply(parts(db, pid, lid));
 				const std::vector<std::string> edit{"owner", "planner"};
+				if (post) {
+					require_edit(role, edit);
+					static generation::Active analyses;
+					generation::Guard guard(analyses, pid, "scene_analysis_busy");
+					if (op == "suggest-parts")
+						return json_reply(suggest(app, db, pid, lid));
+					auto file = generation::multipart(ctx);
+					if (!file.image || file.image->size() > 2 * 1024 * 1024)
+						throw AppError::bad_request("image_required_max_2mb");
+					Json runtime;
+					if (file.runtime_file)
+						throw AppError::bad_request("invalid_runtime");
+					if (file.runtime && !file.runtime->empty()) {
+						if (lapilli::text::js_length(*file.runtime) > 600000)
+							throw AppError::bad_request("invalid_runtime");
+						try {
+							runtime = lapilli::json::parse(*file.runtime);
+						} catch (const std::exception&) {
+							throw AppError::bad_request("invalid_runtime");
+						}
+						auto parsed = zod::safe_parse(*runtime_schema(), &runtime);
+						if (!parsed.success())
+							throw AppError::bad_request("invalid_runtime", parsed.flatten());
+						runtime = *parsed.data;
+					}
+					return json_reply(generation::analyze(app, file, runtime));
+				}
 				if (op == "put") {
 					require_edit(role, edit);
 					return save_scene(db, pid, lid, ctx);

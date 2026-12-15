@@ -1,3 +1,9 @@
+#include "portus/net.hpp"
+#include "lapilli/js_math.hpp"
+#include "pf/routes/review_overlay.hpp"
+#include <cmath>
+#include "pf/routes/generation.hpp"
+#include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/ux_design.hpp"
 
 #include <algorithm>
@@ -868,6 +874,260 @@ bool same_key(const Json* a, const Json* b) {
 	return js_strict_eq(a, b);
 }
 
+// UX の境界候補用の読み取りだけ。連携先と資格情報はサーバーの設定に限る。
+Json domain_organization(const std::string& repo) {
+	auto base = process_env("PRAEFORMA_ANATOMIA_URL").value_or(process_env("ANATOMIA_URL").value_or(""));
+	if (base.empty())
+		throw AppError("anatomia_unconfigured", 503);
+	bool first = true, slash = false;
+	for (char c : repo) {
+		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+			first = false;
+		else if (!first && c == '/' && !slash) {
+			first = true;
+			slash = true;
+		} else if (first || std::string_view("._-").find(c) == std::string_view::npos)
+			throw AppError::bad_request("bad_anatomia_repo");
+	}
+	if (first)
+		throw AppError::bad_request("bad_anatomia_repo");
+	while (!base.empty() && base.back() == '/')
+		base.pop_back();
+	portus::FetchRequest req;
+	req.timeout_ms = 15000;
+	req.headers = {{"accept", "application/json"}};
+	auto token = process_env("PRAEFORMA_ANATOMIA_TOKEN").value_or("");
+	if (!token.empty())
+		req.headers.emplace_back("authorization", "Bearer " + token);
+	std::string body;
+	try {
+		auto res = portus::fetch(base + "/api/projects/" + uri_component(repo) + "/domain-organization", req);
+		if (!res.ok())
+			throw AppError("anatomia_upstream_failed", 502, Json{{"status", res.status}});
+		body = res.body;
+	} catch (const AppError&) {
+		throw;
+	} catch (const std::exception&) {
+		throw AppError("anatomia_unreachable", 502);
+	}
+	Json data;
+	try {
+		data = lapilli::json::parse(body);
+	} catch (const std::exception&) {
+		throw AppError("anatomia_bad_payload", 502);
+	}
+	if (!data.is_object() || !data["domains"].is_array())
+		throw AppError("anatomia_bad_payload", 502);
+	auto domains = Json::array();
+	for (auto& d : data["domains"]) {
+		if (!d.is_object() || !d["id"].is_string() || !d["name"].is_string() ||
+			(d["implementationStatus"] != "implemented" && d["implementationStatus"] != "missing"))
+			throw AppError("anatomia_bad_payload", 502);
+		domains.push_back(Json{{"id", d["id"]},
+							   {"name", d["name"]},
+							   {"purpose", d["purpose"].is_string() ? d["purpose"] : Json("")},
+							   {"implementationStatus", d["implementationStatus"]}});
+	}
+	return Json{{"domains", domains}, {"knowledgeHead", data["knowledgeHead"].is_string() ? data["knowledgeHead"] : Json()}};
+}
+
+Json boundaries(const AppContext& app, const Json& scenario, const Json& cases, const Json& domains, const Json& note) {
+	using namespace zod;
+	using lapilli::json::stringify;
+	std::string prompt = prompts::boundary;
+	prompt += "UXシナリオ: " + stringify(scenario) + "\nユースケース: " + stringify(cases) +
+			  "\nAnatomia既存ドメイン: " + stringify(domains) + "\n";
+	if (js_truthy(&note))
+		prompt += "人間の補足: " + note.get<std::string>() + "\n";
+	prompt += prompts::response;
+	auto raw = generation::extract(generation::run(generation::Mode::boundary, prompt, app));
+	auto list = default_(array(string()->trim()->min(1)->max(1000), std::nullopt, 30), Json::array());
+	auto candidate = object({{"name", trimmed(1, 200)},
+							 {"purpose", trimmed(1, 4000)},
+							 {"classification", enum_({"core", "supporting", "generic"})},
+							 {"use_case_ids", array(string()->trim()->min(1), 1)},
+							 {"responsibilities", list},
+							 {"business_rules", list},
+							 {"in_scope", list},
+							 {"out_of_scope", list},
+							 {"collaborations", list},
+							 {"assumptions", list},
+							 {"unresolved_questions", list},
+							 {"alternatives", list},
+							 {"confidence", number()->min(0)->max(1)},
+							 {"rationale", trimmed(1, 4000)},
+							 {"existing_domain_refs", list}})
+						 ->strict();
+	auto parsed = safe_parse(*object({{"candidates", array(candidate, 1, 12)}})->strict(), &raw);
+	if (!parsed.success())
+		throw AppError("ux_analysis_failed", 502);
+	std::set<std::string> names;
+	auto check = [](const Json& ids, const Json& rows) {
+		for (const auto& id : ids)
+			if (std::none_of(rows.begin(), rows.end(), [&](const Json& r) { return r.at("id") == id; }))
+				throw AppError("llm_boundary_reference_mismatch", 502);
+	};
+	for (const auto& c : parsed.data->at("candidates")) {
+		if (!names.insert(c.at("name").get<std::string>()).second)
+			throw AppError("llm_boundary_reference_mismatch", 502);
+		check(c.at("use_case_ids"), cases);
+		check(c.at("existing_domain_refs"), domains);
+	}
+	return parsed.data->at("candidates");
+}
+
+void complete_analysis(Connection& db, const std::string& sid, const std::string& id, const Json& head,
+					   const Json& candidates) {
+	in_transaction(db, [&] {
+		for (const auto& c : candidates) {
+			auto insert = db.prepare(
+				"INSERT INTO "
+				"ux_boundary_proposals(id,analysis_id,scenario_id,use_case_ids,name,purpose,classification,responsibilities,"
+				"business_rules,in_scope,out_of_scope,collaborations,assumptions,unresolved_questions,alternatives,"
+				"confidence,rationale,existing_domain_refs) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+			insert.bind_all(new_ulid(), id, sid);
+			int pos = 4;
+			for (auto key :
+				 {"use_case_ids", "name", "purpose", "classification", "responsibilities", "business_rules", "in_scope",
+				  "out_of_scope", "collaborations", "assumptions", "unresolved_questions", "alternatives"}) {
+				bind_value(insert, pos++, c.at(key), c.at(key).is_array());
+			}
+			insert.bind_number(16, std::floor(num(c.at("confidence")) * 100 + 0.5));
+			bind_value(insert, 17, c.at("rationale"), false);
+			bind_value(insert, 18, c.at("existing_domain_refs"), true);
+			insert.run();
+		}
+		auto update = db.prepare("UPDATE ux_analysis_runs SET status='completed',anatomia_source_revision=?,completed_at=? "
+								 "WHERE id=? AND status='running' RETURNING id");
+		bind_value(update, 1, head, false);
+		update.bind_text(2, now_timestamp());
+		update.bind_text(3, id);
+		if (!update.first([](const db::Row&) { return true; }))
+			throw AppError::conflict("ux_analysis_stale");
+	});
+}
+
+template <class F> Reply record_failure(Connection& db, const std::string& id, bool image, F work) {
+	auto fail = [&](const std::string& code) {
+		try {
+			auto update = db.prepare(std::string("UPDATE ") + (image ? "ux_image_analyses" : "ux_analysis_runs") +
+									 " SET status='error',error_code=?,completed_at=? WHERE id=?");
+			update.bind_all(code, now_timestamp(), id);
+			update.run();
+		} catch (const std::exception&) { /* The original error is authoritative. */
+		}
+	};
+	try {
+		return work();
+	} catch (const AppError& error) {
+		fail(error.error());
+		throw;
+	} catch (const std::exception&) {
+		fail("ux_analysis_failed");
+		throw AppError(image ? "image_analysis_failed" : "ux_analysis_failed", 502);
+	}
+}
+
+Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
+	using namespace zod;
+	auto lease = open_db(app);
+	auto& db = *lease;
+	auto pid = path_param(ctx, "pid"), sid = path_param(ctx, "scenarioId");
+	require_role(db, pid, review_roles());
+	auto scenario = scenario_in_project(db, pid, sid);
+	static const auto schema = object({{"expected_revision", number()->int_()->positive()},
+								 {"use_case_ids", optional(array(string()->trim()->min(1), std::nullopt, 100))},
+								 {"note", nullish(string()->max(8000))},
+								 {"visibility", default_(enum_({"public", "sensitive"}), "sensitive")}})
+							 ->strict();
+	auto data = parse_body(ctx, *schema, "bad_body");
+	if (scenario.at("revision") != data.at("expected_revision"))
+		throw AppError::conflict("ux_scenario_revision_conflict");
+	auto load = [&] { return select_rows(db, db::ux_use_cases(), "WHERE scenario_id = ?", {sid}); };
+	std::set<std::string> wanted;
+	if (data.contains("use_case_ids"))
+		wanted = data.at("use_case_ids").get<std::set<std::string>>();
+	Json cases = Json::array(), ids = Json::array(), revs = Json::object();
+	for (const auto& row : load()) {
+		auto key = row.at("id").get<std::string>();
+		if (data.contains("use_case_ids") && !wanted.contains(key))
+			continue;
+		ids.push_back(key);
+		revs[key] = row.at("revision");
+		cases.push_back(row);
+	}
+	if (cases.empty() || (data.contains("use_case_ids") && cases.size() != wanted.size()))
+		throw AppError::bad_request("unknown_or_empty_use_case_selection");
+	auto project = db.prepare("SELECT anatomia_repo FROM projects WHERE id=?");
+	project.bind_all(pid);
+	auto repo = project.first([](const db::Row& r) { return r.optional_text(0).value_or(""); }).value_or("");
+	if (repo.empty())
+		throw AppError::conflict("anatomia_repo_unset");
+	auto id = new_ulid();
+	auto insert = db.prepare("INSERT INTO "
+							 "ux_analysis_runs(id,scenario_id,scenario_revision,use_case_ids,use_case_revisions,note,"
+							 "visibility,status,requested_by) VALUES(?,?,?,?,?,?,?,'running',?)");
+	insert.bind_all(id, sid, num(scenario.at("revision")), lapilli::json::stringify(ids), lapilli::json::stringify(revs));
+	bind_value(insert, 6, data["note"], false);
+	bind_value(insert, 7, data.at("visibility"), false);
+	insert.bind_text(8, local_identity().user_id);
+	insert.run();
+	return record_failure(db, id, false, [&] {
+		auto organization = domain_organization(repo);
+		auto candidates = boundaries(app, scenario, cases, organization.at("domains"), data.at("note"));
+		auto current = scenario_in_project(db, pid, sid);
+		Json revisions = Json::object();
+		for (const auto& row : load())
+			revisions[row.at("id").get<std::string>()] = row.at("revision");
+		if (scenario.at("revision") != current.at("revision"))
+			throw AppError::conflict("ux_analysis_stale");
+		for (auto it = revs.begin(); it != revs.end(); ++it)
+			if (revisions[it.key()] != it.value())
+				throw AppError::conflict("ux_analysis_stale");
+		complete_analysis(db, sid, id, organization.at("knowledgeHead"), candidates);
+		record_audit(db, {pid, "ux_boundary.analysis", "ux_analysis", id, Json{{"proposal_count", candidates.size()}}});
+		auto analysis = select_one(db, db::ux_analysis_runs(), "id = ?", {id});
+		auto proposals = select_rows(db, db::ux_boundary_proposals(), "WHERE analysis_id = ?", {id});
+		return json_reply(Json{{"analysis", analysis.value()}, {"proposals", proposals}}, 201);
+	});
+}
+
+Reply image_analysis(const AppContext& app, RequestContext& ctx) {
+	if (ctx.body.size() > 11 * 1024 * 1024)
+		throw AppError("image_request_too_large", 413);
+	auto lease = open_db(app);
+	auto& db = *lease;
+	auto pid = path_param(ctx, "pid"), sid = path_param(ctx, "scenarioId");
+	require_role(db, pid, edit_roles());
+	scenario_in_project(db, pid, sid);
+	auto file = generation::multipart(ctx);
+	auto revision = lapilli::js_math::js_to_number(file.revision.value_or("NaN"));
+	if (!std::isfinite(revision) || revision < 0 || std::floor(revision) != revision)
+		throw AppError::bad_request("expected_canvas_revision_required");
+	if (current_canvas(db, sid).at("revision") != revision)
+		throw AppError::conflict("ux_canvas_revision_conflict");
+	if (!file.image)
+		throw AppError::bad_request("image_required");
+	if (file.image->size() > 10 * 1024 * 1024)
+		throw AppError("image_request_too_large", 413);
+	auto id = new_ulid();
+	auto insert =
+		db.prepare("INSERT INTO ux_image_analyses(id,scenario_id,base_canvas_revision,image_fingerprint,status,requested_by) "
+				   "VALUES(?,?,?,'pending','running',?)");
+	insert.bind_all(id, sid, revision, local_identity().user_id);
+	insert.run();
+	return record_failure(db, id, true, [&] {
+		auto result = generation::analyze(app, file);
+		auto update = db.prepare(
+			"UPDATE ux_image_analyses SET image_fingerprint=?,status='completed',candidates=?,completed_at=? WHERE id=?");
+		update.bind_all(result.at("fingerprint").get<std::string>(), lapilli::json::stringify(result.at("candidates")),
+						now_timestamp(), id);
+		update.run();
+		auto analysis = select_one(db, db::ux_image_analyses(), "id = ?", {id});
+		return json_reply(Json{{"analysis", analysis.value()}, {"candidates", result.at("candidates")}}, 201);
+	});
+}
+
 //POST /scenarios/:scenarioId/canvas/image-analysis/:analysisId/apply: 画像解析の候補を新しい画面としてキャンバスへ足す
 Reply apply_image_analysis(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
@@ -992,8 +1252,12 @@ std::vector<portus::RouteDef> ux_design_routes(const AppContext& app) {
 	r.emplace_back("PUT", base + "/{scenarioId}/canvas", [&app](RequestContext& ctx) { return put_canvas(app, ctx); });
 	r.emplace_back("POST", base + "/{scenarioId}/proposals/{proposalId}/decisions", [&app](RequestContext& ctx) { return create_decision(app, ctx); });
 	r.emplace_back("POST", base + "/{scenarioId}/evidence", [&app](RequestContext& ctx) { return create_evidence(app, ctx); });
+	r.emplace_back("POST", base + "/{scenarioId}/analysis",
+				   [&app](RequestContext& ctx) { return boundary_analysis(app, ctx); });
+	r.emplace_back("POST", base + "/{scenarioId}/canvas/image-analysis",
+				   [&app](RequestContext& ctx) { return image_analysis(app, ctx); });
 	r.emplace_back("POST", base + "/{scenarioId}/canvas/image-analysis/{analysisId}/apply",
-		[&app](RequestContext& ctx) { return apply_image_analysis(app, ctx); });
+				   [&app](RequestContext& ctx) { return apply_image_analysis(app, ctx); });
 	return r;
 }
 

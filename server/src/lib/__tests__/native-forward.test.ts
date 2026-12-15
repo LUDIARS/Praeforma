@@ -7,14 +7,17 @@ import { isNativeRoute, materialChangeProject, nativeQuery, parseNativeUrl, shou
 import { nativeForward } from '../../middleware/native-forward.ts';
 
 test('native forward: 移したルートだけを転送する', () => {
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/analyze/extra'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate/extra'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/other'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/review-overlay'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/review-overlay/manifest'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/review-overlay'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/x/scene-editor'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/layouts/x/scene-editor/required-parts'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/layouts/x/scene-editor'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/suggest-parts'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/analyze'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/suggest-parts'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/x/scene-editor/analyze'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/definition-todos'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/definition-todos'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/export/flow.mmd'), true);
@@ -35,26 +38,26 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/domains/d1'), true);
   assert.equal(isNativeRoute('DELETE', '/api/projects/p1/domains/d1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domains/d1'), false);
-  // UX 設計: 外のサービスを呼ばないものだけ
+  // UX 設計と候補の作成
   assert.equal(isNativeRoute('GET', '/api/projects/p1/ux-design/scenarios'), true);
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/ux-design/scenarios/s1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/scenarios/s1/canvas'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/decisions'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis/a1/apply'), true);
   // ドメインの定義: 保存 (Anatomia の目録を見る) だけ Node に残す
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domain-definitions'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domain-definitions/d1/business-domains/b1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domain-definitions/d1/requirements/s1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/domain-definitions/d1'), false);
-  // 機能マニュアル: 生成 (Claude を呼ぶ) だけ Node に残す
+  // 機能マニュアル
   assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/sources'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/m1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/manuals/m1'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate'), true);
   // 受け入れ: event buffer を使う経路は Node に残す
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/summary'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/runs'), true);
@@ -67,14 +70,14 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
-  // 仕様の版: 案の登録 (Claude を呼ぶものと外部案) だけ Node に残す
+  // 仕様の版
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions/reconstructions'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/r1/confirm'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/r1/decide'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/releases'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/external'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/spec-versions/reconstructions/external'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/objects'), true);
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/objects/o1'), true);
   assert.equal(isNativeRoute('DELETE', '/api/projects/p1/objects/o1'), true);

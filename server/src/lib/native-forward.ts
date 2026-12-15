@@ -65,7 +65,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
   { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-  // UX 設計のうち外のサービス (Claude・Anatomia) を呼ばないもの。解析・画像解析 (候補を作るところ)・Anatomia の根拠は Node に残す
+  // UX 設計。Anatomia の根拠は Node に残す
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/workspace$/ },
@@ -81,7 +81,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/requirements\/[^/]+$/ },
-  // 機能マニュアルのうち Claude を呼ばないもの。生成 (POST /generate) は Node に残す
+  // 機能マニュアル
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
@@ -91,7 +91,7 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+\/results$/ },
-  // 仕様の版。案の登録 (POST /reconstructions・/reconstructions/external) は Node のメモリの多重実行の印を使うので Node に残す
+  // 仕様の版
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/[^/]+\/(confirm|decide)$/ },
@@ -108,6 +108,14 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'PUT', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay$/ },
   { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay\/manifest$/ },
+  // 段4。多重実行を防ぐ印を共有する POST は一緒に転送する。
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/suggest-parts$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/analyze$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/analysis$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/manuals\/generate$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/external$/ },
 ];
 
 /**

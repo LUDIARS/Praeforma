@@ -1,3 +1,5 @@
+#include "pf/routes/generation.hpp"
+#include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/fragment_core.hpp"
 
 #include <cmath>
@@ -1007,6 +1009,90 @@ Reply list_versions(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body);
 }
 
+zod::SchemaPtr reconstruction_schema() {
+	using namespace zod;
+	auto change = object({{"specId", nullable(string())},
+						  {"domainId", string()->min(1)},
+						  {"title", string()->trim()->min(1)->max(200)},
+						  {"description", string()->trim()->min(1)->max(20000)},
+						  {"fragmentIds", array(string(), 1, 500)},
+						  {"rationale", string()->min(1)->max(2000)},
+						  {"measurements", optional(spec_measurements_schema())},
+						  {"contracts", optional(spec_contracts_schema())}})
+					  ->strict();
+	auto reasons = [](bool trim) {
+		return array(
+			object({{"fragmentId", string()}, {"reason", (trim ? string()->trim() : string())->min(1)->max(2000)}})->strict(),
+			std::nullopt, 500);
+	};
+	return object({{"changes", array(change, std::nullopt, 100)},
+				   {"deferred", reasons(false)},
+				   {"rejected", optional(reasons(true))}})
+		->strict();
+}
+
+Reply register_proposal(const AppContext& app, RequestContext& ctx, bool external) {
+	using namespace zod;
+	auto lease = open_db(app);
+	auto& db = *lease;
+	auto pid = path_param(ctx, "pid");
+	auto role = require_role(db, pid, all_roles());
+	enforce_body_limit(ctx, external ? 4 * 1024 * 1024 : 32768);
+	require_live_project(db, pid);
+	require_edit(role, version_edit_roles());
+	static const auto plan_schema = reconstruction_schema();
+	Json data;
+	if (external) {
+		static const auto schema =
+			object({{"fragmentIds", array(string()->min(1), 1, 500)}, {"plan", plan_schema}})->strict();
+		data = parse_body(ctx, *schema, "invalid_reconstruction");
+	} else if (!lapilli::text::js_trim(ctx.body).empty()) {
+		auto body = request_json(ctx);
+		static const auto scope = nullable(object({{"sprintId", string()->min(1)->max(64)}})->strict());
+		if (!body || !safe_parse(*scope, &*body).success())
+			throw AppError::bad_request("invalid_reconstruction_scope");
+		data = *body;
+		if (!data.is_null())
+			read_sprint(db, pid, data.at("sprintId").get<std::string>());
+	}
+	static generation::Active active;
+	generation::Guard guard(active, pid, "reconstruction_busy");
+	auto material = reconstruction_material(db, pid, field(data, "sprintId"), field(data, "fragmentIds"));
+	if (!external && material.at("fragments").empty())
+		throw AppError::bad_request("no_pending_fragments");
+	if (material.at("domains").empty() && (!external || !data.at("plan").at("changes").empty()))
+		throw AppError::bad_request("domain_required");
+	Json plan;
+	if (external)
+		plan = data.at("plan");
+	else {
+		auto input = lapilli::json::stringify(material);
+		if (lapilli::text::js_length(input) > 180000)
+			throw AppError("reconstruction_material_too_large", 413);
+		auto raw = generation::run(generation::Mode::reconstruction, prompts::reconstruction + input, app);
+		Json value;
+		try {
+			value = generation::extract(raw);
+		} catch (const AppError&) {
+			throw AppError("invalid_reconstruction_response", 502);
+		}
+		auto parsed = safe_parse(*plan_schema, &value);
+		if (!parsed.success())
+			throw AppError("invalid_reconstruction_response", 502);
+		plan = *parsed.data;
+	}
+	validate_reconstruction(material, plan);
+	auto id = new_ulid();
+	Json proposal = {{"id", id}, {"material", material}, {"plan", plan}, {"confirmedVersion", nullptr}};
+	if (external)
+		proposal["fragmentScope"] = data.at("fragmentIds");
+	expect_affected(db,
+					"INSERT INTO spec_reconstructions(id,project_id,payload) SELECT ?,id,?::jsonb FROM projects WHERE id=? "
+					"AND deleted_at IS NULL",
+					{id, lapilli::json::stringify(proposal), pid});
+	return json_reply(Json{{"proposal", proposal}}, 201);
+}
+
 Reply pending_reconstruction(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -1117,7 +1203,12 @@ std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 	r.emplace_back("DELETE", sprints + "/{sid}/fragments/{fid}", [&app](RequestContext& ctx) { return remove_sprint_fragment(app, ctx); });
 	const std::string versions = "/api/projects/{pid}/spec-versions";
 	r.emplace_back("GET", versions, [&app](RequestContext& ctx) { return list_versions(app, ctx); });
-	r.emplace_back("GET", versions + "/reconstructions", [&app](RequestContext& ctx) { return pending_reconstruction(app, ctx); });
+	r.emplace_back("POST", versions + "/reconstructions",
+				   [&app](RequestContext& ctx) { return register_proposal(app, ctx, false); });
+	r.emplace_back("POST", versions + "/reconstructions/external",
+				   [&app](RequestContext& ctx) { return register_proposal(app, ctx, true); });
+	r.emplace_back("GET", versions + "/reconstructions",
+				   [&app](RequestContext& ctx) { return pending_reconstruction(app, ctx); });
 	r.emplace_back("POST", versions + "/reconstructions/{rid}/confirm", [&app](RequestContext& ctx) { return confirm_route(app, ctx); });
 	r.emplace_back("POST", versions + "/reconstructions/{rid}/decide", [&app](RequestContext& ctx) { return decide_route(app, ctx); });
 	r.emplace_back("POST", versions + "/releases", [&app](RequestContext& ctx) { return release_route(app, ctx); });

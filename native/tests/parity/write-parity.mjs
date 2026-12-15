@@ -7,6 +7,7 @@
 // ULID と時刻は毎回変わるので、出てきた順の記号 (<id1> …) と <ts> に置き換えてから比べる。
 //
 //   node native/tests/parity/write-parity.mjs --native <praeforma-native の実行ファイル> [--pg-bindir <dir>]
+import { generationParity } from './generation-parity.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -679,13 +680,13 @@ const steps = [
   { label: 'acceptance summary as viewer', method: 'GET', path: (c) => `${c.V}/acceptance/summary` },
   { label: 'acceptance summary tie', method: 'GET', path: (c) => `${c.D}/acceptance/summary` },
   { label: 'acceptance summary not mine', method: 'GET', path: () => '/api/projects/missing/acceptance/summary' },
-  // 仕様の版。案の登録 (reconstructions/external) は Node に残すので、どの構成でも Node 版に送る (via: 'node')
+  // 仕様の版。外部案の登録も各構成で実行する。
   { label: 'versions list', method: 'GET', path: (c) => `${c.R}/spec-versions` },
   { label: 'versions list offset', method: 'GET', path: (c) => `${c.R}/spec-versions?offset=1&offset=x` },
   { label: 'versions list empty offset', method: 'GET', path: (c) => `${c.R}/spec-versions?offset=` },
   ...['-1', '1.5', 'abc'].map((o) => ({ label: `versions list offset ${o}`, method: 'GET', path: (c) => `${c.R}/spec-versions?offset=${o}` })),
   { label: 'versions none pending', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions` },
-  { label: 'versions propose A', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propA', body: (c) => ({
+  { label: 'versions propose A', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propA', body: (c) => ({
     fragmentIds: [c.rf1, c.rf2], plan: { changes: [
       { specId: c.rs1, domainId: c.rd1, title: 'R-1 updated', description: 'updated', fragmentIds: [c.rf1], rationale: 'r', measurements: [measurement('m2')] },
       { specId: null, domainId: c.rd2, title: 'New from fragment', description: 'new', fragmentIds: [c.rf2], rationale: 'r', contracts: [contract('c1')] }], deferred: [] } }) },
@@ -695,7 +696,7 @@ const steps = [
   { label: 'versions confirm A again', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propA}/confirm` },
   { label: 'versions confirm missing', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/missing/confirm` },
   { label: 'versions confirm other project', method: 'POST', path: (c) => `${c.P}/spec-versions/reconstructions/${c.propA}/confirm` },
-  { label: 'versions propose B', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propB', body: (c) => ({
+  { label: 'versions propose B', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propB', body: (c) => ({
     fragmentIds: [c.rf3, c.rf4], plan: { changes: [
       { specId: null, domainId: c.rd1, title: 'B', description: 'b', fragmentIds: [c.rf3], rationale: 'r' },
       { specId: c.rs1, domainId: c.rd1, title: 'R-1 again', description: 'again', fragmentIds: [c.rf4], rationale: 'r' }], deferred: [] } }) },
@@ -705,10 +706,10 @@ const steps = [
   { label: 'versions decide duplicate', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: 0, reason: 'a' }, { index: 0, reason: 'b' }] } },
   { label: 'versions decide missing', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/missing/decide`, body: { rejectedChanges: [] } },
   { label: 'versions decide B', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/${c.propB}/decide`, body: { rejectedChanges: [{ index: 0, reason: ' 不要 ' }] } },
-  { label: 'versions propose S', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propS', body: (c) => ({
+  { label: 'versions propose S', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propS', body: (c) => ({
     fragmentIds: [c.rf5, c.rf6], plan: { changes: [{ specId: null, domainId: c.rd2, title: 'S', description: 's', fragmentIds: [c.rf5], rationale: 'r' }],
       deferred: [{ fragmentId: c.rf6, reason: 'later' }] } }) },
-  { label: 'versions propose D', via: 'node', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propD', delay: 5, body: (c) => ({
+  { label: 'versions propose D', method: 'POST', path: (c) => `${c.R}/spec-versions/reconstructions/external`, save: 'propD', delay: 5, body: (c) => ({
     fragmentIds: [c.rf7], plan: { changes: [], deferred: [{ fragmentId: c.rf7, reason: 'wait' }] } }) },
   { label: 'versions pending sprint', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions?sprintId=${c.rsp}` },
   { label: 'versions pending sprint missing', method: 'GET', path: (c) => `${c.R}/spec-versions/reconstructions?sprintId=nope` },
@@ -813,6 +814,14 @@ const steps = [
   { label: 'review tela', method: 'GET', path: c => `${c.U}/review-overlay?format=tela`, status: 200 },
   { label: 'review frame', method: 'GET', path: c => `${c.U}/review-overlay?layout_id=${c.uxLegacy}&format=tela&frame_id=f1`, status: 200 },
   { label: 'review missing frame', method: 'GET', path: c => `${c.U}/review-overlay?format=tela&frame_id=nope`, status: 400 },
+  { label: 'manual generate viewer', method: 'POST', path: c => c.V+'/manuals/generate', status: 403, body: {} },
+  { label: 'manual generate invalid', method: 'POST', path: c => c.U+'/manuals/generate', status: 400, body: {} },
+  { label: 'analysis viewer', method: 'POST', path: c => c.V+'/ux-design/scenarios/x/analysis', status: 403, body: {} },
+  { label: 'image analysis viewer', method: 'POST', path: c => c.V+'/ux-design/scenarios/x/canvas/image-analysis', status: 403, body: {} },
+  { label: 'scene image missing', method: 'POST', path: c => editorPath(c)+'/analyze', status: 400, body: {} },
+  { label: 'scene suggest missing', method: 'POST', path: c => c.U+'/layouts/missing/scene-editor/suggest-parts', status: 404, body: {} },
+  { label: 'proposal malformed scope', method: 'POST', path: c => c.R+'/spec-versions/reconstructions', status: 400, raw: '{' },
+  { label: 'proposal viewer', method: 'POST', path: c => c.V+'/spec-versions/reconstructions/external', status: 403, body: {} },
 ];
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
@@ -926,6 +935,7 @@ async function runMode(mode, pg, work) {
   const nodePort = await freePort();
   const nativePort = await freePort();
   const common = {
+    PRAEFORMA_CLAUDE_BIN: join(work, 'disabled'), PRAEFORMA_ANATOMIA_URL: '',
     PRAEFORMA_ACTIO_URL: '', PRAEFORMA_ACTIO_CLIENT_ID: '', PRAEFORMA_ACTIO_CLIENT_SECRET: '',
     PRAEFORMA_LOCAL_MODE: '1',
     PRAEFORMA_LOCAL_STORAGE: 'postgres',
@@ -1208,6 +1218,7 @@ let pg = null;
 let failures = 0;
 try {
   pg = await startPostgres(join(work, 'pg'), values['pg-bindir']);
+  await generationParity(pg, values.native, normalizer);
   const results = {};
   for (const mode of ['node', 'native', 'fwd']) results[mode] = await runMode(mode, pg, work);
   const base = results.node;

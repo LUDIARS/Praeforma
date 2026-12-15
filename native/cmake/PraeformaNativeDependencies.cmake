@@ -44,9 +44,9 @@ endif()
 set(LAPILLI_LORICA_DIR "${lorica_SOURCE_DIR}" CACHE PATH "" FORCE)
 set(LAPILLI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 
-#--- Lapilli native (core だけ。crypto / one_shot / net は要る段で ON にする) ---
+#--- Lapilli native (core と one_shot。crypto / net は要る段で ON にする) ---
 set(LAPILLI_NATIVE_CRYPTO OFF CACHE BOOL "" FORCE)
-set(LAPILLI_NATIVE_ONE_SHOT OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_ONE_SHOT ON CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${PRAEFORMA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/lapilli-native-build")
