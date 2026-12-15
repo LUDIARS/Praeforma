@@ -21,6 +21,17 @@
    - 普段使いの個人データは今 SQLite にある。C++ 版を使い始める前に、postgres-primary.md の切り替え手順 (Postgres の用意・migration・`migrate:sqlite-to-postgres` での写し・catalog の環境) を人が行う。
    - 突き合わせ (`native/tests/parity/local-parity.mjs`) は使い捨ての Postgres クラスタを立て、`server/scripts/migrate.ts` を当ててから行う。
    - Windows の SQLite3 の入手方法の問題は無くなった。Windows では libpq (PostgreSQL のクライアント) が要る (未確認)。
+7. (2026-12-15) **Pf は画面の指示と仕様のドキュメント整理に絞る** (spec/feature/praeforma.md §0)。C++ へ移すのは「残す」機能だけにする。
+   「外す候補」の機能はコードを消さずに Node 版に残し、C++ への移行の対象から外す (いったん b)。消すかどうかは後で決める。
+   移行の対象:
+   - 画面: layouts・シーンエディタ (`layouts/:lid/scene-editor`)・widgets・review-overlay・visuals・transitions・scene-map・ux-design (キャンバス・画像解析と、シナリオ・ユースケース)・ux-goal・constraints
+   - 画面を作る元のノード: domains・objects (今のドメイン / オブジェクト / レイアウトから画面を作る仕組み)
+   - 仕様: specs・spec-fragments・spec-sprints・spec-versions・manuals・export
+   - 土台: projects・`/api/auth/me`・health・web/dist の配信
+   移行の対象から外すもの (Node 版に残す): data-design・domain-definitions・domain-proposals・concept-sheets・studio・conversations・
+   anatomia・cc (管理イベント)・notion-sync・references・feedback・acceptance (run・要約)・branch-snapshot・events・unity-scene-specs・assets。
+   このうち data-design・domain-definitions・acceptance は方針の前に C++ へ移してある。C++ 側も消さずに置き、直さない (Node 版を変えたら転送の表から外す)。
+   段4 (外部連携) は、残す機能が使う `claude -p` (画像解析・マニュアルの生成・版の案) に小さくする。
 
 段の状態:
 
