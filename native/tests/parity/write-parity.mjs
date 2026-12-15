@@ -963,7 +963,7 @@ async function runMode(mode, pg, work) {
       await db.connect();
       await db.query(`INSERT INTO layouts (id,project_id,name) VALUES ('ex-😀',$1,'亜|"'),('ex-b',$1,'一')`, [vProject.id]);
       await db.query(`INSERT INTO transitions (id,project_id,from_layout_id,to_layout_id,condition) VALUES ('ex-t',$1,'ex-b','ex-😀','a|b')`, [vProject.id]);
-      await db.query(`INSERT INTO cc_links (id,project_id,target_kind,target_id,cc_kind,cc_id) VALUES ('ex-c',$1,'layout','ex-b','task','B-2')`, [vProject.id]);
+      await db.query(`INSERT INTO cc_links (id,project_id,target_kind,target_id,cc_kind,cc_id) VALUES ('ex-c',$1,'layout','ex-b','taskflow_task','B-2')`, [vProject.id]);
       await db.query(`UPDATE project_members SET role = 'designer' WHERE project_id = $1`, [dProject.id]);
       await db.query(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1`, [vProject.id]);
       await db.query(`UPDATE projects SET deleted_at = now() WHERE id = $1`, [gProject.id]);
