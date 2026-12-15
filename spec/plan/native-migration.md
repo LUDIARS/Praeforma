@@ -2,6 +2,7 @@
 
 依頼: 2026-12-13「Pf (Praeforma) を C++ にする。クラウドで調査対応する」。
 この文書は移行の正本。§0 が決まったこと、§1 以降は調査と計画。
+次の作業の指示書 (Astra への引き継ぎ、2026-12-15) は [native-migration-handoff.md](native-migration-handoff.md)。
 
 ## 0. 決まったこと (2026-12-13)
 
