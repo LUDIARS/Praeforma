@@ -275,7 +275,7 @@ std::string markdown(const Json& model, const View& view) {
 		for (const auto& l : links)
 			out += "| "+cell(str(l.at("targetKind"))+":"+str(l.at("targetId")))+" | "+cell(l.at("ccKind"))+" | "+cell(l.at("ccId"))+" | "+cell(l.at("status"))+" |\n";
 	}
-	out.pop_back(); //Node の lines.join では最後の空行の後に改行を足さない
+	if (links.empty()) out.pop_back(); //Cc 表の最終行だけは既に末尾の改行が 1 つ
 	return out;
 }
 }

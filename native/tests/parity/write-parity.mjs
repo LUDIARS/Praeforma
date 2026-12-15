@@ -847,7 +847,7 @@ function dataDesign(variant = 'ok') {
 function normalizer() {
   const ids = new Map();
   return (text) => text
-    .replace(/\b[0-9A-HJKMNP-TV-Z]{26}\b/g, (id) => {
+    .replace(/(?:\b|(?<=s_))[0-9A-HJKMNP-TV-Z]{26}\b/g, (id) => {
       if (!ids.has(id)) ids.set(id, `<id${ids.size + 1}>`);
       return ids.get(id);
     })
