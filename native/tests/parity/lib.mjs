@@ -51,8 +51,16 @@ export async function waitHealthy(port, child, name) {
   throw new Error(`${name} did not become healthy`);
 }
 
+// A developer shell can enable management events (writes then stay on Node),
+// sync or a different native endpoint. Only use Pf/Cc settings from the fixture.
+// Fold case before merging because Windows treats environment names case-insensitively.
+function fixtureEnv(env) {
+  const inherited = Object.entries(process.env).filter(([key]) => !/^(PRAEFORMA_|CONCORDIA_)/i.test(key));
+  return { ...Object.fromEntries(inherited), ...env };
+}
+
 export function start(name, command, args, env) {
-  const child = spawn(command, args, { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, args, { cwd: repoRoot, env: fixtureEnv(env), stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', (d) => { log += d; });
   child.stderr.on('data', (d) => { log += d; });
@@ -66,6 +74,7 @@ export function start(name, command, args, env) {
 let pgBindirOption;
 function pgBindir() {
   if (pgBindirOption) return pgBindirOption;
+  if (process.platform === 'win32') throw new Error('Pass --pg-bindir with the PostgreSQL server bin directory');
   const base = '/usr/lib/postgresql';
   if (existsSync(base)) {
     const versions = readdirSync(base).filter((v) => existsSync(join(base, v, 'bin', 'initdb'))).sort((a, b) => Number(b) - Number(a));
@@ -75,7 +84,7 @@ function pgBindir() {
 }
 const asRoot = process.getuid?.() === 0;
 function pgRun(bin, args) {
-  const cmd = join(pgBindir(), bin);
+  const cmd = join(pgBindir(), process.platform === 'win32' ? bin + '.exe' : bin);
   return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio: 'pipe' })
     : execFileSync(cmd, args, { stdio: 'pipe' });
 }
@@ -89,10 +98,10 @@ export async function startPostgres(dir, bindir) {
     chmodSync(dirname(dir), 0o711); // mkdtemp は 0700 なので postgres ユーザが中へ入れない
     chownSync(dir, uid, gid);
   }
-  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', '--locale=C.UTF-8']);
+  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', process.platform === 'win32' ? '--locale=C' : '--locale=C.UTF-8']);
   const port = await freePort();
   pgRun('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-w', 'start',
-    '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off`]);
+    '-o', `-p ${port} -c unix_socket_directories= -c listen_addresses=127.0.0.1 -c fsync=off`]);
   const { Client } = serverRequire('pg');
   const admin = new Client({ connectionString: `postgres://pf@127.0.0.1:${port}/postgres` });
   await admin.connect();
@@ -116,6 +125,6 @@ export async function startPostgres(dir, bindir) {
 // npm run migrate -w server と同じ (server/ で migrations/ を読む)
 export function migrate(url) {
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'],
-    { cwd: join(repoRoot, 'server'), env: { ...process.env, PRAEFORMA_DATABASE_URL: url }, stdio: 'pipe' });
+    { cwd: join(repoRoot, 'server'), env: fixtureEnv({ PRAEFORMA_DATABASE_URL: url }), stdio: 'pipe' });
 }
 

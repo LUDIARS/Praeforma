@@ -2,6 +2,7 @@
 #include <fstream>
 #include <map>
 
+#include "pf/utf8_path.hpp"
 #include "check.hpp"
 #include "pf/repo_root.hpp"
 #include "pf/service_version.hpp"
@@ -45,11 +46,16 @@ TEST_CASE("version: 注入が無ければ server/package.json、読めなけれ�
 }
 
 TEST_CASE("repo root: PRAEFORMA_REPO_ROOT は目印 (server/package.json と web/) がある時だけ使う") {
-	const fs::path root = make_repo("root1", "{}");
-	CHECK(resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", root.string() } })) == root);
+	const fs::path parent = make_repo("root1", "{}");
+	const fs::path root = parent / u8"試験 空間";
+	fs::create_directories(root / "web");
+	fs::create_directories(root / "server");
+	std::ofstream(root / "server" / "package.json") << "{}";
+	const auto utf8 = path_utf8(root);
+	CHECK(resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", utf8 } })) == root);
 	fs::remove_all(root / "web");
-	CHECK(!resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", root.string() } })).has_value());
-	fs::remove_all(root);
+	CHECK(!resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", utf8 } })).has_value());
+	fs::remove_all(parent);
 }
 
 PF_TEST_MAIN()

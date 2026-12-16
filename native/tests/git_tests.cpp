@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 
+#include "pf/utf8_path.hpp"
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/db/rows.hpp"
@@ -17,7 +18,7 @@ using lapilli::Json;
 namespace {
 
 Json fixtures() {
-	std::ifstream in(PF_TEST_FIXTURES "/text.json", std::ios::binary);
+	std::ifstream in(pf::utf8_path(PF_TEST_FIXTURES "/text.json"), std::ios::binary);
 	std::stringstream ss;
 	ss << in.rdbuf();
 	return lapilli::json::parse(ss.str());
@@ -62,6 +63,14 @@ TEST_CASE("git リポジトリだけを、大文字小文字を問わない名�
 	CHECK(!pf::git::repo_dir_of({ "3", "notes", std::nullopt }, dirs));
 	CHECK(!pf::git::repo_dir_of({ "4", "../Garden", std::nullopt }, dirs));
 	CHECK(pf::git::repo_dir_of({ "5", " GARDEN ", std::nullopt }, dirs) == root.path / "Garden");
+}
+
+TEST_CASE("UTF-8 のプロジェクト名で日本語と空白を含むパスを引ける") {
+	TempDir root;
+	const auto repo = root.path / u8"光の塔 A";
+	fs::create_directories(repo / ".git");
+	const auto dirs = pf::git::list_repo_dirs(root.path);
+	CHECK(pf::git::repo_dir_of({ "1", "光の塔 a", std::nullopt }, dirs) == repo);
 }
 
 TEST_CASE("置き場所が無ければ空") {
@@ -114,7 +123,7 @@ TEST_CASE("git を起動せず reflog を読み、worktree の .git ファイル
 	fs::create_directories(root.path / "Garden" / ".git" / "worktrees" / "wt" / "logs");
 	write_file(root.path / "Garden" / ".git" / "worktrees" / "wt" / "logs" / "HEAD", line(1790000500, "commit: 温室") + "\n");
 	fs::create_directories(root.path / "Garden-wt");
-	write_file(root.path / "Garden-wt" / ".git", "gitdir: " + (root.path / "Garden" / ".git" / "worktrees" / "wt").string() + "\n");
+	write_file(root.path / "Garden-wt" / ".git", "gitdir: " + pf::path_utf8(root.path / "Garden" / ".git" / "worktrees" / "wt") + "\n");
 	//相対の gitdir と、前に別の行があるもの
 	fs::create_directories(root.path / "Garden-rel");
 	write_file(root.path / "Garden-rel" / ".git", "# note\r\ngitdir:   ../Garden/.git/worktrees/wt  \r\n");

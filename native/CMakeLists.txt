@@ -85,7 +85,7 @@ praeforma_configure_target(praeforma-native)
 
 if(PRAEFORMA_NATIVE_TESTS)
 	enable_testing()
-	foreach(name local_access config service_version db_rows text git input app)
+	foreach(name local_access config service_version db_rows text git input app generation)
 		add_executable(praeforma_native_test_${name} tests/${name}_tests.cpp)
 		target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core)

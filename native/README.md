@@ -20,8 +20,8 @@ DB の表を作るのは Node 版の migration (`npm run migrate -w server`、�
 |---|---|---|
 | Portus `1ac5e49` (`cpp/`) | HTTP サーバ | FetchContent (commit 固定、main) |
 | Lorica `cab4f12` | ハードニング・入力上限 | FetchContent (commit 固定、Lapilli native と同じ)。Portus の `find_package(Lorica)` も満たす |
-| Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。crypto・one_shot・net は OFF |
-| OpenSSL 3・libpq | — | システムのもの (`libssl-dev` / `libpq-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
+| Lapilli `native` (`Lapilli::core`・`Lapilli::one_shot`) | JS と同じ JSON の出力・数値変換・文字列操作、生成 CLI の起動 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。crypto・net は OFF |
+| OpenSSL 3・libpq・ICU | — | システムのもの (`libssl-dev` / `libpq-dev` / `libicu-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
 
 手元の checkout を使うときは `-DFETCHCONTENT_SOURCE_DIR_PORTUS=<Portus>` / `-DFETCHCONTENT_SOURCE_DIR_LORICA=<Lorica>`。
 
@@ -39,7 +39,7 @@ ctest --test-dir build-native --output-on-failure
 node native/tests/parity/local-parity.mjs --native build-native/praeforma-native [--pg-bindir /usr/lib/postgresql/16/bin]
 ```
 
-Windows は未確認 (libpq の入手方法を決めていない)。
+[Windows の確認手順と生成のタイムアウト試験](tests/parity/README.md) を参照。Windows 実機は未確認。
 
 ## 起動
 
@@ -54,9 +54,9 @@ PRAEFORMA_LOCAL_MODE=1 PRAEFORMA_LOCAL_STORAGE=postgres PRAEFORMA_DATABASE_URL=p
 ### Node 版から転送する (移行中)
 
 個人用モード + `PRAEFORMA_LOCAL_STORAGE=postgres` の Node 版に `PRAEFORMA_NATIVE_URL=http://127.0.0.1:8890` を渡すと、
-移したルートの GET だけを C++ へ転送する (C++ は同じ Postgres を読む)。
+移したルートを C++ へ転送する。管理イベントが有効な場合は GET のみ転送する (C++ は同じ Postgres を読む)。
 転送するルートの表は `server/src/lib/native-forward.ts` の `NATIVE_ROUTES` で、C++ 側にルートを足したら同じ PR で表も足す。
-URL は loopback の http (ポート必須・パス無し) だけ受ける。C++ が応えなければ Node 版が自分で応える。
+URL は loopback の http (ポート必須・パス無し) だけ受ける。書き込みの代替実行は接続拒否の場合に限る。転送が 30 秒で 502 になっても、C++ で保存が完了することがある。
 
 ## Node 版との既知の差
 

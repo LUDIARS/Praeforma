@@ -6,6 +6,7 @@
 #include <sstream>
 #include <vector>
 
+#include "pf/utf8_path.hpp"
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/text/collate.hpp"
@@ -18,7 +19,7 @@ using lapilli::Json;
 namespace {
 
 Json fixtures(const char* path = PF_TEST_FIXTURES "/text.json") {
-	std::ifstream in(path, std::ios::binary);
+	std::ifstream in(pf::utf8_path(path), std::ios::binary);
 	std::stringstream ss;
 	ss << in.rdbuf();
 	return lapilli::json::parse(ss.str());

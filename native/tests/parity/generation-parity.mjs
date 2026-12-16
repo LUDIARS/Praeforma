@@ -1,15 +1,20 @@
 // write-parity.mjs から実行。使い捨ての DB、偽 CLI、ループバックの Anatomia 代役だけを使う。
-import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { freePort, start, waitHealthy, migrate, serverRequire, repoRoot } from './lib.mjs';
-async function run(mode, pg, executable, normalize) {
+async function run(mode, pg, executable, normalize, deadlineTest) {
   const transcript = { responses: {} };
   const work = mkdtempSync(join(tmpdir(), 'pf-node-golden-'));
-  const bin = join(work, 'mock CLI');
+  // Windows: both one-shot implementations resolve the npm JS entry, without a .cmd or shell.
+  const command = join(work, '模擬 CLI', 'claude');
+  const bin = process.platform === 'win32'
+    ? join(dirname(command), 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js')
+    : command;
+  mkdirSync(dirname(bin), { recursive: true });
   const fake = async () => {
     process.stdin.setEncoding('utf8');
     let text = '';
@@ -43,6 +48,11 @@ async function run(mode, pg, executable, normalize) {
       return;
     }
     if (process.argv.includes('--strict-mcp-config')) {
+      if (text.includes('deadline-expire')) {
+        io.writeFileSync(process.argv[1] + '.expire-pid', String(process.pid));
+        await new Promise((r) => setTimeout(r, 150_000));
+      }
+      if (text.includes('deadline-late')) await new Promise((r) => setTimeout(r, 36_000));
       if (text.includes('fixture-refuse')) return console.log(JSON.stringify({ error: ' unavailable ' }));
       if (text.includes('fixture-invalid')) return console.log(JSON.stringify({ title: 'x' }));
       if (text.includes('fixture-exit')) process.exit(7);
@@ -130,7 +140,8 @@ async function run(mode, pg, executable, normalize) {
       PRAEFORMA_PORT: String(port),
       PRAEFORMA_NATIVE_URL: '',
       ANTHROPIC_API_KEY: 'fixture-must-be-stripped',
-      PRAEFORMA_CLAUDE_BIN: bin,
+      PRAEFORMA_CLAUDE_BIN: command,
+      PRAEFORMA_CC_URL: '',
       PRAEFORMA_ACTIO_URL: '',
       PRAEFORMA_ANATOMIA_TOKEN: '',
       PRAEFORMA_ANATOMIA_URL: 'http://127.0.0.1:' + mock.address().port,
@@ -179,6 +190,9 @@ async function run(mode, pg, executable, normalize) {
         { kind: 'layout', ref_id: layout.id },
       ],
     });
+    if (deadlineTest) {
+      return await deadlineTest({ origin, nativeOrigin, url, bin, p, specId: spec.spec.id, req });
+    }
     const pending = req(scene + '/suggest-parts', {}, 200, 'suggest');
     pending.catch(() => {});
     for (let i = 0; i < 150 && !existsSync(bin + '.ready'); i++) await wait(20);
@@ -355,6 +369,11 @@ async function run(mode, pg, executable, normalize) {
     rmSync(work, { recursive: true, force: true });
   }
 }
+// Separate opt-in test using the same HTTP servers, isolated database and fake CLI as write-parity.
+export function withGenerationFixture(pg, executable, test) {
+  return run('fwd', pg, executable, undefined, test);
+}
+
 export async function generationParity(pg, executable, normalizer) {
   // Recreate the oracle on every run, including its argv, prompts and persisted rows.
   const golden = await run('node', pg, executable, normalizer());
