@@ -48,7 +48,10 @@ async function run(mode, pg, executable, normalize, deadlineTest) {
       return;
     }
     if (process.argv.includes('--strict-mcp-config')) {
-      if (text.includes('deadline-expire')) await new Promise((r) => setTimeout(r, 150_000));
+      if (text.includes('deadline-expire')) {
+        io.writeFileSync(process.argv[1] + '.expire-pid', String(process.pid));
+        await new Promise((r) => setTimeout(r, 150_000));
+      }
       if (text.includes('deadline-late')) await new Promise((r) => setTimeout(r, 36_000));
       if (text.includes('fixture-refuse')) return console.log(JSON.stringify({ error: ' unavailable ' }));
       if (text.includes('fixture-invalid')) return console.log(JSON.stringify({ title: 'x' }));

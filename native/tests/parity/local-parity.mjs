@@ -50,7 +50,7 @@ try {
   migrate(pgServer.url);
   const [nodePort, nativePort] = [await freePort(), await freePort()];
   // プロジェクト一覧は git の更新順に並ぶ。名前 (大文字小文字を問わない) か anatomiaRepo と同じディレクトリの reflog を読む
-  const repos = join(work, 'repos');
+  const repos = join(work, '試験 repos');
   const reflog = (ts, msg) => `${'0'.repeat(40)} ${'1'.repeat(40)} A <a@example.invalid> ${ts} +0900\t${msg}\n`;
   const fakeRepo = (name, log) => {
     mkdirSync(join(repos, name, '.git', 'logs'), { recursive: true });
@@ -58,10 +58,11 @@ try {
   };
   fakeRepo('OTHER', reflog(1790000000, 'commit: a') + reflog(1790000500, 'checkout: moving'));
   fakeRepo('linked-repo', reflog(1790000900, 'commit: b'));
+  fakeRepo('日本語 worktree', reflog(1790000900, 'commit: c'));
   fakeRepo('ﾌﾟﾛｼﾞｪｸﾄ', null);
   mkdirSync(join(repos, 'plain-dir'), { recursive: true });
   mkdirSync(join(repos, 'Gitfile'), { recursive: true });
-  writeFileSync(join(repos, 'Gitfile', '.git'), 'gitdir: ../linked-repo/.git\n');
+  writeFileSync(join(repos, 'Gitfile', '.git'), 'gitdir: ../日本語 worktree/.git\n');
   await new Promise(resolve => actio.listen(0, '127.0.0.1', resolve));
   const common = {
     PRAEFORMA_ACTIO_URL: `http://127.0.0.1:${actio.address().port}`,

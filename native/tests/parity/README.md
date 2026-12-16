@@ -22,7 +22,7 @@ node native/tests/parity/write-parity.mjs --native build-win/praeforma-native.ex
 node native/tests/parity/generation-deadlines.mjs --native build-win/praeforma-native.exe --pg-bindir "$pg"
 ```
 
-4. コミット、ツールと DLL の版、ctest 件数、各比較の差分と未実施項目を記録する。生成試験は模擬 CLI のみ。Windows では一時フォルダー内の npm 形式の JS エントリを Node と Lapilli がそれぞれ解決する。Linux の ctest は Windows の探索規則を模擬する。MSVC でのコンパイル、DLL の読み込み、実際の子プロセス終了、Windows の DB 照合結果は実機で判定する。
+4. コミット、ツールと DLL の版、ctest 件数、各比較の差分と未実施項目を記録する。生成試験は模擬 CLI のみ。比較用サーバーは親シェルの PRAEFORMA_* と CONCORDIA_* を引き継がず、試験用設定で起動する。local-parity は日本語と空白を含む Git ルートと gitdir の参照先で更新順を検査する。Windows では一時フォルダー内の npm 形式の JS エントリを Node と Lapilli がそれぞれ解決する。Linux の ctest は Windows の探索規則を模擬する。MSVC でのコンパイル、DLL の読み込み、実際の子プロセス終了、Windows の DB 照合結果は実機で判定する。
 
 ## 30 秒と 120 秒の境界
 
@@ -33,7 +33,7 @@ node native/tests/parity/generation-deadlines.mjs --native build-native/praeform
 ```
 
 - 転送経由のマニュアル生成では、模擬 CLI を 36 秒待たせる。既存の Node 転送は 30 秒で 502 を返す。その時点で DB に文書がなくても後から保存される。再送せず既存の GET で同じ ID の版と提案を確認する。保存と監査は各 1 件。
-- 同時に C++ 直通の仕様案生成で模擬 CLI に 150 秒待たせる。120 秒で 504、案の追加なし。その後の外部案が排他を通り、未処理断片の検査で拒否されることを確認する。2 要求に対し CLI 起動は合計 2 回。
+- 同時に C++ 直通の仕様案生成で模擬 CLI に 150 秒待たせる。120 秒で 504、模擬 CLI の PID が既に存在しないこと（シグナル 0）、案の追加なしを確認する。その後の外部案が排他を通り、未処理断片の検査で拒否されることを確認する。2 要求に対し CLI 起動は合計 2 回。
 - 502 の時点で結果は未確定。自動再送を避ける。マニュアルは ID と版を照合し、仕様案は対象断片と未確定案を確認する。最新の案だけでは元の要求を特定できないことがある。
 
 この試験は現行挙動の確認であり、期限の変更は行わない。CLI は 1 回 120 秒でマニュアルの修正時には最大 2 回起動し、UX では外部照会も加わる。単に転送を 120 秒に延長しても解消しない。将来、要求 ID ごとの状態照会と重複抑止を設計する場合は、既存のプロジェクト権限で照会を制限し、再起動後も同じ ID で重複登録されないことを確認する。API・保存形式・転送の変更は別途判断する。

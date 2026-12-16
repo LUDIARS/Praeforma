@@ -35,13 +35,18 @@ async function checkDeadlines({ origin, nativeOrigin, url, bin, p, specId, req }
     assert.equal(response.status, 504);
     assert.deepEqual(await response.json(), { error: 'llm_generation_timeout' });
     assert.ok(ms >= 119_000 && ms < 140_000, 'unexpected writer deadline ' + ms);
+    // Signal 0 checks existence without terminating the process. A 504 alone
+    // would also pass if the native worker left the 150 s mock running.
+    const pid = Number(readFileSync(bin + '.expire-pid', 'utf8'));
+    assert.ok(Number.isSafeInteger(pid) && pid > 0);
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
     assert.equal(await count('SELECT id FROM spec_reconstructions'), 0);
     // An invalid plan reaches validation after the lock is released. It cannot create a proposal.
     const result = await req(proposal + '/external', {
       fragmentIds: [fragment.id], plan: { changes: [], deferred: [] },
     }, 400);
     assert.equal(result.error, 'unaccounted_reconstruction_fragment');
-    console.log('native', ms, 'ms: 504, no proposal, guard released');
+    console.log('native', ms, 'ms: 504, mock exited, no proposal, guard released');
   };
   const late = async () => {
     const reply = await req(p + '/manuals/generate', manual, 502);

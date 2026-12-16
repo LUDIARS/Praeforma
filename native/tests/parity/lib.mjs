@@ -51,8 +51,16 @@ export async function waitHealthy(port, child, name) {
   throw new Error(`${name} did not become healthy`);
 }
 
+// A developer shell can enable management events (writes then stay on Node),
+// sync or a different native endpoint. Only use Pf/Cc settings from the fixture.
+// Fold case before merging because Windows treats environment names case-insensitively.
+function fixtureEnv(env) {
+  const inherited = Object.entries(process.env).filter(([key]) => !/^(PRAEFORMA_|CONCORDIA_)/i.test(key));
+  return { ...Object.fromEntries(inherited), ...env };
+}
+
 export function start(name, command, args, env) {
-  const child = spawn(command, args, { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, args, { cwd: repoRoot, env: fixtureEnv(env), stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', (d) => { log += d; });
   child.stderr.on('data', (d) => { log += d; });
@@ -117,6 +125,6 @@ export async function startPostgres(dir, bindir) {
 // npm run migrate -w server と同じ (server/ で migrations/ を読む)
 export function migrate(url) {
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'],
-    { cwd: join(repoRoot, 'server'), env: { ...process.env, PRAEFORMA_DATABASE_URL: url }, stdio: 'pipe' });
+    { cwd: join(repoRoot, 'server'), env: fixtureEnv({ PRAEFORMA_DATABASE_URL: url }), stdio: 'pipe' });
 }
 
