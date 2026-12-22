@@ -1,7 +1,7 @@
 # ライブレビュー (仕様修正タスク)
 
-Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583
-設計の正本: 4 リポにまたがる「ライブレビュー」設計 (2026-12-22) の §7・§8.1〜8.4・§8.6。この文書はそのうち Praeforma の Node 版サーバー・画面・共有コードの範囲を写す。
+Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583 (③a)、actio:fbe09dd1-c1e8-47c2-992d-24420f655cc3 (③c 配置の指摘と「シーンに反映」)
+設計の正本: 複数リポにまたがる「ライブレビュー」設計 (2026-12-22) の §7・§8.1〜8.4・§8.6・§17.3〜17.5。この文書はそのうち Praeforma の Node 版サーバー・画面・共有コードの範囲を写す。
 表: spec/schema/spec-revision-tasks.md
 
 ## 0. 位置づけ
@@ -39,6 +39,7 @@ Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583
 | `rect` | `[x, y, w, h]`、0..10000 の整数、`w > 0`・`h > 0`、`x + w ≤ 10000`・`y + h ≤ 10000`。`select` に必須 |
 | `target` | `kind` は `ui` / `actor` / `object` / `dom`。`id`・`path`・`label` は各 512 文字まで。`attrs` は JSON で 2 KiB まで |
 | `strokes` | 各線は `[x0, y0, x1, y1, …]` の 0..10000 の整数で、長さは偶数の 4〜1024 (2〜512 点)。`pen` に必須で 1〜32 本。1 提出の合計は 256 本・16384 点まで |
+| `layout` | `kind: layout` は `target` (null 不可)・`rect` (動かす前)・`toRect` (動かした後。決まりは `rect` と同じ) が必須で、`rect` と `toRect` は違うこと。`rect` は、その部品を最初に動かす直前の境界の矩形。1 提出の中で同じ `target.id` の `layout` は 1 件まで。任意で `host: { unit, from, to }` (アプリ自身の座標系での前後。`unit` は 32 文字まで、`from` / `to` は有限の数 4 つ)。詳細は §5 |
 | `note` | 0〜2000 文字。制御文字 (改行以外) は拒否 |
 | `image` | 任意。`image/jpeg` / `image/png` / `image/webp`、デコード後 1 枚 1 MiB・1 提出の合計 4 MiB まで、先頭バイトが種類と一致すること |
 | 本文全体 | 8 MiB まで (ルートの `bodyLimit` に明示する) |
@@ -92,3 +93,48 @@ AI セッションなどが直接処理するとき: `GET ?status=open` → `PAT
 - 詳細: ショットごとに画像と指摘の一覧 (番号・種類・対象・注釈)。画像が無い (または消した) ショットだけ、構造化データから枠と線を SVG で描く。
   画像を消す操作、状態の変更、対応メモ、関連する断片と外部参照を置く。
 - 注釈・ラベル・`attrs` は React のテキストとして出す (`dangerouslySetInnerHTML` を使わない)。
+
+## 5. 配置の指摘 (`kind: layout`、設計 §17.3〜17.4)
+
+アプリの中の配置ツールで部品を動かす (試し置き。プロセスの中の上書きだけで、アプリのファイルは書き換えない) と、確定したときに
+`layout` の指摘ができる。`pf-live-review/1` のまま種類を 1 つ足す (まだどこにも配っていないので版は上げない)。決まりは §1 の表の `layout` の行。
+
+```json
+{ "id": "a3", "shotId": "s1", "kind": "layout", "note": "HP バーを左上へ寄せる",
+  "target": { "kind": "ui", "id": "hud/hp_bar", "path": "hud/hp_bar", "label": "HP Bar", "attrs": { "pfId": "el_01J…" } },
+  "rect": [120, 80, 2400, 300], "toRect": [60, 60, 2400, 300],
+  "host": { "unit": "px", "from": [23, 9, 461, 32], "to": [12, 6, 461, 32] } }
+```
+
+- 検証は `shared/live-review.ts` (指摘の union に `layout` を足し、`rect ≠ toRect` と `target.id` の重複は提出全体の検査で見る)。
+- 断片の本文の行: `N. [配置: <label>] (x, y, w, h) → (x, y, w, h) <注釈>`。数値は `host` があればそれ (小数は 2 桁に丸める)、無ければ正規化値。`label` が無ければ `path`、`id` の順。
+- 詳細の画面: 画像が無いショットの SVG に、元の位置 (破線)・動かした先 (実線)・その間の矢印を描く。指摘の一覧に前後の数値と差 (Δx・Δy・Δw・Δh) を出す。
+- 画面と断片の行は、知らない種類の指摘を「その他」として注釈だけ出す (後から種類が増えても壊れない)。
+
+## 6. 「シーンに反映」(設計 §17.5)
+
+Pf のシーンに結び付いた部品だけ、Pf の画面から人が正本 (シーンエディタの文書) へ反映できる。
+
+| Method | Path | 権限 | 内容 |
+|---|---|---|---|
+| POST | `/api/projects/:pid/revision-tasks/:tid/annotations/:aid/apply-to-scene` | シーンの保存と同じ (owner / planner) | `{ expectedRevision (タスク), expectedSceneRevision }`。その指摘の `toRect` をシーンの部品の位置にする。200 `{ task, document, layoutId, elementId }` |
+
+- 結び付きの条件: ショットの `scene.layoutId` がこのプロジェクトのシーン (保存済みの文書がある) で、`scene.frameId` がその文書のフレームで、そのフレームの部品のうち
+  `dynamic.source` が `target.id` と同じ物がちょうど 1 つある。無ければ `target.attrs.pfId` が部品の `id` と同じ物。
+  どれかが欠けた・2 つ以上あるときは 409 `revision_layout_not_linked`。回転・拡大などの変形が付いた部品も 409 `revision_layout_not_linked`。
+- 位置の計算: `x = round(toRect.x / 10000 × frame.width)`、`y = round(toRect.y / 10000 × frame.height)`、幅と高さも同じ (ショットの `viewport` の px ではなくフレームの大きさを掛ける)。
+  ショットの `viewport` とフレームの縦横比が 1% を超えて違えば 409 `revision_layout_aspect_mismatch`。
+- 順序と一括: (1) タスクの行をロックして `expectedRevision` と `layout_applied` を確かめる → (2) シーンを読み、`expectedSceneRevision` と結び付きを確かめ、
+  変えた後の文書を既存の検査 (`sceneSaveSchema`) に通す → (3) シーンを書く (`persistSceneStatement`。`persistScene` と同じ compare-and-swap を呼び出し側のトランザクションで流す形) →
+  (4) タスクの `layout_applied` を書き、タスクの `revision` を 1 足す。この 4 つを 1 つのトランザクション (`runDualSteps`) で行う。
+  `assertSceneLayerReferences` は非同期の検査なので、トランザクションの前に同じ revision の文書で行う (動かすだけでレイヤーは変わらず、(2) の revision の照合で同じ文書を書くことが保証される)。
+- 応答のコード: 指摘が無い 404 `revision_annotation_not_found`、`layout` でない 400 `revision_annotation_not_layout`、タスクの revision 違い 409 `revision_task_revision_conflict`、
+  シーンの revision 違い 409 `scene_revision_conflict`、変えた後の文書が検査を通らない 400 `invalid_scene`。いずれもシーンもタスクも変えない。
+- C++ 構成 (シーンの書き込みを C++ へ転送している構成。`sceneWritesForwarded`): Node からは同じトランザクションにできないので、C++ 版へ移すまで 409 `revision_layout_apply_unavailable` を返し、画面にその理由を出す。
+- 詳細の取得 (`GET /:tid`) は `layoutLinks` (指摘ごとの結び付き、または理由) と `canApplyLayout` (owner / planner かつ C++ 構成でない) を返す。画面は結び付いた指摘にだけボタンを出し、それ以外は理由を出す。
+- **PF-LR-6**: 反映は人が押したときだけ。提出・状態の変更・Actio への登録では起きない。
+- **PF-LR-7**: シーンの文書は既存の保存と同じ道 (`persistScene` と同じ文、`expected_revision`) で書く。合わなければ 409 で、シーンもタスクも何も変えない。
+  監査 (`scene.save`) に `source: 'revision-task'`・タスクと指摘の ID (`taskId`・`annotationId`) と部品の ID を残す。
+- **PF-LR-8**: 反映した指摘を、タスクの `layout_applied` (JSON: 指摘の ID・シーンの revision・時刻・人) に記録する。同じ指摘の 2 回目は 409 `revision_layout_already_applied`。
+- タスクの状態は自動で変えない (反映しても `resolved` にはしない。アプリ側の修正が残っていることがある)。
+- `NATIVE_ROUTES` に足さない (Node に残る)。C++ 版への移植 (シーンの書き込みと同じトランザクションにできる) は別 PR。

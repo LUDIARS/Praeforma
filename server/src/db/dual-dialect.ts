@@ -61,3 +61,52 @@ export async function runDualTransaction(statements: DualStatement[]): Promise<D
     throw error;
   } finally { client.release(); }
 }
+
+/**
+ * Statements yielded one at a time, so a later statement can depend on an earlier result (read → check → write).
+ * The generator receives each result; throwing inside it (e.g. an AppError) rolls the whole transaction back.
+ */
+export type DualSteps<T> = Generator<DualStatement, T, DualResult>;
+
+/**
+ * Runs `steps` as one transaction. SQLite drives the generator inside its synchronous transaction (nothing else
+ * can interleave); Postgres drives it on one checked-out connection between BEGIN and COMMIT.
+ */
+export async function runDualSteps<T>(steps: (dialect: Dialect) => DualSteps<T>): Promise<T> {
+  const sqlite = getLocalSqlite();
+  if (sqlite) {
+    return sqlite.transaction(() => {
+      const generator = steps('sqlite');
+      let next = generator.next();
+      while (!next.done) {
+        const statement = next.value;
+        const prepared = sqlite.prepare(statement.sqlite);
+        const args = statement.args('sqlite');
+        const result: DualResult = returnsRows(statement.sqlite)
+          ? (() => { const rows = prepared.all(...args); return { changes: rows.length, rows }; })()
+          : { changes: prepared.run(...args).changes, rows: [] };
+        next = generator.next(checked(statement, result));
+      }
+      return next.value;
+    })();
+  }
+  const pool = getDbState().pool;
+  if (!pool) throw AppError.internal('db_unavailable');
+  const client: PoolClient = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const generator = steps('pg');
+    let next = generator.next();
+    while (!next.done) {
+      const statement = next.value;
+      const sql = statement.pg ?? toPg(statement.sqlite);
+      const result = await client.query(sql, statement.args('pg'));
+      next = generator.next(checked(statement, { changes: result.rowCount ?? 0, rows: result.rows as Record<string, unknown>[] }));
+    }
+    await client.query('COMMIT');
+    return next.value;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}

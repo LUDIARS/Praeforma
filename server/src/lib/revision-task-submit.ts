@@ -11,6 +11,8 @@ import { insertRevisionTask, REVISION_TASK_RACE } from './revision-task-store.ts
 import {
   findRevisionTaskBySubmission, layoutBelongsToProject, projectImageBytes, readRevisionTask,
 } from './revision-task-reads.ts';
+import { contract } from '@ludiars/log-weaver'; /* augur-inject:import:eec9022c */
+import augurContract_d123b081 from '../../contracts/revision-layout-submit.contract.ts'; /* augur-inject:contract-predicate:fc6732d6 */
 
 export type SubmitResult =
   | { status: 201; body: { task: RevisionTask; replayed: false; warnings: RevisionTaskWarning[] } }
@@ -73,3 +75,5 @@ export async function submitRevisionTask(pid: string, raw: Uint8Array, actor: st
   if (!task) throw AppError.internal('revision_task_missing');
   return { status: 201, body: { task, replayed: false, warnings } };
 }
+// @ts-expect-error augur-inject
+submitRevisionTask = contract(submitRevisionTask, { ...augurContract_d123b081, contractId: 'C-29', mode: 'observe', sample: 1, where: 'server/src/lib/revision-task-submit.ts:41', rule: 'contract-wrap', id: 'd123b081' }); /* augur-inject:contract-wrap:d123b081 */

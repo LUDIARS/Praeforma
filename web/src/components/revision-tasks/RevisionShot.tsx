@@ -1,24 +1,43 @@
 import React from 'react';
-import type {
-  LiveReviewAnnotation, LiveReviewPayloadShot, RevisionTaskImageRef,
+import {
+  annotationKindLabel, type LayoutAppliedEntry, type LayoutLink, type LiveReviewAnnotation, type LiveReviewLayoutAnnotation,
+  type LiveReviewPayloadShot, type RevisionTaskImageRef,
 } from '../../../../shared/live-review.ts';
 import { useRevisionImage } from './useRevisionImage.ts';
 import { RevisionShotSketch } from './RevisionShotSketch.tsx';
+import { RevisionLayoutItem } from './RevisionLayoutItem.tsx';
 
 function targetText(item: LiveReviewAnnotation): string {
-  if (item.kind !== 'select' || !item.target) return item.kind === 'pen' ? '赤ペン' : '選択';
-  const { kind, label, path, id } = item.target;
-  return [kind, label, path ?? id].filter(Boolean).join(' / ');
+  switch (item.kind) {
+    case 'pen': return '赤ペン';
+    case 'select':
+    case 'layout': {
+      if (!item.target) return annotationKindLabel(item.kind);
+      const { kind, label, path, id } = item.target;
+      return [kind, label, path ?? id].filter(Boolean).join(' / ');
+    }
+    // Kinds this build does not know: only the note is shown.
+    default: return annotationKindLabel((item as { kind: string }).kind);
+  }
+}
+
+export interface LayoutApplyProps {
+  layoutLinks: Record<string, LayoutLink>;
+  layoutApplied: LayoutAppliedEntry[];
+  canApplyLayout: boolean;
+  applying: string | null;
+  onApplyLayout: (item: LiveReviewLayoutAnnotation, link: Extract<LayoutLink, { linked: true }>) => void;
 }
 
 /** One shot: its image (or a sketch when there is none) and its annotations. Every text is rendered as text (PF-LR-5). */
-export function RevisionShot({ shot, annotations, image, numberOf, canEdit, onDeleteImage }: {
+export function RevisionShot({ shot, annotations, image, numberOf, canEdit, onDeleteImage, layout }: {
   shot: LiveReviewPayloadShot;
   annotations: LiveReviewAnnotation[];
   image: RevisionTaskImageRef | undefined;
   numberOf: (id: string) => number;
   canEdit: boolean;
   onDeleteImage: (shotId: string) => void;
+  layout: LayoutApplyProps;
 }): React.ReactElement {
   const loaded = useRevisionImage(image?.url ?? null);
   const scene = shot.scene?.name || shot.scene?.layoutId || shot.scene?.frameId || '(シーン不明)';
@@ -35,10 +54,13 @@ export function RevisionShot({ shot, annotations, image, numberOf, canEdit, onDe
     </button>}
     <ol className="revision-annotations">
       {annotations.map((item) => <li key={item.id} value={numberOf(item.id)}>
-        <span className="revision-kind">{item.kind === 'select' ? '選択' : '赤ペン'}</span>
+        <span className="revision-kind">{annotationKindLabel(item.kind)}</span>
         <span className="revision-target">{targetText(item)}</span>
         <span className="revision-note">{item.note || '(注釈なし)'}</span>
-        {item.kind === 'select' && item.target?.attrs && <details>
+        {item.kind === 'layout' && <RevisionLayoutItem item={item} link={layout.layoutLinks[item.id]}
+          applied={layout.layoutApplied.find((entry) => entry.annotationId === item.id)} canApply={layout.canApplyLayout}
+          busy={layout.applying === item.id} onApply={layout.onApplyLayout} />}
+        {(item.kind === 'select' || item.kind === 'layout') && item.target?.attrs && <details>
           <summary>属性</summary>
           <pre className="revision-attrs">{JSON.stringify(item.target.attrs, null, 2)}</pre>
         </details>}

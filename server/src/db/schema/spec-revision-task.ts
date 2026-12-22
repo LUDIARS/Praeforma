@@ -31,6 +31,8 @@ export const specRevisionTasks = pgTable('spec_revision_tasks', {
   updatedBy: text('updated_by'),
   updatedAt: text('updated_at').notNull(),
   resolvedAt: text('resolved_at'),
+  /** JSON text of LayoutAppliedEntry[] (migration 032, PF-LR-8). */
+  layoutApplied: text('layout_applied').notNull().default('[]'),
 }, (table) => ({
   sourceEvent: uniqueIndex('uq_spec_revision_tasks_event').on(table.projectId, table.source, table.sourceEventId),
   project: index('idx_spec_revision_tasks_project').on(table.projectId, table.status, table.createdAt),

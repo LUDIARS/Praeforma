@@ -25,7 +25,7 @@ import { cors } from 'hono/cors';
 import { serve, type ServerType } from '@hono/node-server';
 import { attachCollab } from './ws/collab.ts';
 import { nativeForward } from './middleware/native-forward.ts';
-import { parseNativeUrl } from './lib/native-forward.ts';
+import { parseNativeUrl, sceneWritesForwarded } from './lib/native-forward.ts';
 
 import { loadConfig } from './config.ts';
 import { initDb, initLocalDb, getDbState, markDbUnavailable } from './db/connection.ts';
@@ -52,7 +52,7 @@ import { makeStudioRouter } from './routes/studio.ts';
 import { makeTransitionRouter } from './routes/transitions.ts';
 import { makeSceneMapRouter } from './routes/scene-map.ts';
 import { makeProjectEventsRouter } from './routes/project-events.ts';
-import { startManagementEvents } from './lib/management-events.ts';
+import { isManagementEventsEnabled, startManagementEvents } from './lib/management-events.ts';
 import { makeExportRouter } from './routes/export.ts';
 import { makeBranchSnapshotRouter } from './routes/branch-snapshot.ts';
 import { makeConversationRouter } from './routes/conversations.ts';
@@ -136,7 +136,8 @@ app.use(
 // C++ 移行中: 移したルートだけを praeforma-native へ転送する (spec/plan/native-migration.md)。
 // C++ 版は個人用モード + Postgres だけを持つ。同じ Postgres を読む構成でだけ転送する (SQLite の Node と混ぜない)。
 const nativeOrigin = parseNativeUrl(process.env.PRAEFORMA_NATIVE_URL);
-if (nativeOrigin && config.localMode && !sqliteStorage) {
+const nativeForwarding = Boolean(nativeOrigin && config.localMode && !sqliteStorage);
+if (nativeForwarding && nativeOrigin) {
   // 企画概要書の自動更新の予約は下で作る (転送した書き込みが成功したときに、要求の時点で呼ぶ)
   app.use('*', nativeForward(nativeOrigin, (projectId) => onMaterialChange(projectId)));
   console.log(`[praeforma] native forward: ${nativeOrigin}`);
@@ -206,7 +207,10 @@ app.route('/api/projects/:pid/spec-fragments', makeSpecFragmentRouter());
 app.route('/api/projects/:pid/spec-versions', makeSpecVersionRouter(config.claudeBin));
 app.route('/api/projects/:pid/spec-sprints', makeSpecSprintRouter());
 // ライブレビューの仕様修正タスク (spec/feature/live-review.md)。C++ 版へ移すまで Node が応える (NATIVE_ROUTES に足さない)
-app.route('/api/projects/:pid/revision-tasks', makeRevisionTaskRouter());
+// 「シーンに反映」はシーンの書き込みを C++ へ転送している構成では C++ 版へ移すまで断る (§6)
+app.route('/api/projects/:pid/revision-tasks', makeRevisionTaskRouter({
+  sceneWritesForwarded: () => sceneWritesForwarded(nativeForwarding, isManagementEventsEnabled()),
+}));
 app.route('/api/projects/:pid/notion-sync', makeNotionSyncRouter(notionSync));
 app.route('/api/projects/:pid/unity-scene-specs', makeUnitySceneSpecRouter());
 app.route('/api/projects/:pid/manuals', makeManualRouter(config.claudeBin));

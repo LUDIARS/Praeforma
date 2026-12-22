@@ -77,6 +77,7 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PATCH', '/api/projects/p1/revision-tasks/t1'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
   assert.equal(isNativeRoute('DELETE', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks/t1/annotations/a1/apply-to-scene'), false);
   // 仕様の版
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions/reconstructions'), true);
@@ -181,4 +182,13 @@ test('C++ で成功した specs の書き込みは、Node 版の自動更新に�
   } finally {
     await new Promise((resolve) => native.close(resolve));
   }
+});
+
+test('sceneWritesForwarded: "シーンに反映" is refused only while scene writes go to the C++ server (live-review §6)', async () => {
+  const { sceneWritesForwarded } = await import('../native-forward.ts');
+  assert.equal(sceneWritesForwarded(true, false), true);
+  // without forwarding (SQLite / no PRAEFORMA_NATIVE_URL) Node writes the scene
+  assert.equal(sceneWritesForwarded(false, false), false);
+  // while management events are sent, writes stay on Node
+  assert.equal(sceneWritesForwarded(true, true), false);
 });

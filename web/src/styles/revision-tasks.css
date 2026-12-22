@@ -21,3 +21,7 @@
 .revision-target { color: var(--muted); }
 .revision-note { white-space: pre-wrap; }
 .revision-attrs { font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+.revision-mark-from { stroke-dasharray: 90 60; }
+.revision-mark-arrowhead { fill: #d33; }
+.revision-layout-values { display: grid; gap: 2px; margin: 2px 0 4px; font-size: 13px; }
+.revision-layout-values button { justify-self: start; }

@@ -1,5 +1,8 @@
 /** PF-LR reads: revision task rows, counts and images, always scoped to the URL project (PF-LR-4). */
 import { versionRows, parseStored } from '../db/spec-version-store.ts';
+import { parseLayoutApplied } from './revision-layout-applied.ts';
+import type { StoredScene } from './revision-layout-link.ts';
+import type { SceneDocument } from '../../../shared/scene-editor.ts';
 import {
   REVISION_TASK_STATUSES, type LiveReviewApp, type LiveReviewImageType, type LiveReviewPayload, type RevisionTask,
   type RevisionTaskCounts, type RevisionTaskImageRef, type RevisionTaskStatus,
@@ -7,7 +10,7 @@ import {
 
 const TASK_COLUMNS = `t.id,t.project_id,t.source,t.source_event_id,t.title,t.status,t.layout_id,l.name AS scene_name,t.app,
   t.annotation_count,t.assignee,t.resolution_note,t.external_ref,t.fragment_id,t.revision,t.created_by,t.created_at,
-  t.updated_by,t.updated_at,t.resolved_at`;
+  t.updated_by,t.updated_at,t.resolved_at,t.layout_applied`;
 const TASK_FROM = 'FROM spec_revision_tasks t LEFT JOIN layouts l ON l.id=t.layout_id';
 
 const nullable = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
@@ -20,7 +23,7 @@ export function toRevisionTask(row: Record<string, unknown>): RevisionTask {
     assignee: nullable(row.assignee), resolutionNote: String(row.resolution_note ?? ''), externalRef: nullable(row.external_ref),
     fragmentId: nullable(row.fragment_id), revision: Number(row.revision), createdBy: String(row.created_by),
     createdAt: String(row.created_at), updatedBy: nullable(row.updated_by), updatedAt: String(row.updated_at),
-    resolvedAt: nullable(row.resolved_at),
+    resolvedAt: nullable(row.resolved_at), layoutApplied: parseLayoutApplied(row.layout_applied),
   };
 }
 
@@ -96,4 +99,18 @@ export async function projectImageBytes(pid: string): Promise<number> {
   const [row] = await versionRows(`SELECT COALESCE(SUM(i.byte_length),0) AS total FROM spec_revision_task_images i
     JOIN spec_revision_tasks t ON t.id=i.task_id WHERE t.project_id=? AND i.deleted_at IS NULL`, [pid]);
   return Number(row?.total ?? 0);
+}
+
+/** Row of scene_documents → the stored scene with the row's revision (the payload's own revision is not trusted). */
+export function toStoredScene(layoutId: string, row: Record<string, unknown>): StoredScene {
+  const document = parseStored<SceneDocument>(row.payload);
+  const revision = Number(row.revision);
+  return { layoutId, revision, document: { ...document, canvas: { ...document.canvas, revision } } };
+}
+
+/** Saved scene of a live layout of the project, or null (not saved yet, deleted, or another project's). */
+export async function readStoredScene(pid: string, layoutId: string): Promise<StoredScene | null> {
+  const [row] = await versionRows(`SELECT d.payload,d.revision FROM scene_documents d JOIN layouts l ON l.id=d.layout_id
+    WHERE d.layout_id=? AND d.project_id=? AND l.project_id=? AND l.deleted_at IS NULL`, [layoutId, pid, pid]);
+  return row ? toStoredScene(layoutId, row) : null;
 }

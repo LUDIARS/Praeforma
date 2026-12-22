@@ -1,7 +1,7 @@
 # 仕様修正タスク (ライブレビュー)
 
 機能仕様: spec/feature/live-review.md
-Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583
+Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583、actio:fbe09dd1-c1e8-47c2-992d-24420f655cc3 (`layout_applied`)
 
 断片スプリント (027) と同じく、時刻は ISO 8601 の文字列、JSON は文字列で持ち、SQLite と Postgres で同じ文を使う (`runDualTransaction`)。
 
@@ -29,6 +29,7 @@ Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583
 | updated_by | text | |
 | updated_at | text NOT NULL | |
 | resolved_at | text | `resolved` / `rejected` にしたとき入れ、`open` に戻したら消す |
+| layout_applied | text NOT NULL 既定 `'[]'` | JSON: シーンに反映した配置の指摘 `[{ annotationId, sceneRevision, appliedAt, appliedBy }]` (PF-LR-8、機能仕様 §6)。同じ指摘は 1 件まで。migration 032 |
 
 索引:
 
@@ -56,5 +57,5 @@ Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583
 登録と同じトランザクションで `spec_fragments` に 1 行を足す (`source = 'live-review'`、`source_event_id = clientSubmissionId`)。
 断片の `created_at` は既存の表の型に合わせる (SQLite は ms の整数、Postgres は timestamptz)。
 
-migration: server/migrations/031_spec_revision_tasks.sql (PostgreSQL)、server/src/db/spec-revision-task-sqlite.ts (ローカル SQLite)。
+migration: server/migrations/031_spec_revision_tasks.sql と 032_revision_task_layout_applied.sql (PostgreSQL)、server/src/db/spec-revision-task-sqlite.ts (ローカル SQLite。既存の DB には `SPEC_REVISION_TASK_ALTERS` で列を足す)。
 Drizzle: server/src/db/schema/spec-revision-task.ts (C++ 版の表の定義を作る元。移植は別 PR)。

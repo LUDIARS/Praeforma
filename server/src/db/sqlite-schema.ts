@@ -1,6 +1,6 @@
 import { SPEC_VERSION_ALTERS, SPEC_VERSION_DDL } from './spec-version-sqlite.ts';
 import { SPEC_SPRINT_DDL } from './spec-sprint-sqlite.ts';
-import { SPEC_REVISION_TASK_DDL } from './spec-revision-task-sqlite.ts';
+import { SPEC_REVISION_TASK_ALTERS, SPEC_REVISION_TASK_DDL } from './spec-revision-task-sqlite.ts';
 import { NOTION_SYNC_DDL } from './notion-sync-sqlite.ts';
 import { SCENE_MAP_DDL } from './scene-map-sqlite.ts';
 // SQLite 版スキーマ (ローカル「仕様書レビュー」モード用、 Studio 最小サブセット 15 テーブル)。
@@ -527,6 +527,7 @@ export const SQLITE_ALTERS: string[] = [
   `ALTER TABLE specs ADD COLUMN contracts TEXT NOT NULL DEFAULT '[]'`,
   ...SPEC_VERSION_ALTERS,
   ...CONCEPT_SHEET_ALTERS,
+  ...SPEC_REVISION_TASK_ALTERS,
 ];
 
 /** 列の追加の後に流す、冪等なデータの写し (Postgres の migration の INSERT ... SELECT に当たるもの)。 */

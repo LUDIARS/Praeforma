@@ -29,6 +29,7 @@ export const LIVE_REVIEW_LIMITS = {
   assigneeChars: 128,
   resolutionNoteChars: 4000,
   externalRefChars: 256,
+  hostUnitChars: 32,
 } as const;
 
 export const LIVE_REVIEW_ENGINES = ['ergo', 'web', 'unity', 'other'] as const;
@@ -103,7 +104,29 @@ const penAnnotation = z.object({
   id: localId, shotId: localId, kind: z.literal('pen'), note,
   strokes: z.array(stroke).min(1).max(LIVE_REVIEW_LIMITS.strokesPerAnnotation),
 }).strict();
-const annotation = z.discriminatedUnion('kind', [selectAnnotation, penAnnotation]);
+const hostRect = z.tuple([z.number().finite(), z.number().finite(), z.number().finite(), z.number().finite()]);
+/**
+ * Layout (§17.3): `rect` is the bounds just before the part was first moved, `toRect` where it was moved to.
+ * `host` carries the same before/after in the app's own coordinates. rect ≠ toRect and one per target.id are
+ * checked on the whole submission (discriminated unions need plain objects).
+ */
+const layoutAnnotation = z.object({
+  id: localId, shotId: localId, kind: z.literal('layout'), note, target, rect, toRect: rect,
+  host: z.object({
+    unit: z.string().min(1).max(LIVE_REVIEW_LIMITS.hostUnitChars), from: hostRect, to: hostRect,
+  }).strict().optional(),
+}).strict();
+const annotation = z.discriminatedUnion('kind', [selectAnnotation, penAnnotation, layoutAnnotation]);
+
+export const LIVE_REVIEW_ANNOTATION_KINDS = ['select', 'pen', 'layout'] as const;
+export const LIVE_REVIEW_KIND_LABELS: Record<typeof LIVE_REVIEW_ANNOTATION_KINDS[number], string> = {
+  select: '選択', pen: '赤ペン', layout: '配置',
+};
+/** Label of an annotation kind; kinds this build does not know are shown as 「その他」 (notes only). */
+export const annotationKindLabel = (kind: string): string =>
+  (LIVE_REVIEW_KIND_LABELS as Record<string, string>)[kind] ?? 'その他';
+
+const sameRect = (a: readonly number[], b: readonly number[]): boolean => a.every((value, index) => value === b[index]);
 
 export const liveReviewSubmissionSchema = z.object({
   schema: z.literal(LIVE_REVIEW_SCHEMA),
@@ -126,6 +149,7 @@ export const liveReviewSubmissionSchema = z.object({
   const annotationIds = new Set<string>();
   let strokes = 0;
   let points = 0;
+  const layoutTargets = new Set<string>();
   value.annotations.forEach((item, index) => {
     if (annotationIds.has(item.id)) context.addIssue({ code: 'custom', message: 'duplicate_annotation_id', path: ['annotations', index, 'id'] });
     annotationIds.add(item.id);
@@ -133,6 +157,14 @@ export const liveReviewSubmissionSchema = z.object({
     if (item.kind === 'pen') {
       strokes += item.strokes.length;
       points += item.strokes.reduce((sum, line) => sum + line.length / 2, 0);
+    }
+    if (item.kind === 'layout') {
+      if (sameRect(item.rect, item.toRect)) context.addIssue({ code: 'custom', message: 'layout_not_moved', path: ['annotations', index, 'toRect'] });
+      const targetId = item.target.id;
+      if (targetId !== undefined) {
+        if (layoutTargets.has(targetId)) context.addIssue({ code: 'custom', message: 'duplicate_layout_target', path: ['annotations', index, 'target', 'id'] });
+        layoutTargets.add(targetId);
+      }
     }
   });
   if (strokes > LIVE_REVIEW_LIMITS.strokesPerSubmission) context.addIssue({ code: 'custom', message: 'too_many_strokes', path: ['annotations'] });
@@ -144,6 +176,7 @@ export const liveReviewSubmissionSchema = z.object({
 export type LiveReviewSubmission = z.infer<typeof liveReviewSubmissionSchema>;
 export type LiveReviewShot = LiveReviewSubmission['shots'][number];
 export type LiveReviewAnnotation = LiveReviewSubmission['annotations'][number];
+export type LiveReviewLayoutAnnotation = Extract<LiveReviewAnnotation, { kind: 'layout' }>;
 export type LiveReviewApp = LiveReviewSubmission['app'];
 /** Stored payload: shots without image bytes, plus annotations. */
 export type LiveReviewPayloadShot = Omit<LiveReviewShot, 'image'> & { image?: { contentType: LiveReviewImageType } };
@@ -207,7 +240,30 @@ export interface RevisionTask {
   updatedBy: string | null;
   updatedAt: string;
   resolvedAt: string | null;
+  /** Layout annotations already applied to their Pf scene (§17.5, PF-LR-8). */
+  layoutApplied: LayoutAppliedEntry[];
 }
+
+/** One `layout_applied` record: which annotation, the scene revision it produced, when and by whom (PF-LR-8). */
+export interface LayoutAppliedEntry { annotationId: string; sceneRevision: number; appliedAt: string; appliedBy: string }
+
+/** Request body of POST …/annotations/:aid/apply-to-scene. */
+export const layoutApplyRequestSchema = z.object({
+  expectedRevision: z.number().int().positive(),
+  expectedSceneRevision: z.number().int().min(0),
+}).strict();
+export type LayoutApplyRequest = z.infer<typeof layoutApplyRequestSchema>;
+
+/** Why a layout annotation cannot be applied to a Pf scene (each is a 409 of the apply route). */
+export const LAYOUT_APPLY_BLOCKERS = [
+  'revision_layout_not_linked', 'revision_layout_aspect_mismatch', 'revision_layout_already_applied', 'revision_layout_apply_unavailable',
+] as const;
+export type LayoutApplyBlocker = typeof LAYOUT_APPLY_BLOCKERS[number];
+
+/** Link of a layout annotation to a scene element, as the detail screen shows it before the apply button. */
+export type LayoutLink =
+  | { linked: true; layoutId: string; frameId: string; elementId: string; sceneRevision: number }
+  | { linked: false; reason: LayoutApplyBlocker };
 
 export interface RevisionTaskImageRef {
   shotId: string;
@@ -218,7 +274,15 @@ export interface RevisionTaskImageRef {
   url: string | null;
 }
 
-export interface RevisionTaskDetail { task: RevisionTask; payload: LiveReviewPayload; images: RevisionTaskImageRef[] }
+export interface RevisionTaskDetail {
+  task: RevisionTask;
+  payload: LiveReviewPayload;
+  images: RevisionTaskImageRef[];
+  /** Per layout annotation id: whether it links to a Pf scene element (§17.5). */
+  layoutLinks?: Record<string, LayoutLink>;
+  /** Owner / planner (the scene save roles) and scene writes are handled by Node. */
+  canApplyLayout?: boolean;
+}
 export type RevisionTaskCounts = Record<RevisionTaskStatus, number>;
 
 // ── server-built text ────────────────────────────────────────────────────────
@@ -238,16 +302,49 @@ function clip(value: string, max: number): string {
   return chars.length > max ? `${chars.slice(0, max).join('')}…` : value;
 }
 
+type Quad = readonly [number, number, number, number];
+
+/** Before / after of a layout annotation: the host values when sent, otherwise the normalized ones. */
+export function layoutRects(item: LiveReviewLayoutAnnotation): { from: Quad; to: Quad; unit: string | null } {
+  return item.host ? { from: item.host.from, to: item.host.to, unit: item.host.unit } : { from: item.rect, to: item.toRect, unit: null };
+}
+
+/** Δx, Δy, Δw, Δh of a layout annotation, in the same values as {@link layoutRects}. */
+export function layoutDelta(item: LiveReviewLayoutAnnotation): { dx: number; dy: number; dw: number; dh: number } {
+  const { from, to } = layoutRects(item);
+  const d = (index: number) => roundNumber(to[index]! - from[index]!);
+  return { dx: d(0), dy: d(1), dw: d(2), dh: d(3) };
+}
+
+/** Host values may be fractional; two decimals are enough for a reader. */
+const roundNumber = (value: number): number => Math.round(value * 100) / 100;
+export const formatLayoutRect = (rect: Quad): string => `(${rect.map((value) => String(roundNumber(value))).join(', ')})`;
+
+function targetName(item: { target?: { label?: string; path?: string; id?: string } }): string | undefined {
+  const label = item.target?.label?.trim();
+  const where = item.target?.path?.trim() || item.target?.id?.trim();
+  return label && where ? `${label} (${where})` : label || where;
+}
+
+function annotationHead(item: LiveReviewAnnotation): string {
+  switch (item.kind) {
+    case 'select': {
+      const name = targetName(item);
+      return name ? `[選択: ${name}]` : '[選択]';
+    }
+    case 'pen': return '[赤ペン]';
+    case 'layout': {
+      const label = item.target.label?.trim() || item.target.path?.trim() || item.target.id?.trim();
+      const { from, to } = layoutRects(item);
+      return `${label ? `[配置: ${label}]` : '[配置]'} ${formatLayoutRect(from)} → ${formatLayoutRect(to)}`;
+    }
+    default: return `[${annotationKindLabel((item as { kind: string }).kind)}]`;
+  }
+}
+
 /** One line per annotation: the kind, the target and the note, without line breaks. */
 export function annotationLine(item: LiveReviewAnnotation, index: number): string {
-  let head = '[赤ペン]';
-  if (item.kind === 'select') {
-    const label = item.target?.label?.trim();
-    const where = item.target?.path?.trim() || item.target?.id?.trim();
-    const name = label && where ? `${label} (${where})` : label || where;
-    head = name ? `[選択: ${name}]` : '[選択]';
-  }
-  const text = `${head} ${item.note.replace(/\n+/g, ' ').trim()}`.trimEnd();
+  const text = `${annotationHead(item)} ${item.note.replace(/\n+/g, ' ').trim()}`.trimEnd();
   return `${index + 1}. ${clip(text, LIVE_REVIEW_LIMITS.fragmentNoteChars)}`;
 }
 

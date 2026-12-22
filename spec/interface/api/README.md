@@ -33,6 +33,7 @@ content が実装済。
 | **仕様修正タスク** (ライブレビュー) | `/api/projects/:pid/revision-tasks` | `pf-live-review/1` の登録 (冪等・断片を同時登録) / 一覧 (`status`・`layout_id`) — spec/feature/live-review.md |
 | | `/api/projects/:pid/revision-tasks/:tid` | 1 件と payload / PATCH (`expectedRevision` で状態・担当・対応メモ・外部参照) |
 | | `/api/projects/:pid/revision-tasks/:tid/images/:shotId` | 画像の取得 (nosniff + CSP sandbox) / 画像だけを消す |
+| | `/api/projects/:pid/revision-tasks/:tid/annotations/:aid/apply-to-scene` | POST: 配置の指摘の `toRect` を結び付いたシーンの部品の位置にする (owner / planner、`expectedRevision`・`expectedSceneRevision`、タスクとシーンを 1 トランザクション、C++ 構成では 409) — spec/feature/live-review.md §6 |
 | **references** | `/api/projects/:pid/references` | list / create / delete |
 | | `/api/projects/:pid/references/:rid/content` | Notion/GoogleDocs/Confluence の markdown 取得 |
 | **feedback** | `/api/projects/:pid/feedback` | list / get / create / patch (state 含む) |
