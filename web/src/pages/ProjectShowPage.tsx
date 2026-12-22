@@ -25,6 +25,8 @@ import { StructuredSpecList } from '../components/specs/StructuredSpecList.tsx';
 import { NotionSyncSettings } from '../components/specs/NotionSyncSettings.tsx';
 import { ConceptSheetWorkspace } from '../components/concept-sheets/ConceptSheetWorkspace.tsx';
 import { ProjectVisuals } from '../components/visuals/ProjectVisuals.tsx';
+import { RevisionTaskWorkspace } from '../components/revision-tasks/RevisionTaskWorkspace.tsx';
+import { revisionTaskApi } from '../lib/revision-tasks-api.ts';
 
 export function ProjectShowPage(): React.ReactElement {
   const { pid } = useParams();
@@ -59,6 +61,13 @@ export function ProjectShowPage(): React.ReactElement {
     queryKey: ['specs', pid],
     queryFn: () => api.listSpecs(pid!),
     enabled: !!pid && (tab === 'specs' || tab === 'spec-review'),
+  });
+
+  // タブ「仕様修正」に未対応の件数を添える (spec/feature/live-review.md §4)。
+  const revisionCountsQ = useQuery({
+    queryKey: ['revision-tasks', pid, 'tab-count'],
+    queryFn: () => revisionTaskApi.list(pid!, { status: 'open', limit: 1 }),
+    enabled: !!pid,
   });
 
   function openTab(next: ProjectTab, focusCode: string | null = null): void {
@@ -108,7 +117,7 @@ export function ProjectShowPage(): React.ReactElement {
         </div>
       )}
 
-      <ProjectTabs key={`tabs:${pid}`} pid={pid} tab={tab} onChange={(next) => {
+      <ProjectTabs key={`tabs:${pid}`} pid={pid} tab={tab} badges={{ 'revision-tasks': revisionCountsQ.data?.counts.open ?? 0 }} onChange={(next) => {
         // シナリオは別ページ。タブからそのまま移る (PF-GOAL-W4)。
         if (next === 'scenarios') { void navigate(`/projects/${pid}/ux-design`); return; }
         setSearchParams((current) => {
@@ -133,6 +142,7 @@ export function ProjectShowPage(): React.ReactElement {
       </section>}
       {tab === 'data-design' && <DataDesignPanel key={`data-design:${pid}`} pid={pid} />}
       {tab === 'visuals' && <ProjectVisuals key={`visuals:${pid}`} pid={pid} />}
+      {tab === 'revision-tasks' && <RevisionTaskWorkspace key={`revision-tasks:${pid}`} pid={pid} />}
       {tab === 'concept-sheets' && <section key={`concept-sheets:${pid}`} className="panel">
         <ConceptSheetWorkspace pid={pid} initialSheetId={searchParams.get('sheet')} />
       </section>}

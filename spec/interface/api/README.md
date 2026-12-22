@@ -30,6 +30,9 @@ content が実装済。
 | **specs** | `/api/projects/:pid/specs` | CRUD + **楽観ロック** (`prev_version` で CAS) |
 | | `/api/projects/:pid/specs/:sid/targets` | bulk replace |
 | | `/api/projects/:pid/specs/:sid/acceptance` | bulk replace (level + expression) |
+| **仕様修正タスク** (ライブレビュー) | `/api/projects/:pid/revision-tasks` | `pf-live-review/1` の登録 (冪等・断片を同時登録) / 一覧 (`status`・`layout_id`) — spec/feature/live-review.md |
+| | `/api/projects/:pid/revision-tasks/:tid` | 1 件と payload / PATCH (`expectedRevision` で状態・担当・対応メモ・外部参照) |
+| | `/api/projects/:pid/revision-tasks/:tid/images/:shotId` | 画像の取得 (nosniff + CSP sandbox) / 画像だけを消す |
 | **references** | `/api/projects/:pid/references` | list / create / delete |
 | | `/api/projects/:pid/references/:rid/content` | Notion/GoogleDocs/Confluence の markdown 取得 |
 | **feedback** | `/api/projects/:pid/feedback` | list / get / create / patch (state 含む) |

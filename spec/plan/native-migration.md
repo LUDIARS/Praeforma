@@ -27,7 +27,7 @@
    移行の対象:
    - 画面: layouts・シーンエディタ (`layouts/:lid/scene-editor`)・widgets・review-overlay・visuals・transitions・scene-map・ux-design (キャンバス・画像解析と、シナリオ・ユースケース)・ux-goal・constraints
    - 画面を作る元のノード: domains・objects (今のドメイン / オブジェクト / レイアウトから画面を作る仕組み)
-   - 仕様: specs・spec-fragments・spec-sprints・spec-versions・manuals・export
+   - 仕様: specs・spec-fragments・spec-sprints・spec-versions・manuals・export・revision-tasks (ライブレビューの仕様修正タスク。Node 版が main に入った後に別 PR で移す。それまで `NATIVE_ROUTES` に足さない)
    - 土台: projects・`/api/auth/me`・health・web/dist の配信
    移行の対象から外すもの (Node 版に残す): data-design・domain-definitions・domain-proposals・concept-sheets・studio・conversations・
    anatomia・cc (管理イベント)・notion-sync・references・feedback・acceptance (run・要約)・branch-snapshot・events・unity-scene-specs・assets。

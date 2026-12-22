@@ -14,6 +14,7 @@ import { Hono } from 'hono';
 import { makeSpecFragmentRouter } from './routes/spec-fragments.ts';
 import { makeSpecVersionRouter } from './routes/spec-versions.ts';
 import { makeSpecSprintRouter } from './routes/spec-sprints.ts';
+import { makeRevisionTaskRouter } from './routes/revision-tasks.ts';
 import { makeNotionSyncRouter } from './routes/notion-sync.ts';
 import { makeUnitySceneSpecRouter } from './routes/unity-scene-specs.ts';
 import { NotionSync, notionIntervalMs } from './lib/notion-sync.ts';
@@ -204,6 +205,8 @@ app.route('/api/projects/:pid/specs', makeSpecRouter(onMaterialChange));
 app.route('/api/projects/:pid/spec-fragments', makeSpecFragmentRouter());
 app.route('/api/projects/:pid/spec-versions', makeSpecVersionRouter(config.claudeBin));
 app.route('/api/projects/:pid/spec-sprints', makeSpecSprintRouter());
+// ライブレビューの仕様修正タスク (spec/feature/live-review.md)。C++ 版へ移すまで Node が応える (NATIVE_ROUTES に足さない)
+app.route('/api/projects/:pid/revision-tasks', makeRevisionTaskRouter());
 app.route('/api/projects/:pid/notion-sync', makeNotionSyncRouter(notionSync));
 app.route('/api/projects/:pid/unity-scene-specs', makeUnitySceneSpecRouter());
 app.route('/api/projects/:pid/manuals', makeManualRouter(config.claudeBin));

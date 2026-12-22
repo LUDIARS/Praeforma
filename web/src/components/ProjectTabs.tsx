@@ -8,6 +8,8 @@ const PROJECT_TABS = [
   { id: 'spec-review', label: '仕様確認' },
   { id: 'flow-diagram', label: '遷移図' },
   { id: 'ux-definition', label: 'UX定義' },
+  // ライブレビューで送られた指摘 (spec/feature/live-review.md)。未対応の件数を添える。
+  { id: 'revision-tasks', label: '仕様修正' },
   // ここから下は「その他」に入る個別の編集画面。
   { id: 'specs', label: '仕様の編集' },
   { id: 'overview', label: '概要' },
@@ -30,9 +32,12 @@ export function parseProjectTab(value: string | null): ProjectTab {
   return PROJECT_TABS.find((item) => item.id === value)?.id ?? 'dashboard';
 }
 
-export function ProjectTabs({ pid, tab, onChange }: {
+export function ProjectTabs({ pid, tab, onChange, badges = {} }: {
   pid: string; tab: ProjectTab; onChange: (tab: ProjectTab) => void;
+  /** Count shown next to a tab label (e.g. open revision tasks). */
+  badges?: Partial<Record<ProjectTab, number>>;
 }): React.ReactElement {
+  const labelOf = (item: typeof PROJECT_TABS[number]) => (badges[item.id] ? `${item.label} (${badges[item.id]})` : item.label);
   const moreButton = React.useRef<HTMLButtonElement>(null);
   const menuId = React.useId();
   const [isMoreOpen, setIsMoreOpen] = React.useState(false);
@@ -49,7 +54,7 @@ export function ProjectTabs({ pid, tab, onChange }: {
     {visible.map((item) => <button key={item.id}
       type="button" className={`tab ${tab === item.id ? 'active' : ''}`}
       aria-current={tab === item.id ? 'page' : undefined} onClick={() => onChange(item.id)}>
-      {item.label}
+      {labelOf(item)}
     </button>)}
     <div className="project-tabs-more" onKeyDown={(event) => {
       if (event.key === 'Escape') {
@@ -68,7 +73,7 @@ export function ProjectTabs({ pid, tab, onChange }: {
             setOrder((current) => [item.id, ...current.filter((id) => id !== item.id)]);
             onChange(item.id);
             setIsMoreOpen(false);
-          }}>{item.label}</button>)}
+          }}>{labelOf(item)}</button>)}
         <Link to={`/projects/${pid}/studio`} role="menuitem" className="tab"
           style={{ textDecoration: 'none' }} onClick={() => setIsMoreOpen(false)}>
           要件定義モード

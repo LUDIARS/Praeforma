@@ -1,0 +1,23 @@
+/* Live review revision tasks (spec/feature/live-review.md §4). */
+.revision-layout { display: grid; gap: 12px; }
+.revision-list { width: 100%; border-collapse: collapse; font-size: 13px; }
+.revision-list th, .revision-list td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border, #ddd); vertical-align: top; }
+.revision-list tr.selected { background: var(--accent-soft, rgba(80, 120, 255, 0.08)); }
+.revision-list button.link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+.revision-meta { color: var(--muted); font-size: 12px; }
+.revision-detail { display: grid; gap: 8px; }
+.revision-editor { display: grid; gap: 6px; max-width: 520px; }
+.revision-editor label { display: grid; gap: 2px; font-size: 13px; }
+.revision-shot { border-top: 1px solid var(--border, #ddd); padding-top: 8px; }
+.revision-shot-image { max-width: 100%; height: auto; display: block; }
+.revision-shot-sketch { width: 100%; max-width: 720px; height: auto; display: block; }
+.revision-shot-frame { fill: var(--surface, #f6f6f6); stroke: var(--border, #ccc); stroke-width: 20; }
+.revision-mark { fill: none; stroke: #d33; stroke-width: 30; }
+.revision-mark-stroke { fill: none; stroke: #d33; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; }
+.revision-mark-number { fill: #d33; font-size: 280px; font-weight: bold; }
+.revision-annotations { display: grid; gap: 4px; padding-left: 24px; }
+.revision-annotations li > span { margin-right: 8px; }
+.revision-kind { font-weight: bold; }
+.revision-target { color: var(--muted); }
+.revision-note { white-space: pre-wrap; }
+.revision-attrs { font-size: 12px; white-space: pre-wrap; word-break: break-all; }

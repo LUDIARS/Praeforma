@@ -70,6 +70,13 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
+  // 仕様修正タスク (ライブレビュー): C++ 版へ移すまで Node に残る
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1'), false);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/revision-tasks/t1'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
+  assert.equal(isNativeRoute('DELETE', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
   // 仕様の版
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions/reconstructions'), true);

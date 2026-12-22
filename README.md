@@ -22,6 +22,10 @@ UX・コアドメイン設計: [spec/feature/ux-core-design.md](spec/feature/ux-
 Cernere を含む項目ごとの論理保存先を設計できます。版付きで保存し、設計 JSON と保存先一覧を
 書き出せます。詳細: [データスキーマと論理保存先](spec/feature/data-design.md)。
 
+プロジェクトのタブ「仕様修正」で、動いているアプリの画面から送られた指摘 (ライブレビュー、`pf-live-review/1`) を
+仕様修正タスクとして一覧・処理できます。登録と同時に仕様の断片も 1 件登録します。API は `/api/projects/:pid/revision-tasks`。
+詳細: [ライブレビュー](spec/feature/live-review.md)。
+
 仕様タブの「可視化」で、構造化仕様を状態・分類・優先度のいずれかの軸でグループ分けした図として見られます。
 グループごとに表示を切り替え、その図を Tela 用ファイル (`TELA_SPEC_VIEW 1`) へ書き出せます。詳細:
 [仕様書可視化ビュー](spec/feature/spec-visualization-view.md)。
