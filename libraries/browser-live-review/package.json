@@ -1,0 +1,11 @@
+{
+  "name": "@ludiars/praeforma-live-review",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": { "types": "./index.d.mts", "import": "./index.mjs" },
+    "./core": { "types": "./core.d.mts", "import": "./core.mjs" }
+  },
+  "files": ["*.mjs", "*.d.mts", "ui/*.mjs", "tools/*.mjs", "README.md"]
+}

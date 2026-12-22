@@ -25,6 +25,7 @@ Cernere を含む項目ごとの論理保存先を設計できます。版付き
 プロジェクトのタブ「仕様修正」で、動いているアプリの画面から送られた指摘 (ライブレビュー、`pf-live-review/1`) を
 仕様修正タスクとして一覧・処理できます。登録と同時に仕様の断片も 1 件登録します。API は `/api/projects/:pid/revision-tasks`。
 詳細: [ライブレビュー](spec/feature/live-review.md)。
+ブラウザのアプリへの組み込みは [libraries/browser-live-review](libraries/browser-live-review/README.md) (依存なしの ES モジュール)。
 
 仕様タブの「可視化」で、構造化仕様を状態・分類・優先度のいずれかの軸でグループ分けした図として見られます。
 グループごとに表示を切り替え、その図を Tela 用ファイル (`TELA_SPEC_VIEW 1`) へ書き出せます。詳細:

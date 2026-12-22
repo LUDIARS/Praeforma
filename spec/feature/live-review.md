@@ -3,6 +3,7 @@
 Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583 (③a)、actio:fbe09dd1-c1e8-47c2-992d-24420f655cc3 (③c 配置の指摘と「シーンに反映」)
 設計の正本: 複数リポにまたがる「ライブレビュー」設計 (2026-12-22) の §7・§8.1〜8.4・§8.6・§17.3〜17.5。この文書はそのうち Praeforma の Node 版サーバー・画面・共有コードの範囲を写す。
 表: spec/schema/spec-revision-tasks.md
+ブラウザ用ライブラリ (§7): Actio actio:4ad2685a-5ef2-4acf-8689-48d8683aee64、設計 §8.5 (操作は §6、入力の遮断は §5.4・§5.5、配置は §17.2)。
 
 ## 0. 位置づけ
 
@@ -138,3 +139,58 @@ Pf のシーンに結び付いた部品だけ、Pf の画面から人が正本 (
 - **PF-LR-8**: 反映した指摘を、タスクの `layout_applied` (JSON: 指摘の ID・シーンの revision・時刻・人) に記録する。同じ指摘の 2 回目は 409 `revision_layout_already_applied`。
 - タスクの状態は自動で変えない (反映しても `resolved` にはしない。アプリ側の修正が残っていることがある)。
 - `NATIVE_ROUTES` に足さない (Node に残る)。C++ 版への移植 (シーンの書き込みと同じトランザクションにできる) は別 PR。
+
+## 7. ブラウザ用ライブラリ (`libraries/browser-live-review/`)
+
+設計 §8.5 を写す。組み込み方と host の実装の仕方はライブラリの README。
+
+```js
+import { mountPraeformaLiveReview } from './praeforma-live-review/index.mjs';
+const review = mountPraeformaLiveReview({
+  baseUrl: pfUrl, projectId, layoutId,
+  app: { name: 'MyGame', build: '1.0.0' },
+  headers: () => ({ Authorization: `Bearer ${token}` }),
+  host: { pause, resume, isPaused, jumpTargets, jump, capture, boundariesAt, scene, viewport, setInputCapture, layout },   // どれも任意
+  submitUrl,                                                       // 任意。登録の POST をここへ送る (中継を通す構成)
+});
+review.setScene(nextLayoutId);  review.destroy();
+```
+
+- `host.boundariesAt(x, y)` があれば、DOM の要素の代わりにその結果を境界に使う (画面を canvas 1 枚に自分で描くアプリ向け。`target.kind` は `ui` / `actor` / `object`)。
+  `host.scene()` は現在のシーン (§1 の `scene`) を返す。`host.viewport()` があれば、ビューポートをそこから取る (無ければ対象の要素の矩形、それも無ければ窓)。
+- `host.setInputCapture(mode)` (`none` / `pointer` / `all`): window でキーやポインタを受けるアプリ、ゲームパッドを読むアプリは実装する。
+  赤入れモードのあいだはずっと `all` (ゲームへの入力を全部止める。停止しているかどうかに依らない)。注釈の入力欄が focus を持つあいだも `all`。通常時はポインタがツールバーの上にあるあいだだけ `pointer`、それ以外は `none`。
+  ホストは `all` のあいだ自分の入力の処理をせず、`preventDefault` もしない。`host.setInputCapture` が無いときは、赤入れの欄に「このアプリは機器の入力を止められません」と出す。
+  ライブラリ自身も、自分の UI の中で起きたキーとポインタのイベントを Shadow DOM の外へ伝えず、赤入れのあいだは全面の層でポインタを受けて focus を自分の UI に移す。
+- `host.layout = { editable(target), apply(target, rect), revert(target) }` があれば配置ツールが使える (設計 §17)。`apply` はアプリ自身の座標系での矩形 (`{ unit, rect }`) を返し、断るときは `null` を返す (UI は直前の位置に戻し、その操作から指摘を作らない)。
+  無ければ `createDomLayoutHost()` を使える: 移動は `transform` に `translate()` を**後ろにつなげ** (元からある変形を消さない)、大きさは inline の `width` / `height` で反映し、元の inline の値を控えて `revert` で戻す。
+  `data-pf-id` 属性があれば `attrs.pfId` に入れる (Pf のシーンの部品と結び付ける任意の規約)。レイアウトが周りに波及する要素 (flex / grid の子) では見た目が実際の修正後と一致しないことがある。
+- `createErgoWasmHost(Module, { canvas })`: Ergo の C の橋 (設計 §5.4) を呼ぶ host アダプタ。撮影は橋から受けた RGBA8 を canvas に移して返す。
+  橋の関数名の対応は `ergo-wasm-host.mjs` の `ERGO_BRIDGE` の表 1 か所。橋の関数が Module に無い機能は出さない (Ergo 側の橋は実装中)。
+- `submitUrl` を渡すと `baseUrl` / `projectId` / `headers` は使わない (プロジェクトと認証は中継する側が決める)。
+  ライブラリが応答から読むのは `{ task: { id, title }, replayed, warnings }` と状態コードだけ (中継はこれだけを返せばよい。Pf に直接送るときも同じ項目だけを読む)。
+  このとき Pf への到達可否は事前に確かめず、直近の送信の結果で表示する (`baseUrl` のときは `/api/health` で確かめる)。
+- 依存なしの ESM (ビルドなしで読める `.mjs` と型定義 `.d.mts`)。UI は閉じた Shadow DOM の中に作り、アプリの CSS と混ざらないようにする。選択の対象から自分の要素を除く。
+- 選択は `document.elementsFromPoint` で内側の要素から。親へ広げる操作はホイールか同じ場所の再クリック。
+- `host.pause` が無いときは、付属の `createDomTimeHost()` を使える: `document.getAnimations()` の一時停止と、`<video>` / `<audio>` の一時停止。`requestAnimationFrame` やタイマーで動く処理は止められない。
+- ライブラリは自分が取った停止の要求 (停止ボタン・修正で自動停止) だけを離す。他の理由で止まっているときは「停止中 (他の要求)」と表示する。
+- `host.capture` (`Blob` か `HTMLCanvasElement` を返す) があればそれに指摘を焼き込む。無ければ画像なしで提出する。2 秒で届かなければそのショットは画像なし。DOM を画像にする外部ライブラリは入れない。
+- 画像: ショットごとに指摘 (枠・線・番号、配置は前を破線・後を実線・間に矢印) を焼き込み、長辺 1280 px 以下の JPEG (品質 80)。1 MiB を超えたら長辺を半分にして 1 回だけやり直し、それでも超えたら画像なし。1 提出の画像は合計 4 MiB まで (後ろのショットから画像なし)。
+- ショット: 停止中に付けた選択・赤ペンは、その停止のあいだ 1 つのショットを共有する (配置を反映した後に付けたものは新しいショット)。動かしたまま付けた指摘は 1 件ずつショットを作る。配置の指摘は停止のあいだ 1 つの「配置のショット」を共有し、配置を確定するたびにその画像だけを撮り直す。ショットは 8 まで。
+- 座標は 0..10000 の整数。線は Ramer–Douglas–Peucker (取得時の 1.5 px) で簡約し、1 本 512 点まで。1 指摘 32 本・1 提出 256 本・16384 点まで。
+- 未送信の提出は IndexedDB に置き (`localStorage` はおよそ 5 MiB で、画像付きの本文が入らないことがある)、設計 EG-LR-3 と同じ決まりで送り直す:
+  UUID と本文を固定して保管してから送り、送り直すときは保管したバイト列をそのまま送る (PF-LR-1)。
+
+| 結果 | 未送信の保管 |
+|---|---|
+| 2xx (201 / 200 replayed) | 消す |
+| 400 / 404 / 409 / 413 (とそれ以外の 4xx、リダイレクト) | 送り直さない。「失敗」として残し、理由と破棄ボタンを出す |
+| 401 / 403 | 送り直さない。「設定待ち」として残す (再送ボタンで送り直す) |
+| 429・5xx・時間切れ (10 秒)・切断 | 間隔を倍々にあけて送り直す (最初 5 秒、上限 1 時間)。読み込んだときにも 1 回送る |
+
+  未送信は 20 件または 64 MiB まで。超えるときは提出を受け付けない。保管するのは本文と送信先の URL だけで、トークンは保存しない。
+  IndexedDB が使えない環境では保管せず、送信に失敗した提出はページを閉じると失われる、と提出の前に表示する。
+- 送信先の決まり: `http:` は loopback に限り、それ以外は `https:`。URL に資格情報・クエリ・フラグメントを許さない。リダイレクトは追わない。応答は 64 KiB まで読む。
+- 上限の定数 (§1) は `limits.mjs` に置き、サーバーの検証 (`shared/live-review.ts` の `LIVE_REVIEW_LIMITS`) と同じ値にする。サーバー側のテストで一致を確かめる。
+- 別 origin から使うときは、同じ origin の proxy を通す (§2 の Origin の決まり)。Pf の許可 origin に入れられるのは https の完全一致だけ。
+- 「破棄」は 2 回押して確定する (未提出の指摘を消すのは確認を通ったときだけ)。破棄は試し置きも全部外す。提出が成功しても試し置きは残し、ツールバーに「試し置き N 件」と「全部元に戻す」を出す。`destroy()` は試し置きを外し、ライブラリが取った停止の要求を離す。
