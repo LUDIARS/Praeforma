@@ -5,4 +5,5 @@ export { mountPraeformaLiveReview } from './mount.mjs';
 export { createDomHost } from './dom-host.mjs';
 export { createDomTimeHost } from './dom-time-host.mjs';
 export { createDomLayoutHost } from './dom-layout-host.mjs';
-export { createErgoWasmHost, ERGO_BRIDGE } from './ergo-wasm-host.mjs';
+export { createErgoWasmHost } from './ergo-wasm-host.mjs';
+export { ERGO_BRIDGE } from './ergo-bridge.mjs';

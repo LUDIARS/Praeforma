@@ -52,7 +52,7 @@ export function createDomLayoutHost(options?: {
   getComputedStyle?: (element: Element) => CSSStyleDeclaration;
 }): LayoutHost;
 
-/** Library feature → exported C function of the bridge (design §5.4). */
+/** Library feature → exported C function of Ergo's bridge (`ergo_lr_*`, `include/ergo/live_review/c_bridge.h`, design §5.4). */
 export const ERGO_BRIDGE: Readonly<Record<
   'acquirePause' | 'releasePause' | 'isPaused' | 'jumpTargets' | 'jump' | 'boundariesAt' | 'scene' | 'viewport'
   | 'requestCapture' | 'captureSize' | 'captureCopy' | 'layoutEditable' | 'layoutApply' | 'layoutRevert' | 'setInputCapture', string>>;

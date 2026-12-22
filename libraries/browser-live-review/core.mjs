@@ -16,6 +16,7 @@ export { fitImagesToBudget, fitSize } from './image.mjs';
 export { composeTransform, createDomLayoutHost } from './dom-layout-host.mjs';
 export { inputCaptureMode, createInputCaptureController } from './input-capture.mjs';
 export { createPauseControl } from './pause-control.mjs';
-export { ERGO_BRIDGE, bridgeFeatures } from './ergo-wasm-host.mjs';
+export { bridgeFeatures, createErgoWasmHost } from './ergo-wasm-host.mjs';
+export { ERGO_BRIDGE, INPUT_CAPTURE_CODES, bridgeJsonStep, captureStep, layoutResultFromBridge } from './ergo-bridge.mjs';
 export { dragRect, handlePoints } from './tools/layout-tool.mjs';
 export { snapAnchor } from './ui/settings.mjs';

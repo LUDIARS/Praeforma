@@ -166,7 +166,10 @@ review.setScene(nextLayoutId);  review.destroy();
   無ければ `createDomLayoutHost()` を使える: 移動は `transform` に `translate()` を**後ろにつなげ** (元からある変形を消さない)、大きさは inline の `width` / `height` で反映し、元の inline の値を控えて `revert` で戻す。
   `data-pf-id` 属性があれば `attrs.pfId` に入れる (Pf のシーンの部品と結び付ける任意の規約)。レイアウトが周りに波及する要素 (flex / grid の子) では見た目が実際の修正後と一致しないことがある。
 - `createErgoWasmHost(Module, { canvas })`: Ergo の C の橋 (設計 §5.4) を呼ぶ host アダプタ。撮影は橋から受けた RGBA8 を canvas に移して返す。
-  橋の関数名の対応は `ergo-wasm-host.mjs` の `ERGO_BRIDGE` の表 1 か所。橋の関数が Module に無い機能は出さない (Ergo 側の橋は実装中)。
+  橋は Ergo の `include/ergo/live_review/c_bridge.h` (`ergo_lr_*`) で、関数名の対応は `ergo-bridge.mjs` の `ERGO_BRIDGE` の表 1 か所。橋の関数が Module に無い機能は出さない。
+  JSON の関数は NUL を除いた長さを返し、入らなければ長さ + 1 で取り直す (C-42)。撮影の問い合わせ `ergo_lr_capture_poll` は 1 = 撮れた・0 = 待ち・-1 = 失敗 (C-43)。
+  配置は部品の id で `ergo_lr_layout_editable` / `ergo_lr_layout_apply` を呼び、橋の `{unit,x,y,w,h}` を `{ unit, rect }` にする (C-44)。
+  Ergo の境界の JSON には動かす前のアプリ自身の座標が無いので、Ergo のアプリの配置の指摘には `host` の `from` が付かない。
 - `submitUrl` を渡すと `baseUrl` / `projectId` / `headers` は使わない (プロジェクトと認証は中継する側が決める)。
   ライブラリが応答から読むのは `{ task: { id, title }, replayed, warnings }` と状態コードだけ (中継はこれだけを返せばよい。Pf に直接送るときも同じ項目だけを読む)。
   このとき Pf への到達可否は事前に確かめず、直近の送信の結果で表示する (`baseUrl` のときは `/api/health` で確かめる)。

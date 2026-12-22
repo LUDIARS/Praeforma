@@ -101,9 +101,32 @@ import { mountPraeformaLiveReview, createErgoWasmHost } from './praeforma-live-r
 mountPraeformaLiveReview({ host: createErgoWasmHost(Module, { canvas }), submitUrl, app: { name, engine: 'ergo' } });
 ```
 
-Ergo の C の橋 (`include/ergo/live_review/c_bridge.h`、設計 §5.4) を呼ぶ。関数名の対応は `ergo-wasm-host.mjs` の `ERGO_BRIDGE` の表 1 か所にまとめてある。
+Ergo の C の橋 (`include/ergo/live_review/c_bridge.h` の `ergo_lr_*`、設計 §5.4) を呼ぶ。関数名の対応は `ergo-bridge.mjs` の `ERGO_BRIDGE` の表 1 か所にまとめてある。
 橋の関数が Module に無い機能は出さない (橋の無い Module では、停止・境界・撮影・配置のどれも出ない)。
-リンクの設定: `_malloc`・`_free` (`EXPORTED_FUNCTIONS`) と `HEAPU8` (`EXPORTED_RUNTIME_METHODS`)。`-pthread` の構成でも動くよう、JS 側は `HEAPU8.slice` で写してから読む。
+
+リンクの設定 (`EXPORTED_FUNCTIONS`):
+
+```
+_malloc,_free,
+_ergo_lr_pause_acquire,_ergo_lr_pause_release,_ergo_lr_is_paused,
+_ergo_lr_jump_targets_json,_ergo_lr_jump,
+_ergo_lr_boundaries_json,_ergo_lr_scene_json,_ergo_lr_viewport_json,
+_ergo_lr_capture_request,_ergo_lr_capture_poll,_ergo_lr_capture_copy,
+_ergo_lr_layout_editable,_ergo_lr_layout_apply,_ergo_lr_layout_revert,
+_ergo_lr_set_input_capture
+```
+
+`EXPORTED_RUNTIME_METHODS` に `HEAPU8`。`-pthread` の構成でも動くよう、JS 側は `HEAPU8.slice` で写してから読む。
+機能ごとに要る関数: 停止 = `pause_acquire`・`pause_release` (状態は `is_paused`)、ジャンプ = `jump_targets_json`・`jump`、境界 = `boundaries_json`、
+撮影 = `capture_request`・`capture_poll`・`capture_copy`、配置 = `layout_editable`・`layout_apply`・`layout_revert`、入力の止め方 = `set_input_capture`。
+JSON を返す関数・ジャンプ・境界・撮影・配置には `_malloc`・`_free`・`HEAPU8` も要る。
+
+橋の答えの読み方:
+
+- JSON の関数は NUL を除いた長さを返す。長さ + 1 が渡した領域に入らないときは、長さ + 1 の領域で 1 回だけ取り直す。-1 (橋が入っていない) と 0 は答え無し。
+- `ergo_lr_capture_poll` は 1 = 撮れた、0 = 待ち (次のフレームで聞き直す)、-1 = 無い・失敗 (撮影は null)。`ergo_lr_capture_copy` の戻り値が画素のバイト数と合わないときも null。
+- `ergo_lr_layout_editable` には部品の id を渡す。`ergo_lr_layout_apply` は `{unit,x,y,w,h}` を返し、ライブラリは `{ unit, rect: [x, y, w, h] }` にする。-1 は断られた。
+- 橋の `ergo_lr_state_json` (診断) と `ergo_lr_input_capture` (今の入力の止め方) は呼ばない。
 
 ## 赤入れ
 

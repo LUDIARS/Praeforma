@@ -126,7 +126,24 @@ export function createPauseControl(host: LiveReviewHost): {
   releaseAll(): void;
 };
 
-export const ERGO_BRIDGE: Readonly<Record<string, string>>;
+/** Library feature → exported C function of Ergo's bridge (`ergo_lr_*`, design §5.4). */
+export const ERGO_BRIDGE: Readonly<Record<
+  'acquirePause' | 'releasePause' | 'isPaused' | 'jumpTargets' | 'jump' | 'boundariesAt' | 'scene' | 'viewport'
+  | 'requestCapture' | 'captureSize' | 'captureCopy' | 'layoutEditable' | 'layoutApply' | 'layoutRevert' | 'setInputCapture', string>>;
+/** `ERGO_LR_INPUT_CAPTURE_*` of Ergo's `c_bridge.h`. */
+export const INPUT_CAPTURE_CODES: Readonly<Record<InputCaptureMode, 0 | 1 | 2>>;
+export type BridgeJsonStep = { action: 'none' } | { action: 'read'; length: number } | { action: 'grow'; capacity: number };
+/** A bridge JSON function's return value (length without the NUL) for a buffer of `capacity` bytes. */
+export function bridgeJsonStep(length: number, capacity: number): BridgeJsonStep;
+/** `ergo_lr_capture_poll`: 1 ready, 0 pending, -1 none / failed. */
+export function captureStep(code: number, width: number, height: number): 'ready' | 'pending' | 'failed';
+/** `ergo_lr_layout_apply`'s `{unit,x,y,w,h}` → `{ unit, rect: [x, y, w, h] }`, or null. */
+export function layoutResultFromBridge(json: unknown): { unit: string; rect: [number, number, number, number] } | null;
+/** Ergo (Emscripten) host adapter; only `capture()` touches the DOM (it returns a canvas). */
+export function createErgoWasmHost(Module: object, options: {
+  canvas: { getBoundingClientRect(): { left: number; top: number } };
+  requestFrame?: (callback: () => void) => void;
+}): LiveReviewHost & { features: ReturnType<typeof bridgeFeatures> };
 export function bridgeFeatures(Module: object): Record<'pause' | 'isPaused' | 'jump' | 'boundaries' | 'scene' | 'viewport' | 'capture' | 'layout' | 'inputCapture', boolean>;
 
 export function dragRect(rect: ClientRect, handle: string, dx: number, dy: number): ClientRect;

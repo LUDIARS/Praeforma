@@ -3,7 +3,7 @@
  *
  * The library ships as dependency-free ES modules loaded without a build, so Augur's contract-wrap cannot be
  * injected into it (the injection imports `@ludiars/log-weaver`). These thin pass-throughs carry the
- * contracts C-30〜C-41 instead; the server tests call the library through them. Nothing in the server routes uses them.
+ * contracts C-30〜C-44 instead; the server tests call the library through them. Nothing in the server routes uses them.
  */
 import * as lib from '../../../libraries/browser-live-review/core.mjs';
 import type {
@@ -22,6 +22,9 @@ import augurContract_50cde0db from '../../contracts/browser-live-review-transfor
 import augurContract_cc1a524e from '../../contracts/browser-live-review-input-capture.contract.ts'; /* augur-inject:contract-predicate:37381897 */
 import augurContract_2eb01a34 from '../../contracts/browser-live-review-endpoint.contract.ts'; /* augur-inject:contract-predicate:21927a1a */
 import augurContract_db5cabf8 from '../../contracts/browser-live-review-images.contract.ts'; /* augur-inject:contract-predicate:555f821e */
+import augurContract_12881295 from '../../contracts/browser-live-review-bridge-json.contract.ts'; /* augur-inject:contract-predicate:7383b30e */
+import augurContract_6fd4d949 from '../../contracts/browser-live-review-bridge-capture.contract.ts'; /* augur-inject:contract-predicate:a1c62c90 */
+import augurContract_63e9aafd from '../../contracts/browser-live-review-bridge-layout.contract.ts'; /* augur-inject:contract-predicate:4e4233c1 */
 
 /** RDP simplification of a flat px polyline (§7: 1.5 px at capture time). */
 export function simplifyStroke(points: number[], tolerance: number): number[] {
@@ -106,3 +109,24 @@ export function fitImagesToBudget(sizes: Array<number | null>, budget: number): 
 }
 // @ts-expect-error augur-inject
 fitImagesToBudget = contract(fitImagesToBudget, { ...augurContract_db5cabf8, contractId: 'C-41', mode: 'observe', sample: 1, where: 'server/src/lib/browser-live-review.ts:69', rule: 'contract-wrap', id: 'db5cabf8' }); /* augur-inject:contract-wrap:db5cabf8 */
+
+/** What to do with an Ergo bridge JSON function's return value for a buffer of `capacity` bytes (§8.5). */
+export function bridgeJsonStep(length: number, capacity: number): ReturnType<typeof lib.bridgeJsonStep> {
+  return lib.bridgeJsonStep(length, capacity);
+}
+// @ts-expect-error augur-inject
+bridgeJsonStep = contract(bridgeJsonStep, { ...augurContract_12881295, contractId: 'C-42', mode: 'observe', sample: 1, where: 'server/src/lib/browser-live-review.ts:111', rule: 'contract-wrap', id: '12881295' }); /* augur-inject:contract-wrap:12881295 */
+
+/** `ergo_lr_capture_poll`'s answer → ready / pending / failed (§8.5). */
+export function captureStep(code: number, width: number, height: number): ReturnType<typeof lib.captureStep> {
+  return lib.captureStep(code, width, height);
+}
+// @ts-expect-error augur-inject
+captureStep = contract(captureStep, { ...augurContract_6fd4d949, contractId: 'C-43', mode: 'observe', sample: 1, where: 'server/src/lib/browser-live-review.ts:116', rule: 'contract-wrap', id: '6fd4d949' }); /* augur-inject:contract-wrap:6fd4d949 */
+
+/** `ergo_lr_layout_apply`'s `{unit,x,y,w,h}` → `{ unit, rect }` (§8.5, §17). */
+export function layoutResultFromBridge(json: unknown): ReturnType<typeof lib.layoutResultFromBridge> {
+  return lib.layoutResultFromBridge(json);
+}
+// @ts-expect-error augur-inject
+layoutResultFromBridge = contract(layoutResultFromBridge, { ...augurContract_63e9aafd, contractId: 'C-44', mode: 'observe', sample: 1, where: 'server/src/lib/browser-live-review.ts:121', rule: 'contract-wrap', id: '63e9aafd' }); /* augur-inject:contract-wrap:63e9aafd */

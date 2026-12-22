@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createDomLayoutHost, createInputCaptureController, createPauseControl, createSender, bridgeFeatures, ERGO_BRIDGE, dragRect, snapAnchor,
+  createDomLayoutHost, createInputCaptureController, createPauseControl, createSender, bridgeFeatures, createErgoWasmHost, ERGO_BRIDGE, dragRect, snapAnchor,
 } from '../../../../libraries/browser-live-review/core.mjs';
 import type { Boundary, OutboxEntry, OutboxStore, SendResult } from '../../../../libraries/browser-live-review/core.mjs';
-import { composeTransform, inputCaptureMode } from '../browser-live-review.ts';
-import { FakeElement } from './browser-live-review-fixture.ts';
+import { bridgeJsonStep, captureStep, composeTransform, inputCaptureMode, layoutResultFromBridge } from '../browser-live-review.ts';
+import { FakeElement, fakeErgoModule } from './browser-live-review-fixture.ts';
 
 // ── createDomLayoutHost (§17.6) ─────────────────────────────────────────────
 
@@ -204,7 +204,87 @@ test('createErgoWasmHost: a Module without the bridge offers no features; each f
   assert.equal(withMemory.boundaries, true);
   assert.equal(withMemory.inputCapture, true);
   assert.equal(withMemory.layout, false);
-  assert.ok(Object.values(ERGO_BRIDGE).every((name) => /^_ergo_live_review_[a-z_]+$/.test(name)));
+  assert.ok(Object.values(ERGO_BRIDGE).every((name) => /^_ergo_lr_[a-z_]+$/.test(name)));
+});
+
+test('C-42 bridgeJsonStep: the JSON is read only when its NUL fits too; otherwise ask for length + 1 bytes', () => {
+  assert.deepEqual(bridgeJsonStep(10, 11), { action: 'read', length: 10 });
+  assert.deepEqual(bridgeJsonStep(10, 10), { action: 'grow', capacity: 11 });
+  assert.deepEqual(bridgeJsonStep(-1, 4096), { action: 'none' }, 'no bridge installed');
+  assert.deepEqual(bridgeJsonStep(0, 4096), { action: 'none' });
+  assert.deepEqual(bridgeJsonStep(2 * 1024 * 1024, 4096), { action: 'none' }, 'larger than the limit');
+});
+
+test('C-43 captureStep: ergo_lr_capture_poll 0 waits, 1 is ready, -1 ends the capture', () => {
+  assert.equal(captureStep(0, 0, 0), 'pending');
+  assert.equal(captureStep(1, 4, 2), 'ready');
+  assert.equal(captureStep(-1, 0, 0), 'failed');
+  assert.equal(captureStep(1, 0, 2), 'failed', 'a ready answer without a size is not an image');
+});
+
+test('C-44 layoutResultFromBridge: {unit,x,y,w,h} becomes {unit, rect:[x,y,w,h]}', () => {
+  assert.deepEqual(layoutResultFromBridge({ unit: 'design-px', x: 1.5, y: 2, w: 30, h: 40 }), { unit: 'design-px', rect: [1.5, 2, 30, 40] });
+  assert.equal(layoutResultFromBridge({ unit: 'px', rect: [1, 2, 3, 4] }), null);
+  assert.equal(layoutResultFromBridge(null), null);
+});
+
+test('createErgoWasmHost: talks to the ergo_lr_* bridge (pause, boundaries with a grown buffer, layout by id)', () => {
+  const fake = fakeErgoModule();
+  const canvas = { getBoundingClientRect: () => ({ left: 100, top: 50 }) };
+  const host = createErgoWasmHost(fake.Module, { canvas, requestFrame: (callback) => callback() });
+  assert.ok(Object.values(host.features).every(Boolean));
+
+  assert.equal(host.pause?.(), true);
+  assert.equal(fake.calls.pauseReason, 'live_review');
+  assert.equal(host.isPaused?.(), true);
+  host.resume?.();
+  assert.deepEqual(fake.calls.released, [7]);
+
+  fake.boundaries = [{ kind: 'ui', id: 'hp', path: 'hud/hp', label: 'HP '.repeat(2000), rect: [10, 20, 30, 40], attrs: {}, editable: true }];
+  const hits = host.boundariesAt?.(110, 70) ?? [];
+  assert.deepEqual(fake.calls.boundaryPoint, [10, 20], 'client point → CSS px from the canvas origin');
+  assert.equal(fake.calls.boundaryCapacities.length, 2, 'the 4 KiB buffer was short; retried with length + 1');
+  assert.equal(fake.calls.boundaryCapacities[1], fake.lastJsonLength + 1);
+  assert.equal(hits.length, 1);
+  assert.deepEqual(hits[0]!.rect, { x: 110, y: 70, width: 30, height: 40 });
+  assert.deepEqual(hits[0]!.target, { kind: 'ui', id: 'hp', path: 'hud/hp', label: 'HP '.repeat(2000), attrs: {} });
+
+  const layout = host.layout!;
+  assert.equal(layout.editable(hits[0]!), true);
+  assert.equal(fake.calls.editableId, 'hp', 'layoutEditable takes the target id');
+  assert.deepEqual(layout.apply(hits[0]!, { x: 120, y: 60, width: 30, height: 40 }), { unit: 'design-px', rect: [20, 10, 30, 40] });
+  assert.deepEqual(fake.calls.applied, ['hp', 20, 10, 30, 40]);
+  fake.refuseLayout = true;
+  assert.equal(layout.apply(hits[0]!, { x: 0, y: 0, width: 1, height: 1 }), null, '-1 = refused');
+  layout.revert(hits[0]!);
+  assert.equal(fake.calls.reverted, 'hp');
+
+  host.setInputCapture?.('all');
+  assert.equal(fake.calls.inputCapture, 2);
+});
+
+test('createErgoWasmHost: capture waits on 0, copies on 1 and gives up on -1', async () => {
+  const fake = fakeErgoModule();
+  const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+  const host = createErgoWasmHost(fake.Module, { canvas, requestFrame: (callback) => setImmediate(callback) });
+  fake.capturePolls = [0, 0, -1];
+  assert.equal(await host.capture?.(), null);
+  assert.equal(fake.capturePolls.length, 0, 'polled until -1');
+
+  const drawn: Array<{ width: number; height: number; data: Uint8ClampedArray }> = [];
+  const globals = globalThis as Record<string, unknown>;
+  globals.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ putImageData: (image: { width: number; height: number; data: Uint8ClampedArray }) => drawn.push(image) }) }) };
+  globals.ImageData = class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} };
+  try {
+    fake.capturePolls = [0, 1];
+    fake.image = { width: 2, height: 1, rgba: [1, 2, 3, 4, 5, 6, 7, 8] };
+    const target = await host.capture?.();
+    assert.ok(target);
+    assert.deepEqual(drawn.map((image) => [image.width, image.height, [...image.data]]), [[2, 1, [1, 2, 3, 4, 5, 6, 7, 8]]]);
+  } finally {
+    delete globals.document;
+    delete globals.ImageData;
+  }
 });
 
 // ── tools and settings ──────────────────────────────────────────────────────
