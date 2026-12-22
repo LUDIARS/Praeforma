@@ -35,6 +35,8 @@ const TABLES = [
   ['feature-manual', 'featureManuals', 'feature_manuals'],
   ['acceptance', 'acceptanceRuns', 'acceptance_runs'],
   ['acceptance', 'acceptanceResults', 'acceptance_results'],
+  ['spec-revision-task', 'specRevisionTasks', 'spec_revision_tasks'],
+  ['spec-revision-task', 'specRevisionTaskImages', 'spec_revision_task_images'],
 ];
 
 const KIND = {

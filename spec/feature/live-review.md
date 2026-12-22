@@ -9,7 +9,7 @@ Actio: actio:e0f41f76-b63f-4196-bc21-6c4a8f7b9583 (③a)、actio:fbe09dd1-c1e8-4
 
 - 動いているアプリの画面に、修正の指摘 (選択・赤ペンと注釈) を付けて Pf に送る。Pf では 1 回の提出を「仕様修正タスク」1 件として登録する。
 - 既存の `object_feedback` は使わない。既存の `review-overlay` (仕様を見せる表示) とも API・表を共有しない。
-- ブラウザ用のライブラリ (`libraries/browser-live-review/`) と C++ 版への移植は別 PR。C++ 版が入るまで Node 版が応える (`NATIVE_ROUTES` に足さない)。
+- ブラウザ用のライブラリは `libraries/browser-live-review/` (§7)。C++ 版 (`native/`) へも移した (§8)。転送する構成では C++ 版が応え、Node 版は転送しない構成と C++ に繋がらないときの受け口。
 
 ## 1. データ契約 `pf-live-review/1`
 
@@ -138,7 +138,7 @@ Pf のシーンに結び付いた部品だけ、Pf の画面から人が正本 (
   監査 (`scene.save`) に `source: 'revision-task'`・タスクと指摘の ID (`taskId`・`annotationId`) と部品の ID を残す。
 - **PF-LR-8**: 反映した指摘を、タスクの `layout_applied` (JSON: 指摘の ID・シーンの revision・時刻・人) に記録する。同じ指摘の 2 回目は 409 `revision_layout_already_applied`。
 - タスクの状態は自動で変えない (反映しても `resolved` にはしない。アプリ側の修正が残っていることがある)。
-- `NATIVE_ROUTES` に足さない (Node に残る)。C++ 版への移植 (シーンの書き込みと同じトランザクションにできる) は別 PR。
+- C++ 版 (§8) はシーンの書き込みも自分で行うので、この 4 つを 1 つのトランザクションにでき、409 `revision_layout_apply_unavailable` を返さない。
 
 ## 7. ブラウザ用ライブラリ (`libraries/browser-live-review/`)
 
@@ -194,3 +194,17 @@ review.setScene(nextLayoutId);  review.destroy();
 - 上限の定数 (§1) は `limits.mjs` に置き、サーバーの検証 (`shared/live-review.ts` の `LIVE_REVIEW_LIMITS`) と同じ値にする。サーバー側のテストで一致を確かめる。
 - 別 origin から使うときは、同じ origin の proxy を通す (§2 の Origin の決まり)。Pf の許可 origin に入れられるのは https の完全一致だけ。
 - 「破棄」は 2 回押して確定する (未提出の指摘を消すのは確認を通ったときだけ)。破棄は試し置きも全部外す。提出が成功しても試し置きは残し、ツールバーに「試し置き N 件」と「全部元に戻す」を出す。`destroy()` は試し置きを外し、ライブラリが取った停止の要求を離す。
+
+## 8. C++ 版 (`native/`、設計 §8.7)
+
+- ルートは `native/src/pf/routes/revision_tasks.cpp` (7 本。`server/src/lib/native-forward.ts` の `NATIVE_ROUTES` で Node から転送する)。
+  提出は `revision_task_submit.cpp`、「シーンに反映」と結び付きは `revision_task_apply.cpp`、表の読み書きは `revision_task_store.cpp`。
+- 検査 (`pf-live-review/1`・上限・配置の決まり)、題名と断片の本文、状態の表、結び付きと位置の計算は `native/src/pf/live_review/` (Node の `shared/live-review.ts` と `server/src/lib/revision-*.ts` の写し)。
+  同じ入力で同じ結果になることを、Node 版で作った期待値 (`native/tools/gen-live-review-fixtures.mjs` → `native/tests/fixtures/live-review.json`) と ctest (`praeforma_native_live_review`) で確かめる。
+  Node 側を変えたら期待値を作り直す: `cd server && node --import tsx ../native/tools/gen-live-review-fixtures.mjs > ../native/tests/fixtures/live-review.json`。
+- 役割 (閲覧は全役割、編集は owner・planner・designer・programmer・reviewer、「シーンに反映」は owner・planner)、project の絞り込み (PF-LR-4)、個人用モードの Origin の検査、
+  画像の応答ヘッダ (`x-content-type-options: nosniff`、`content-security-policy: default-src 'none'; sandbox`) は Node 版と同じ。
+- PF-LR-1 (再送): 受け取った本文の生のバイト列の SHA-256 で比べる。壊れた UTF-8 と JSON でない本文は 400 `invalid_live_review` `{ code: 'invalid_json' }`。
+- PF-LR-2: 断片・タスク・画像は 1 つのトランザクションで登録する。先に同じ提出が登録されていれば、再送 (200) か 409 `revision_task_event_conflict` として答える。
+- 「シーンに反映」(PF-LR-6〜8): タスクの行のロック → シーンの行のロック (`FOR UPDATE OF d`) と照合・保存の検査 → シーンの保存 (通常の保存と同じ compare-and-swap、`persist_scene`) → `layout_applied` の記録を 1 つのトランザクションで行う。
+  `canApplyLayout` は役割 (owner・planner) だけで決まる。

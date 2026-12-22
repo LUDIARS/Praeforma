@@ -124,6 +124,35 @@ private:
 	std::optional<double> min_, max_, length_;
 };
 
+class TupleSchema : public Schema {
+public:
+	explicit TupleSchema(std::vector<SchemaPtr> items) : items_(std::move(items)) {}
+	std::optional<Json> parse(const Json* value, Context& ctx) const override {
+		if (!value || !value->is_array()) {
+			invalid_type(ctx, "array", value);
+			return std::nullopt;
+		}
+		const std::string n = js_number(static_cast<double>(items_.size()));
+		if (value->size() < items_.size()) {
+			ctx.add("Array must contain at least " + n + " element(s)");
+			ctx.abort();
+			return std::nullopt;
+		}
+		if (value->size() > items_.size()) ctx.add("Array must contain at most " + n + " element(s)");
+		Json out = Json::array();
+		for (std::size_t i = 0; i < items_.size(); ++i) {
+			ctx.push(Json(i));
+			auto item = items_[i]->parse(&(*value)[i], ctx);
+			ctx.pop();
+			out.push_back(item ? std::move(*item) : Json(nullptr));
+		}
+		return out;
+	}
+
+private:
+	std::vector<SchemaPtr> items_;
+};
+
 class UnionSchema : public Schema {
 public:
 	explicit UnionSchema(std::vector<SchemaPtr> options) : options_(std::move(options)) {}
@@ -427,6 +456,12 @@ std::shared_ptr<ObjectSchema> object(ObjectSchema::Shape shape) { return std::ma
 SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json&, Context&)> fn) {
 	return std::make_shared<SuperRefineSchema>(std::move(inner), std::move(fn));
 }
+SchemaPtr refine(SchemaPtr inner, std::function<bool(const Json&)> test, std::string message) {
+	return super_refine(std::move(inner), [test = std::move(test), message = std::move(message)](const Json& value, Context& ctx) {
+		if (!test(value)) ctx.add(message);
+	});
+}
+SchemaPtr tuple(std::vector<SchemaPtr> items) { return std::make_shared<TupleSchema>(std::move(items)); }
 SchemaPtr default_(SchemaPtr inner, Json value) { return std::make_shared<DefaultSchema>(std::move(inner), std::move(value)); }
 SchemaPtr literal(Json value) { return std::make_shared<LiteralSchema>(std::move(value)); }
 SchemaPtr discriminated_union(std::string key, std::vector<std::pair<std::string, SchemaPtr>> options) {

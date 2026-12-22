@@ -58,5 +58,7 @@ const Table& ux_image_analyses();
 const Table& feature_manuals();
 const Table& acceptance_runs();
 const Table& acceptance_results();
+const Table& spec_revision_tasks();
+const Table& spec_revision_task_images();
 
 }

@@ -514,4 +514,44 @@ const Table& acceptance_results() {
 	return t;
 }
 
+const Table& spec_revision_tasks() {
+	static const Table t{ "spec_revision_tasks", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "source", "source", K::text },
+		{ "sourceEventId", "source_event_id", K::text },
+		{ "title", "title", K::text },
+		{ "status", "status", K::text },
+		{ "layoutId", "layout_id", K::text },
+		{ "app", "app", K::text },
+		{ "payload", "payload", K::text },
+		{ "payloadSha256", "payload_sha256", K::text },
+		{ "annotationCount", "annotation_count", K::integer },
+		{ "assignee", "assignee", K::text },
+		{ "resolutionNote", "resolution_note", K::text },
+		{ "externalRef", "external_ref", K::text },
+		{ "fragmentId", "fragment_id", K::text },
+		{ "revision", "revision", K::integer },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::text },
+		{ "updatedBy", "updated_by", K::text },
+		{ "updatedAt", "updated_at", K::text },
+		{ "resolvedAt", "resolved_at", K::text },
+		{ "layoutApplied", "layout_applied", K::text },
+	} };
+	return t;
+}
+
+const Table& spec_revision_task_images() {
+	static const Table t{ "spec_revision_task_images", {
+		{ "taskId", "task_id", K::text },
+		{ "shotId", "shot_id", K::text },
+		{ "contentType", "content_type", K::text },
+		{ "dataBase64", "data_base64", K::text },
+		{ "byteLength", "byte_length", K::integer },
+		{ "deletedAt", "deleted_at", K::text },
+	} };
+	return t;
+}
+
 }

@@ -27,7 +27,7 @@
    移行の対象:
    - 画面: layouts・シーンエディタ (`layouts/:lid/scene-editor`)・widgets・review-overlay・visuals・transitions・scene-map・ux-design (キャンバス・画像解析と、シナリオ・ユースケース)・ux-goal・constraints
    - 画面を作る元のノード: domains・objects (今のドメイン / オブジェクト / レイアウトから画面を作る仕組み)
-   - 仕様: specs・spec-fragments・spec-sprints・spec-versions・manuals・export・revision-tasks (ライブレビューの仕様修正タスク。Node 版が main に入った後に別 PR で移す。それまで `NATIVE_ROUTES` に足さない)
+   - 仕様: specs・spec-fragments・spec-sprints・spec-versions・manuals・export・revision-tasks (ライブレビューの仕様修正タスク。2026-12-22 に移した。下の段の表の「3 仕様修正タスク (T7)」)
    - 土台: projects・`/api/auth/me`・health・web/dist の配信
    移行の対象から外すもの (Node 版に残す): data-design・domain-definitions・domain-proposals・concept-sheets・studio・conversations・
    anatomia・cc (管理イベント)・notion-sync・references・feedback・acceptance (run・要約)・branch-snapshot・events・unity-scene-specs・assets。
@@ -47,8 +47,16 @@
 | 3 書き出し (T3) | 移植済み |
 | 3 UX定義TODO (T4) | 移植済み |
 | 3 シーンエディタ・レビュー (T5) | 移植済み |
+| 3 仕様修正タスク (T7) | 移植済み (2026-12-22、Actio `actio:b866d2fa-fe5a-4c0a-a67b-4f2a231cabaa`)。`/revision-tasks` の 7 本 (提出・一覧・1 件・画像・状態の変更・画像の削除・「シーンに反映」)。検査・題名・断片の本文・状態の表・結び付きと位置の計算は `native/src/pf/live_review/`、Node 版で作った期待値 (`native/tools/gen-live-review-fixtures.mjs` → `native/tests/fixtures/live-review.json`) との一致を ctest で確かめる。「シーンに反映」はシーンの書き込みと同じトランザクションで行い、Node 版の 409 `revision_layout_apply_unavailable` は返さない。表は `spec_revision_tasks`・`spec_revision_task_images` を gen-pg-schema に足した。転送の middleware は画像の `x-content-type-options`・`content-security-policy` も返す |
 | 4 残す機能の候補生成 (T6) | シーンの部品提案・画像解析、UX の境界・画像解析、マニュアル生成、仕様案の生成・外部登録の POST 7 本を移植 |
 | 5〜6 | 未着手 |
+
+T7 で分かったこと:
+
+- 提出の再送の判定 (PF-LR-1) は受け取った本文の生のバイト列の SHA-256 で行う。転送の middleware は本文を作り直さずに渡す (`native-forward.test.ts` で確かめる)。
+- `Buffer.from(value, 'base64')` は base64 以外の文字を飛ばし、`=` で止まる。C++ の `decode_base64` も同じ読み方にした (保存する前に zod で base64 の文字だけと確かめるので、応答には出ない)。
+- 詳細の `layoutLinks` は指摘の ID をキーにしたオブジェクトで、JS のキーの順 (配列の添字になるキーを数の昇順で先に) を写す。
+- 突き合わせ (`write-parity.mjs` の「revision」の手順と、2 表の写し) は足したが、使い捨ての Postgres と Node・C++ のサーバを起動するので、この PR の作業の中では流していない。
 
 段4で分かったこと:
 

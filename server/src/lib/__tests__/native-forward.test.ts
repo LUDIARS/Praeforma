@@ -70,14 +70,16 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
-  // 仕様修正タスク (ライブレビュー): C++ 版へ移すまで Node に残る
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks'), false);
-  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks'), false);
-  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1'), false);
-  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/revision-tasks/t1'), false);
-  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
-  assert.equal(isNativeRoute('DELETE', '/api/projects/p1/revision-tasks/t1/images/s1'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks/t1/annotations/a1/apply-to-scene'), false);
+  // 仕様修正タスク (ライブレビュー): C++ 版へ転送する
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1'), true);
+  assert.equal(isNativeRoute('PATCH', '/api/projects/p1/revision-tasks/t1'), true);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1/images/s1'), true);
+  assert.equal(isNativeRoute('DELETE', '/api/projects/p1/revision-tasks/t1/images/s1'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/revision-tasks/t1/annotations/a1/apply-to-scene'), true);
+  assert.equal(isNativeRoute('PUT', '/api/projects/p1/revision-tasks/t1'), false);
+  assert.equal(isNativeRoute('GET', '/api/projects/p1/revision-tasks/t1/images'), false);
   // 仕様の版
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-versions/reconstructions'), true);
@@ -179,6 +181,40 @@ test('C++ で成功した specs の書き込みは、Node 版の自動更新に�
     assert.equal((await post('/api/projects/p2/specs')).status, 409);
     assert.equal((await post('/api/projects/p3/specs/s1/targets', 'PUT')).status, 200);
     assert.deepEqual(changed, ['p1']);
+  } finally {
+    await new Promise((resolve) => native.close(resolve));
+  }
+});
+
+test('仕様修正タスクの画像は、C++ が付けた nosniff と CSP をそのまま返し、本文の生のバイト列を渡す', async () => {
+  const received: Buffer[] = [];
+  const native = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      received.push(Buffer.concat(chunks));
+      res.writeHead(200, { 'content-type': 'image/png', 'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox", 'x-other': '1' });
+      res.end(Buffer.from([0x89, 0x50]));
+    });
+  });
+  await new Promise<void>((resolve) => native.listen(0, '127.0.0.1', resolve));
+  try {
+    const origin = `http://127.0.0.1:${(native.address() as AddressInfo).port}`;
+    const app = new Hono();
+    app.use('*', nativeForward(origin));
+    app.all('*', (c) => c.json({ error: 'not forwarded' }, 500));
+    const image = await app.request('/api/projects/p1/revision-tasks/t1/images/s1');
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.equal(image.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(image.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+    assert.equal(image.headers.get('x-other'), null);
+    assert.deepEqual([...new Uint8Array(await image.arrayBuffer())], [0x89, 0x50]);
+    // PF-LR-1 のハッシュは受け取った生のバイト列で取るので、転送で作り直さない
+    const raw = Buffer.from('{ "a" :1 }\n', 'utf8');
+    await app.request('/api/projects/p1/revision-tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw });
+    assert.deepEqual(received.at(-1), raw);
   } finally {
     await new Promise((resolve) => native.close(resolve));
   }

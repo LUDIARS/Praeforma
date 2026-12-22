@@ -128,6 +128,11 @@ SchemaPtr discriminated_union(std::string key, std::vector<std::pair<std::string
 SchemaPtr union_(std::vector<SchemaPtr> options);
 //.superRefine(fn): 中身が aborted でなければ (dirty でも) fn を呼ぶ。fn は ctx に問題を足す (ctx の位置は中身と同じ)
 SchemaPtr super_refine(SchemaPtr inner, std::function<void(const Json& value, Context& ctx)> fn);
+//.refine(test, { message }): superRefine と同じ時に test を呼び、偽なら message (custom の問題。aborted にはしない)
+SchemaPtr refine(SchemaPtr inner, std::function<bool(const Json& value)> test, std::string message);
+//z.tuple([...]) (rest なし): 短ければ "Array must contain at least N element(s)" で aborted、
+//長ければ "Array must contain at most N element(s)" (dirty) を出し、先頭の N 個だけを検査して返す
+SchemaPtr tuple(std::vector<SchemaPtr> items);
 //.default(v): 値が無い (undefined) ときは v を中身で検査する。optional(...) で包むと (partial) 無いときは無いまま
 SchemaPtr default_(SchemaPtr inner, Json value);
 SchemaPtr optional(SchemaPtr inner);

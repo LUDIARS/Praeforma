@@ -14,6 +14,7 @@
 #include "pf/routes/definition_todos.hpp"
 #include "pf/routes/scene_editor.hpp"
 #include "pf/routes/review_overlay.hpp"
+#include "pf/routes/revision_tasks.hpp"
 #include "pf/routes/read_core.hpp"
 #include "pf/routes/write_core.hpp"
 
@@ -65,6 +66,7 @@ portus::HttpServerOptions make_server_options(const AppContext& app, const portu
 	for (auto& route : routes::definition_todos_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : routes::scene_editor_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : routes::review_overlay_routes(app)) api_routes.push_back(std::move(route));
+	for (auto& route : routes::revision_task_routes(app)) api_routes.push_back(std::move(route));
 	for (auto& route : api_routes) {
 		//空の段を含むパスは Node 版では API に当たらないので、静的配信 (SPA フォールバック) として返す
 		auto handler = route.handler;

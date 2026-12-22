@@ -45,6 +45,11 @@ add_library(praeforma_native_core STATIC
 	src/pf/http/responses.cpp
 	src/pf/http/static_web.cpp
 	src/pf/json/js_parse.cpp
+	src/pf/live_review/images.cpp
+	src/pf/live_review/layout.cpp
+	src/pf/live_review/schema.cpp
+	src/pf/live_review/status.cpp
+	src/pf/live_review/text.cpp
 	src/pf/routes/data_design.cpp
 	src/pf/routes/design_core.cpp
 	src/pf/routes/domain_definitions.cpp
@@ -65,6 +70,10 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/review_overlay.cpp
 	src/pf/routes/review_tela.cpp
 	src/pf/routes/review_actio.cpp
+	src/pf/routes/revision_task_apply.cpp
+	src/pf/routes/revision_task_store.cpp
+	src/pf/routes/revision_task_submit.cpp
+	src/pf/routes/revision_tasks.cpp
 	src/pf/routes/read_core.cpp
 	src/pf/routes/route_util.cpp
 	src/pf/routes/ux_design.cpp
@@ -85,7 +94,7 @@ praeforma_configure_target(praeforma-native)
 
 if(PRAEFORMA_NATIVE_TESTS)
 	enable_testing()
-	foreach(name local_access config service_version db_rows text git input app)
+	foreach(name local_access config service_version db_rows text git input app live_review)
 		add_executable(praeforma_native_test_${name} tests/${name}_tests.cpp)
 		target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core)

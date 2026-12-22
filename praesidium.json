@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "native": [
+    {
+      "file": "native/src/pf/db/rows.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/db/schema.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/http/api.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/http/app.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/live_review/images.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/live_review/layout.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/live_review/schema.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/live_review/status.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/live_review/text.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/acceptance.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/data_design.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/definition_todos.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/design_core.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/domain_definitions.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/domain_schemas.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/export.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/fragment_core.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/layout_analysis.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/layout_schemas.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/manuals.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/object_schemas.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/read_core.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/review_actio.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/review_overlay.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/revision_task_apply.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/revision_task_store.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/revision_task_submit.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/revision_tasks.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/route_util.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/scene_editor.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/scene_map.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/spec_schemas.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/transition_schemas.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/ux_design.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/routes/write_core.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/zod/zod.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/db_rows_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/git_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/input_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/live_review_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/local_access_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/config_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/service_version_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/text_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/app_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "discutere-lapilli-f4aa7d5",
+        "pt-57c5a182e836",
+        "discutere-lorica-cab4f120",
+        "odeum-json-3-11-3"
+      ]
+    }
+  ]
+}

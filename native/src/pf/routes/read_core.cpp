@@ -172,17 +172,28 @@ Reply list_projects(const AppContext& app, RequestContext& ctx) {
 	//[...new Set(orgId)].sort() (UTF-16 の単位で比べる)
 	std::vector<std::string> team_list;
 	for (const Item& item : items) team_list.push_back(json_text(item.row.at("orgId")));
-	std::sort(team_list.begin(), team_list.end(), [](const std::string& a, const std::string& b) { return lapilli::text::js_compare(a, b) < 0; });
-	team_list.erase(std::unique(team_list.begin(), team_list.end()), team_list.end());
+	//文字列を動かさずに並べる (並べ替えの中の移動を静的解析が移動後の使用と読むため)
+	std::vector<const std::string*> team_order;
+	for (const std::string& t : team_list) team_order.push_back(&t);
+	std::sort(team_order.begin(), team_order.end(),
+		[](const std::string* a, const std::string* b) { return lapilli::text::js_compare(*a, *b) < 0; });
 	Json teams = Json::array();
-	for (const std::string& t : team_list) teams.push_back(t);
+	const std::string* previous = nullptr;
+	for (const std::string* t : team_order) {
+		if (previous && *previous == *t) continue;
+		teams.push_back(*t);
+		previous = t;
+	}
 
 	//filtered.slice(offset, offset + limit)
 	const double size = static_cast<double>(filtered.size());
 	const double start = std::min(std::trunc(page.offset), size);
 	const double end = std::min(std::trunc(page.offset + page.limit), size);
 	Json out = Json::array();
-	for (double i = start; i < end; ++i) out.push_back(filtered[static_cast<std::size_t>(i)]->row);
+	//offset は 0 以上 (parse_pagination)。添字は整数で回す
+	const auto first = static_cast<std::size_t>(start);
+	const auto last = static_cast<std::size_t>(std::max(start, end));
+	for (std::size_t i = first; i < last; ++i) out.push_back(filtered[i]->row);
 	return respond(std::move(out), filtered.size(), std::move(teams));
 }
 

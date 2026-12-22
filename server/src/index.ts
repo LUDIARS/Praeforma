@@ -206,8 +206,8 @@ app.route('/api/projects/:pid/specs', makeSpecRouter(onMaterialChange));
 app.route('/api/projects/:pid/spec-fragments', makeSpecFragmentRouter());
 app.route('/api/projects/:pid/spec-versions', makeSpecVersionRouter(config.claudeBin));
 app.route('/api/projects/:pid/spec-sprints', makeSpecSprintRouter());
-// ライブレビューの仕様修正タスク (spec/feature/live-review.md)。C++ 版へ移すまで Node が応える (NATIVE_ROUTES に足さない)
-// 「シーンに反映」はシーンの書き込みを C++ へ転送している構成では C++ 版へ移すまで断る (§6)
+// ライブレビューの仕様修正タスク (spec/feature/live-review.md)。転送する構成では C++ 版が応え (NATIVE_ROUTES)、
+// ここは転送しない構成と C++ に繋がらないときの受け口。「シーンに反映」はシーンの書き込みを C++ へ転送している構成では断る (§6)
 app.route('/api/projects/:pid/revision-tasks', makeRevisionTaskRouter({
   sceneWritesForwarded: () => sceneWritesForwarded(nativeForwarding, isManagementEventsEnabled()),
 }));

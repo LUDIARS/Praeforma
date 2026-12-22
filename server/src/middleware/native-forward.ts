@@ -62,6 +62,11 @@ export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialC
     if (type) resHeaders['content-type'] = type;
     const disposition = res.headers.get('content-disposition');
     if (disposition) resHeaders['content-disposition'] = disposition;
+    // 仕様修正タスクの画像: 種類を推測させず、文書として動かさない (C++ が付けたものをそのまま返す)
+    for (const name of ['x-content-type-options', 'content-security-policy']) {
+      const value = res.headers.get(name);
+      if (value) resHeaders[name] = value;
+    }
     return c.newResponse(resBody, res.status as 200, resHeaders);
   };
 }

@@ -427,26 +427,18 @@ Reply save_scene(Connection& db, const std::string& pid, const std::string& lid,
 	const double expected = canvas.at("expected_revision").get<double>();
 	canvas.erase("expected_revision");
 	canvas["revision"] = expected + 1;
-	if (document.contains("layers") && !document.at("layers").empty()) {
-		std::set<std::string> ids, known;
-		std::vector<std::string> refs;
-		for (const auto& layer : document.at("layers")) {
-			auto id = layer.at("layoutId").get<std::string>();
-			if (id == lid)
-				throw AppError::bad_request("scene_layer_self_reference");
-			if (ids.insert(id).second)
-				refs.push_back(id);
-		}
-		auto q = db.prepare("SELECT id FROM layouts WHERE project_id=?");
-		q.bind_all(pid);
-		q.for_each([&](const Row& row) { known.emplace(row.text(0)); });
-		auto unknown = Json::array();
-		for (const auto& id : refs)
-			if (!known.contains(id))
-				unknown.push_back(id);
-		if (!unknown.empty())
-			throw AppError::bad_request("unknown_scene_layer_layout", Json{{"layoutIds", unknown}});
-	}
+	if (document.contains("layers"))
+		assert_scene_layer_references(db, pid, lid, document.at("layers"));
+	if (!persist_scene(db, lid, pid, document, expected, now_timestamp()))
+		throw AppError::conflict("scene_revision_conflict");
+	record_audit(db, {pid, "scene.save", "layout", lid, Json{{"revision", expected + 1}}});
+	return json_reply(Json{{"document", document}});
+}
+} // namespace
+
+bool zod_datetime_offset(const std::string& s) { return timestamp(s); }
+
+bool persist_scene(Connection& db, const std::string& lid, const std::string& pid, const Json& document, double expected, const std::string& now) {
 	const std::string live = "SELECT l.id FROM layouts l JOIN projects p ON p.id=l.project_id WHERE l.id=? AND "
 							 "l.project_id=? AND l.deleted_at IS NULL AND p.deleted_at IS NULL";
 	const auto payload = lapilli::json::stringify(document);
@@ -457,15 +449,36 @@ Reply save_scene(Connection& db, const std::string& pid, const std::string& lid,
 										   "WHERE layout_id=? AND project_id=? AND revision=? AND EXISTS(" +
 											   live + ") RETURNING layout_id");
 	if (expected == 0)
-		stmt.bind_all(pid, payload, now_timestamp(), lid, pid);
+		stmt.bind_all(pid, payload, now, lid, pid);
 	else
-		stmt.bind_all(payload, now_timestamp(), lid, pid, expected, lid, pid);
-	if (!stmt.first([](const Row&) { return true; }))
-		throw AppError::conflict("scene_revision_conflict");
-	record_audit(db, {pid, "scene.save", "layout", lid, Json{{"revision", expected + 1}}});
-	return json_reply(Json{{"document", document}});
+		stmt.bind_all(payload, now, lid, pid, expected, lid, pid);
+	return stmt.first([](const Row&) { return true; }).has_value();
 }
-} // namespace
+
+const zod::Schema& scene_save_schema() { return scene_schema(); }
+
+void assert_scene_layer_references(Connection& db, const std::string& pid, const std::string& lid, const Json& layers) {
+	if (!layers.is_array() || layers.empty())
+		return;
+	std::set<std::string> ids, known;
+	std::vector<std::string> refs;
+	for (const auto& layer : layers) {
+		auto id = layer.at("layoutId").get<std::string>();
+		if (id == lid)
+			throw AppError::bad_request("scene_layer_self_reference");
+		if (ids.insert(id).second)
+			refs.push_back(id);
+	}
+	auto q = db.prepare("SELECT id FROM layouts WHERE project_id=?");
+	q.bind_all(pid);
+	q.for_each([&](const Row& row) { known.emplace(row.text(0)); });
+	auto unknown = Json::array();
+	for (const auto& id : refs)
+		if (!known.contains(id))
+			unknown.push_back(id);
+	if (!unknown.empty())
+		throw AppError::bad_request("unknown_scene_layer_layout", Json{{"layoutIds", unknown}});
+}
 
 Json seed_scene(Connection& db, const std::string& pid, const std::string& lid, const std::string& name) {
 	auto stmt =

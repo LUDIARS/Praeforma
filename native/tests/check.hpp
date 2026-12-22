@@ -6,6 +6,11 @@
 #include <string>
 #include <vector>
 
+//期待値の置き場所。ビルドでは CMake が絶対パスを渡す。Revisor の Praesidium は文字列の define を渡せないので、そのときの既定値
+#ifndef PF_TEST_FIXTURES
+#define PF_TEST_FIXTURES "native/tests/fixtures"
+#endif
+
 namespace pf_test {
 
 struct Case {

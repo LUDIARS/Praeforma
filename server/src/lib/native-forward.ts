@@ -116,6 +116,14 @@ export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/manuals\/generate$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/external$/ },
+  // 仕様修正タスク (ライブレビュー)。「シーンに反映」はシーンの書き込みと同じトランザクションで行う
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/revision-tasks$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+$/ },
+  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+$/ },
+  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/images\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/images\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/annotations\/[^/]+\/apply-to-scene$/ },
 ];
 
 /**

@@ -822,7 +822,81 @@ const steps = [
   { label: 'scene suggest missing', method: 'POST', path: c => c.U+'/layouts/missing/scene-editor/suggest-parts', status: 404, body: {} },
   { label: 'proposal malformed scope', method: 'POST', path: c => c.R+'/spec-versions/reconstructions', status: 400, raw: '{' },
   { label: 'proposal viewer', method: 'POST', path: c => c.V+'/spec-versions/reconstructions/external', status: 403, body: {} },
+  // 仕様修正タスク (ライブレビュー、PF-LR-1〜8)。「UX legacy」の場面は上の editor update で revision 2
+  { label: 'revision submit', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 201, save: 'rt', raw: c => liveReview(c) },
+  { label: 'revision resend', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 200, raw: c => liveReview(c),
+    check: r => assert.equal(JSON.parse(r.body).replayed, true) },
+  { label: 'revision resend reformatted', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 409, raw: c => `${liveReview(c)}\n` },
+  { label: 'revision submit foreign layout', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 201, delay: 5,
+    raw: c => liveReview(c, { id: LR_IDS[1], layoutId: c.otherLayout, image: false }) },
+  { label: 'revision submit long note', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 201, delay: 5,
+    raw: c => liveReview(c, { id: LR_IDS[2], note: '😀'.repeat(400) }) },
+  { label: 'revision submit not json', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 400, raw: '{"schema":' },
+  { label: 'revision submit bad utf8', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 400, raw: Buffer.from([0x22, 0xff, 0x22]) },
+  { label: 'revision submit invalid', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 400,
+    raw: c => liveReview(c, { id: 'not-a-uuid', rect: [9000, 0, 2000, 0] }) },
+  { label: 'revision submit signature', method: 'POST', path: c => `${c.U}/revision-tasks`, status: 400,
+    raw: c => liveReview(c, { id: LR_IDS[3], contentType: 'image/jpeg' }) },
+  { label: 'revision submit viewer', method: 'POST', path: c => `${c.V}/revision-tasks`, status: 403, raw: c => liveReview(c) },
+  { label: 'revision submit no origin', method: 'POST', path: c => `${c.U}/revision-tasks`, raw: c => liveReview(c, { id: LR_IDS[4] }),
+    headers: { 'content-type': 'application/json' } },
+  { label: 'revision list', method: 'GET', path: c => `${c.U}/revision-tasks`, status: 200 },
+  { label: 'revision list open page', method: 'GET', path: c => `${c.U}/revision-tasks?status=open&limit=1&offset=1`, status: 200 },
+  { label: 'revision list layout', method: 'GET', path: c => `${c.U}/revision-tasks?layout_id=${c.uxLegacy}`, status: 200 },
+  { label: 'revision list bad status', method: 'GET', path: c => `${c.U}/revision-tasks?status=done`, status: 400 },
+  { label: 'revision list bad page', method: 'GET', path: c => `${c.U}/revision-tasks?limit=1.5`, status: 400 },
+  { label: 'revision list viewer', method: 'GET', path: c => `${c.V}/revision-tasks`, status: 200 },
+  { label: 'revision list deleted project', method: 'GET', path: c => `${c.G}/revision-tasks`, status: 404 },
+  { label: 'revision detail', method: 'GET', path: c => `${c.U}/revision-tasks/${c.rt}`, status: 200 },
+  { label: 'revision detail other project', method: 'GET', path: c => `${c.P}/revision-tasks/${c.rt}`, status: 404 },
+  { label: 'revision image', method: 'GET', path: c => `${c.U}/revision-tasks/${c.rt}/images/s1`, status: 200, asset: true,
+    check: r => { assert.equal(r.headers['x-content-type-options'], 'nosniff'); assert.equal(r.headers['content-security-policy'], "default-src 'none'; sandbox"); } },
+  { label: 'revision image other project', method: 'GET', path: c => `${c.P}/revision-tasks/${c.rt}/images/s1`, status: 404 },
+  { label: 'revision patch', method: 'PATCH', path: c => `${c.U}/revision-tasks/${c.rt}`, status: 200,
+    body: { expectedRevision: 1, status: 'in_progress', assignee: '  neco  ', externalRef: '', resolutionNote: ' n ' } },
+  { label: 'revision patch stale', method: 'PATCH', path: c => `${c.U}/revision-tasks/${c.rt}`, status: 409, body: { expectedRevision: 1, status: 'resolved' } },
+  { label: 'revision patch invalid', method: 'PATCH', path: c => `${c.U}/revision-tasks/${c.rt}`, status: 400, body: { expectedRevision: 2, status: 'done', x: 1 } },
+  { label: 'revision patch viewer', method: 'PATCH', path: c => `${c.V}/revision-tasks/${c.rt}`, status: 403, body: { expectedRevision: 2 } },
+  { label: 'revision patch missing', method: 'PATCH', path: c => `${c.U}/revision-tasks/missing`, status: 404, body: { expectedRevision: 1 } },
+  { label: 'revision apply select', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a1/apply-to-scene`, status: 400,
+    body: { expectedRevision: 2, expectedSceneRevision: 2 } },
+  { label: 'revision apply missing', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/zz/apply-to-scene`, status: 404,
+    body: { expectedRevision: 2, expectedSceneRevision: 2 } },
+  { label: 'revision apply stale scene', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a2/apply-to-scene`, status: 409,
+    body: { expectedRevision: 2, expectedSceneRevision: 1 } },
+  { label: 'revision apply stale task', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a2/apply-to-scene`, status: 409,
+    body: { expectedRevision: 1, expectedSceneRevision: 2 } },
+  { label: 'revision apply bad body', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a2/apply-to-scene`, status: 400,
+    body: { expectedRevision: 2 } },
+  { label: 'revision apply', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a2/apply-to-scene`, status: 200,
+    body: { expectedRevision: 2, expectedSceneRevision: 2 } },
+  { label: 'revision apply again', method: 'POST', path: c => `${c.U}/revision-tasks/${c.rt}/annotations/a2/apply-to-scene`, status: 409,
+    body: { expectedRevision: 3, expectedSceneRevision: 3 } },
+  { label: 'revision scene after apply', method: 'GET', path: editorPath, status: 200 },
+  { label: 'revision detail after apply', method: 'GET', path: c => `${c.U}/revision-tasks/${c.rt}`, status: 200 },
+  { label: 'revision image delete viewer', method: 'DELETE', path: c => `${c.V}/revision-tasks/${c.rt}/images/s1`, status: 403 },
+  { label: 'revision image delete', method: 'DELETE', path: c => `${c.U}/revision-tasks/${c.rt}/images/s1`, status: 200 },
+  { label: 'revision image delete again', method: 'DELETE', path: c => `${c.U}/revision-tasks/${c.rt}/images/s1`, status: 200 },
+  { label: 'revision image delete missing', method: 'DELETE', path: c => `${c.U}/revision-tasks/${c.rt}/images/s9`, status: 404 },
+  { label: 'revision image after delete', method: 'GET', path: c => `${c.U}/revision-tasks/${c.rt}/images/s1`, status: 404 },
 ];
+
+// pf-live-review/1 の提出 (shared/live-review.ts)。PF-LR-1 は生のバイト列で比べるので、文字列のまま送る
+const LR_IDS = ['0b6f2a1e-4c3d-4e5f-8a9b-0c1d2e3f4a5b', '0b6f2a1e-4c3d-4e5f-8a9b-0c1d2e3f4a5c', '0b6f2a1e-4c3d-4e5f-8a9b-0c1d2e3f4a5d',
+  '0b6f2a1e-4c3d-4e5f-8a9b-0c1d2e3f4a5e', '0b6f2a1e-4c3d-4e5f-8a9b-0c1d2e3f4a5f'];
+function liveReview(c, { id = LR_IDS[0], layoutId = c.uxLegacy, image = true, contentType = 'image/png', note = 'HP バーを左上へ', rect = [120, 80, 2400, 300] } = {}) {
+  return JSON.stringify({
+    schema: 'pf-live-review/1', clientSubmissionId: id, createdAt: '2026-12-22T05:00:00.000Z',
+    app: { name: '  Parity App ', build: '1.0.0', platform: 'web', engine: 'web' },
+    shots: [{ id: 's1', scene: { layoutId, frameId: 'f1', name: 'UX legacy' }, viewport: { width: 200, height: 400, scale: 2 }, frame: 7, paused: true,
+      ...(image ? { image: { contentType, dataBase64: Buffer.from(PNG).toString('base64') } } : {}) }],
+    annotations: [
+      { id: 'a1', shotId: 's1', kind: 'select', note, rect, target: { kind: 'dom', id: 'api', label: 'Button', attrs: { pfId: 'e1' } } },
+      { id: 'a2', shotId: 's1', kind: 'layout', note: '左へ', target: { kind: 'dom', id: 'api', attrs: {} },
+        rect: [1000, 1000, 1500, 500], toRect: [500, 750, 1500, 500], host: { unit: 'px', from: [20, 40, 30, 20], to: [10, 30, 30, 20] } },
+    ],
+  });
+}
 
 // 仕様の計測・契約 (shared/spec-terms.ts の形)
 function measurement(id) {
@@ -1200,6 +1274,8 @@ async function runMode(mode, pg, work) {
     transcript.push('-- spec_version_logs R', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT l.version, l.revision, l.kind, l.payload FROM spec_version_logs l JOIN projects p ON p.id = l.project_id WHERE p.name = 'Versions' AND l.kind IN ('reconstruction', 'release') ORDER BY l.revision) x`));
     transcript.push('-- spec_reconstructions', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT r.confirmed_version, r.payload FROM spec_reconstructions r JOIN projects p ON p.id = r.project_id ORDER BY p.name, r.id) x`));
     transcript.push('-- spec_reconstruction_fragments', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT f.content, x.disposition, x.reason FROM spec_reconstruction_fragments x JOIN spec_fragments f ON f.id = x.fragment_id ORDER BY f.content) x`));
+    transcript.push('-- spec_revision_tasks', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT * FROM spec_revision_tasks ORDER BY created_at, source_event_id) x`));
+    transcript.push('-- spec_revision_task_images', ...await dump(`SELECT row_to_json(x) AS row FROM (SELECT t.source_event_id, i.shot_id, i.content_type, md5(i.data_base64) AS data, i.byte_length, i.deleted_at FROM spec_revision_task_images i JOIN spec_revision_tasks t ON t.id = i.task_id ORDER BY t.source_event_id, i.shot_id) x`));
     transcript.push('-- audit_log', ...await dump(`SELECT row_to_json(a) AS row FROM (SELECT * FROM audit_log ORDER BY id) a`));
     await db.end();
     if (mode === 'fwd' && !node.log().includes('native forward')) transcript.push('!! fwd did not enable the native forward');
