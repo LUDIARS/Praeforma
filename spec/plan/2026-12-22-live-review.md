@@ -39,6 +39,7 @@ Ergo `origin/main 69d2edc`、Pictor `a49c951`、Actio `1cb8654`、Tela `376a1ae`
 | D11 | Tela で書く UI の宣言と入力 (`ergo_live_review_ui`) を、画面への出し方から分ける。出し方は 2 つ: `ergo_render` のレイヤー (Vulkan) と、CPU で描いた面をホストが自分の描画で最前面に貼る方式 | Majyuyo のデスクトップ版は Win32 + OpenGL 3.3 で、Pictor (Vulkan) の描画も `ergo_render` も持たない。面を貼る方式なら描画 API を問わず同じ UI が出る |
 | D12 | Majyuyo は配る版にライブレビューを入れる。設定が無ければ何も起きない (読み込まない・つながない)。ブラウザ版は `browser-live-review` を canvas に重ね、デスクトップ版は Tela の面を重ねる | 追加の依頼 (2026-12-22)。Majyuyo は「配る版に開発用の道具を入れない」作りなので、入れる代わりに実行時の設定で閉じる |
 | D13 | 配置の書き換えは 2 段に分ける。(1) アプリの中でその場に反映する「試し置き」(プロセスの中だけの上書き)。(2) 前後の位置を数値で持つ指摘 (`kind: layout`) として提出する。配置の正本 (Pf のシーン、またはアプリの資源) は提出の時点では書き換えない | 試し置きを正本に直結させると、確かめる前の位置が仕様やアプリの資源に入る。Pf のシーンに結び付いた部品だけ、Pf の画面で人が「シーンに反映」を押して正本を変える (§17.5) |
+| D14 | 赤入れモードのあいだ、ゲームへの入力は全部止める (キー・ポインタ・ホイール・タッチ・ゲームパッド・文字・その他の機器)。Ergo の `ergo_input` に「遮断の要求」を足して基本実装にする | neco の指示 (2026-12-22)。イベントを横取りするだけでは、機器の状態を毎フレーム読むゲーム (ゲームパッドなど) に入力が届く |
 
 既存の `review-overlay` (`libraries/browser-overlay`・`libraries/native-overlay`) との関係: あちらは仕様を**見せる**表示 (ネイティブ版は別プロセスの窓)。
 ライブレビューは指摘を**集める**プロセス内のレイヤーで、両者は API も表も共有しない。
@@ -50,7 +51,7 @@ Ergo `origin/main 69d2edc`、Pictor `a49c951`、Actio `1cb8654`、Tela `376a1ae`
 | ワールド時間 | ゲームのシミュレーションと演出を進める時間。実時間に倍率を掛けたもの |
 | 実時間 | ホストの時計の経過。UI・計測・ライブレビュー自身はこちらで動く |
 | 停止の要求 | 「ワールド時間を止めてほしい」という 1 件の要求。1 件でも生きていれば停止する |
-| 赤入れモード | 修正ボタンで入る状態。選択・赤ペン・消しゴムが使え、アプリへの入力は届かない |
+| 赤入れモード | 修正ボタンで入る状態。選択・赤ペン・消しゴム・配置が使え、ゲームへの入力は全部届かない (D14、§5.5) |
 | 指摘 (annotation) | 選択 1 回、または赤ペン 1 まとまりと、その注釈テキスト |
 | ショット (shot) | 指摘を付けた瞬間の画面の文脈 (シーン・ビューポート・フレーム番号・ワールド時刻・任意の画像) |
 | 境界 (boundary) | 選択ツールが吸い付く矩形。UI 部品・アクター・描画オブジェクト・DOM 要素 |
@@ -206,6 +207,7 @@ class IJumpProvider   { public: virtual std::vector<JumpTarget> targets() const 
 class IFrameCapture   { public: virtual void request(std::function<void(std::optional<Image>)> done) = 0; };  // オーバーレイを含まないフレーム (RGBA8)
 class IShotEncoder    { public: virtual std::optional<Bytes> encode(const Image&, const ShotMarks&) = 0; };  // 焼き込み + JPEG。`_ui` が実装
 class ITransport      { public: virtual Response post(const Request&) = 0; };                 // 作業スレッドから呼ばれる
+class IInputGate      { public: virtual void set_blocked(bool) = 0; };                        // 真 = ゲームへの入力を全部止める (§5.5)
 class ILayoutEditor   { public: virtual bool editable(const Boundary&) const = 0;                   // 動かせる対象か
                                 virtual std::optional<HostRect> apply(std::string_view target_id, RectPx) = 0;  // その場で反映し、アプリ自身の座標系での矩形を返す。空 = 断った
                                 virtual void revert(std::string_view target_id) = 0; };            // その対象の上書きを外す (§17)
@@ -236,6 +238,7 @@ void tick(float real_dt);               // 実時間。送信結果・撮影の�
 
 - ホストは入力を先にライブレビューへ渡し、偽が返ったものだけをアプリへ流す。座標はビューポート左上を原点とする論理 px。
 - 赤入れモード中はすべて真を返す (EG-LR-4)。通常時は、ツールバーの上 (Tela の排他領域) に当たったポインタだけ真。キーと文字は偽。
+  これで止まるのはイベントとして届く入力だけ。機器の状態を読む入力 (ゲームパッド・押されているキーの問い合わせ) は `IInputGate` で止める (§5.5)。
 - 赤ペンと消しゴムのドラッグは Tela の部品操作ではないので、`ReviewUi` が `Session` の線の API へ直接渡す。
 - GLFW のホスト向けに、`_overlay` に `attach_glfw(GLFWwindow*)` を置く: 既にある callback を控えてから自分のものを入れ、使わなかった入力は元の callback を呼ぶ。
 
@@ -259,7 +262,7 @@ void tick(float real_dt);               // 実時間。送信結果・撮影の�
 | 429・5xx・時間切れ・切断 | 間隔を倍々にあけて送り直す (最初 5 秒、上限 1 時間)。起動時にも 1 回送る |
 
   outbox は 20 件または 64 MiB まで。超えるときは提出の前に知らせ、新しい提出を受け付けない。
-- **EG-LR-4**: 赤入れモード中、アプリへのポインタ・キー・文字入力は届かない。通常時はツールバーの上のポインタだけを取る。
+- **EG-LR-4**: 赤入れモード中、ゲームへの入力は全部届かない (キー・ポインタ・ホイール・タッチ・ゲームパッド・文字・その他の機器。§5.5)。停止しているかどうかに依らない。通常時はツールバーの上のポインタだけを取る。
 - **EG-LR-5**: 送信は作業スレッドで行い、フレームを止めない。結果は次の `tick()` で受け取る。
 - **EG-LR-6**: 未提出の指摘を残したまま赤入れモードを出ても消さない。捨てるのは「破棄」の確認を通ったときだけ。
 - ジャンプは停止中でも実行でき、停止の状態を変えない。成功し `layout_id` があれば現在のシーンを差し替える。
@@ -272,10 +275,52 @@ void tick(float real_dt);               // 実時間。送信結果・撮影の�
 JSON は呼び出し側が渡したバッファに書き、入り切らなければ必要な長さを返す (橋の中で確保した領域を JS に解放させない)。
 
 - 入力の取り合い: `set_input_capture(mode)` (`none` / `pointer` / `all`) を出す。ブラウザのアプリが window でキーやポインタを先に取っていると、後から読み込んだライブラリでは止められない。
-  ライブラリは、赤入れモードに入るときと注釈の入力欄が focus を持つあいだ `all` を渡し、離れたら戻す。ホストは `all` のあいだ自分の入力の処理をせず、`preventDefault` もしない。
+  ライブラリは、赤入れモードのあいだずっと `all` を渡し、出たら `none` に戻す。通常時は、ポインタがツールバーの上にあるあいだだけ `pointer`。
+  `all` はゲームへの入力を全部止める (§5.5 の決まりと同じ。橋は `IInputGate` と同じ遮断をホストに掛ける)。ホストは `all` のあいだ自分の入力の処理をせず、`preventDefault` もしない。
 - 座標: 境界と配置の矩形は、橋の中でアプリの座標から CSS px (canvas の左上が原点) に直して返す。`viewport()` (§6.3 の描画領域) も橋から返す。
 - Emscripten で要るリンクの設定: `_malloc`・`_free` (`EXPORTED_FUNCTIONS`) と `HEAPU8` (`EXPORTED_RUNTIME_METHODS`)。`-pthread` の構成では wasm のメモリが SharedArrayBuffer なので、
   JS 側は `HEAPU8.slice` で写し取ってから `ImageData` や `TextDecoder` に渡す。`glReadPixels` の結果は下の行が先なので、上下を反転して返す。
+
+### 5.5 赤入れモードのあいだ、ゲームへの入力を全部止める (D14)
+
+追加の指示 (2026-12-22, neco): 赤入れお絵かきモードのときは、ゲーム内の入力を全部止める。
+
+- 止める物: キー・マウス・ホイール・タッチ・ペン・ゲームパッド・文字入力 (IME の確定も)・その他の機器 (USB)。イベントで届く入力も、機器の状態を読む入力も止める。
+- 止めない物: 窓の操作 (閉じる・大きさの変更・最小化)、OS とブラウザのショートカット、ライブレビュー自身の UI への入力、機器の接続 / 切断の通知。
+- 停止とは別の決まり。自動停止が OFF で赤入れに入ると、ゲームは動いたまま入力だけが止まる。
+- 録画の再生や自動操作 (Ingenium) が作る入力は対象外 (そういう実行ではライブレビューを開かない。§16.3)。
+
+仕組みは 2 段:
+
+1. `Session` は赤入れモードに入るとき `IInputGate::set_blocked(true)`、出るとき `set_blocked(false)` を呼ぶ (§5.2)。破棄・提出・ライブレビューを閉じる・`Session` の破棄のどれで出ても必ず外す。
+2. Ergo の入力 (`ergo_input` の `InputSystem`) に「遮断の要求」を足し、基本実装にする (停止の要求 §3 と同じ形。要求元が複数あっても互いを外さない)。
+
+```cpp
+namespace ergo::input {
+class BlockToken { /* move-only。破棄で解放 */ };
+class InputSystem {
+public:
+    [[nodiscard]] BlockToken request_block(std::string_view reason);  // 1 件でも生きていれば遮断
+    bool is_blocked() const;
+    // 既存の mouse() / keyboard() / gamepad() / usb() はそのまま
+};
+}
+```
+
+- **EG-IN-1 (中立)**: 遮断中、`InputSystem` から読める状態は中立になる。ボタンとキーは押されていない、軸とスティックは 0、マウスの移動量とホイールは 0、
+  イベントのバッファと observer には何も届かない。機器の読み取り (`poll`) は続ける (接続の検出と、解除後の状態のため)。
+- **EG-IN-2 (入るとき)**: 遮断に入ったフレームで、押されていたボタンとキーは「離した」として 1 回だけ届く (押しっぱなしの移動や連射がゲームに残らない)。振動は止める。
+- **EG-IN-3 (出るとき)**: 遮断が外れた時点で押されているボタンとキーは、一度離されるまで「押されていない」のまま (赤入れを閉じたクリックやキーがゲームに漏れない)。「押した」のイベントも作らない。
+- **EG-IN-4 (独立)**: 遮断の要求は何件でも取れ、自分の分を離しても他の要求が残っていれば遮断は続く。何も要求しなければ、今までと同じ結果になる。
+- **EG-IN-5 (無効版)**: 無効版 (`*_dummy.cpp`) にも同じ関数を置く (`request_block` は何もしない token、`is_blocked` は偽)。
+- スレッド: 読み取りを別スレッドで行う構成 (`ThreadMode`) でも、遮断の切り替えが効くのはフレームの境 (`beginFrame`)。フレームの途中で状態が変わらない。
+- `ergo_live_review_input` (小さな別ターゲット): `InputSystem` に対する `IInputGate` の実装。core は `ergo_input` に依存しない (EG-LR-7)。
+- `ergo_input` を使わないホストは `IInputGate` を自分で実装する (Majyuyo は §16.3)。`IInputGate` を渡さないホストでは、止まるのは `ReviewUi` に渡したイベントだけになる。
+  その場合はツールバーに「このアプリは機器の入力を止められません」と 1 行出す (止まっていると思い込ませない)。
+- テストの観点 (書く): 遮断中の各機器の状態が中立、入るときの「離した」が 1 回、出るときに押されたままのボタンが漏れない、要求の独立、何も要求しないとき既存のテストが変わらず通る、無効版、
+  `Session` がどの出方でも遮断を外す、`IInputGate` が無いときの表示。
+- ブラウザのアプリ: ライブラリ (§8.5) は赤入れのあいだ全面の層でポインタを受け、focus を自分の UI に移し、キーのイベントを外へ伝えない。
+  アプリが window の capture の段で受けるキー・Gamepad API の読み取りは、ライブラリからは止められないので `host.setInputCapture('all')` でアプリが止める (README に書く)。
 
 ## 6. 操作の仕様 (ネイティブとブラウザで同じ)
 
@@ -478,7 +523,8 @@ review.setScene(nextLayoutId);  review.destroy();
 
 - `host.boundariesAt(x, y)` があれば、DOM の要素の代わりにその結果を境界に使う (画面を canvas 1 枚に自分で描くアプリ向け。`target.kind` は `ui` / `actor` / `object`)。
   `host.scene()` は現在のシーン (§7 の `scene`) を返す。`host.viewport()` があれば、ビューポート (§6.3) をそこから取る (無ければ対象の要素の矩形)。
-- `host.setInputCapture(mode)` (`none` / `pointer` / `all`): window でキーやポインタを受けるアプリは実装する (§5.4)。README にそう書く。
+- `host.setInputCapture(mode)` (`none` / `pointer` / `all`): window でキーやポインタを受けるアプリ、ゲームパッドを読むアプリは実装する (§5.4・§5.5)。README にそう書く。
+  赤入れモードのあいだはずっと `all` (ゲームへの入力を全部止める)。`host.setInputCapture` が無いときは、ツールバーに「このアプリは機器の入力を止められません」と出す。
   ライブラリ自身も、自分の UI の中で起きたキーとポインタのイベントを Shadow DOM の外へ伝えない。
 - `host.layout = { editable(target), apply(target, rect), revert(target) }` があれば配置ツールが使える (§17)。`apply` はアプリ自身の座標系での矩形 (`{ unit, rect }`) を返し、断るときは `null` を返す。
   無ければ `createDomLayoutHost()` を使える: 移動は `transform` に `translate()` を**後ろにつなげ** (元からある変形を消さない)、大きさは inline の `width` / `height` で反映し、元の inline の値を控えて `revert` で戻す。
@@ -573,8 +619,9 @@ Praeforma は断片の本文の上限ちょうどと超過、知らない `layou
 | ① | Pictor | §4 | なし |
 | ②a | Ergo: world_time | §3 (拡張・無効版・integrate-modules の文書・`compose_loop` の `--check`) | なし (Pictor の `WorldClock` には依存しない) |
 | ⓪ | Tela: `.ttc` のフォント | `Tela::Pictor` が TrueType コレクションを読めるようにする (Windows の標準の日本語フォントは `.ttc`。§16.5) | なし |
+| ②a2 | Ergo: 入力の遮断 | `ergo_input` に遮断の要求 (§5.5、EG-IN-1〜5)。`spec/feature/module/input.md` を更新。テストつき | なし (②a と並行できる) |
 | ②b | Ergo: core | §5 の core と `_http`、C の橋 (§5.4)、EG-LR-7、配置の指摘と `ILayoutEditor` (§17)。窓を開かないテストつき。`layout` の指摘の送信は `Config` の既定で無効 (③c が Pf に入ってから有効にする。それより前の Pf は `layout` を 400 で拒み、400 は送り直さない決まりなので提出が失敗のまま残る) | ②a |
-| ②c | Ergo: UI と面 | `cmake/ErgoTela.cmake` への配線の移動、`_ui` (入力の受け口・焼き込み・JPEG・配置ツール)、`_surface` | ②b・⓪ |
+| ②c | Ergo: UI と面 | `cmake/ErgoTela.cmake` への配線の移動、`_ui` (入力の受け口・焼き込み・JPEG・配置ツール)、`_surface`、`ergo_live_review_input` (§5.5) | ②b・②a2・⓪ |
 | ②d | Ergo: Vulkan のレイヤー | `ergo_tela_layer` への移動、`_overlay` (`attach_glfw` を含む)、`ergo_ui_kit` の矩形の上書き (§17.2)、`_ui_kit` (境界と `ILayoutEditor`)、窓を開いて確かめるホスト `examples/live_review_demo` (Pf のシーン 1 つと同じ ID の部品を持たせ、受入条件 11 を確かめられるようにする) | ②c |
 | ③a | Praeforma (Node): サーバーと画面 | §7・§8.1〜8.4・§8.6 | なし |
 | ③b | Praeforma: ブラウザ用ライブラリ | §8.5 (`createErgoWasmHost`・配置ツール・`createDomLayoutHost` を含む) | ③a (契約は §7・§17.3 で固定してあるので ③c と並行できる) |
@@ -600,6 +647,7 @@ Majyuyo (⑥) に要るのは ②c までで、②d (Vulkan で描く Ergo の�
 9. 1920×1080 で赤ペンを引いているあいだのフレーム時間を測り、結果を PR に書く (測るかどうかは各セッションの指示に従う)。Majyuyo のデスクトップ版 (1920×1080・表示倍率 150%) でも測る。
 10. 配置ツールで UI の部品を動かす / 大きさを変えると、アプリの画面がその場で変わる (停止中でも変わる)。1 件ずつ元に戻せ、まとめても戻せる。アプリを起動し直すと試し置きは残っていない。
 11. 提出したタスクに前後の位置が数値で残り、Pf の画面で前後を見比べられる。Pf のシーンに結び付いた部品は、Pf の画面の「シーンに反映」でシーンの位置が変わる。
+12. 赤入れモードのあいだ、ゲームへの入力が全部止まる: キー・マウス・ホイール・タッチ・ゲームパッド・文字のどれもゲームに届かず、押しっぱなしで入っても動きが残らず、赤入れを閉じた操作がゲームに漏れない。自動停止が OFF でも同じ (§5.5)。
 
 ## 14. 確認したこと・確認したいこと
 
@@ -669,7 +717,10 @@ Majyuyo (⑥) に要るのは ②c までで、②d (Vulkan で描く Ergo の�
 - 停止中も毎フレーム描く (`dt = 0`)。入力は、赤入れモードでなければゲームへ届く (EG-LR-4 と同じ。止めたままクリックすればページは進む)。
 - 赤入れモードのあいだ、ゲームは入力を受けない。ブラウザ版は window の capture の段でキーとポインタを取って `preventDefault` しているので (`web/src/platform/input.cpp`)、
   入力の取り合いの状態 (§5.4 の `set_input_capture`) を `platform/input` に持たせ、`all` のあいだ `on_key_down` / `on_key_up` / `on_mouse_*` / `on_wheel` は何もせず `EM_FALSE` を返す。
-  `pointer` のあいだはポインタだけを同じ扱いにする。デスクトップ版は §16.5 の「先に `ReviewUi` へ渡す」で同じ結果になる。
+  タッチ (`on_touch_*`) も同じ。`pointer` のあいだはポインタとタッチだけを同じ扱いにする。
+- デスクトップ版: 窓のメッセージは §16.5 の「先に `ReviewUi` へ渡す」で止まる。ゲームパッド (`desktop/src/gamepad.cpp` が毎フレーム読んでイベントを作る) は窓のメッセージを通らないので、
+  `IInputGate` を実装して、遮断中は `gamepad_poll` がイベントを作らないようにする (読み取りは続け、入るときに押されていたボタンは「離した」を 1 回流し、出るときは一度離されるまで無視する。EG-IN-2・3 と同じ)。
+  キーとマウスも同じ扱いにする (入るときに押されていたキーの「離した」を流す)。両方の版で、決まりは共通の `web/src/review/` に 1 か所だけ書く。
 - `dt` に依らず進む物: ブラウザ版の映像 (`<video>`) は停止に合わせて一時停止する。音 (Sonus)・読み上げは止めない (§3.4 の決まり)。
 - 録画や Ingenium が動く実行 (`--battle-demo` の記録など) ではライブレビューを開かない (撮った画に UI を写さないため)。
 
