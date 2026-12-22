@@ -149,7 +149,8 @@ test('C-34 classifySendStatus: the EG-LR-3 table', () => {
 
 test('C-35 retryDelayMs: 5 s doubling, capped at 1 hour', () => {
   assert.deepEqual([0, 1, 2, 3].map(retryDelayMs), [5000, 10000, 20000, 40000]);
-  assert.equal(retryDelayMs(9), 3_600_000);
+  assert.equal(retryDelayMs(9), 2_560_000); // 5 s × 2^9, still under the cap
+  assert.equal(retryDelayMs(10), 3_600_000); // 5 s × 2^10 would be 5 120 s, so the 1 hour cap applies
   assert.equal(retryDelayMs(100), 3_600_000);
 });
 
