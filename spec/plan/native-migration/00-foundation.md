@@ -10,9 +10,9 @@
 | 02 | WebSocket `/ws/edit` | `a02_collab` | 未着手 |
 | 03 | 企画概要書 | `a03_concept_sheets` | 未着手 |
 | 04 | Notion 同期 | `a04_notion_sync` | 未着手 |
-| 05 | Studio | `a05_studio` | 未着手 |
+| 05 | Studio と、UX の境界の候補に付ける Anatomia の根拠 | `a05_studio` | 未着手 |
 | 06 | 会話・ドメイン候補 | `a06_conversations` | 未着手 |
-| 07 | Anatomia 突合・ドメイン定義の保存・UX の根拠・Unity のシーン要件 | `a07_anatomia` | 未着手 |
+| 07 | Anatomia 突合・ドメイン定義の保存・Unity のシーン要件 | `a07_anatomia` | 未着手 |
 | 08 | Cc 連携・管理イベント・最近の出来事 | `a08_management` | 未着手 |
 | 09 | 参照資料・フィードバック・アセット | `a09_references` | 未着手 |
 | 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 未着手 |

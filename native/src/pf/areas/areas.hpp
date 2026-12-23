@@ -28,7 +28,7 @@ Area auth_projects();		//01 複数人モードの認証、projects / members の
 Area collab();				//02 WebSocket /ws/edit
 Area concept_sheets();		//03 企画概要書の生成・自動更新
 Area notion_sync();			//04 Notion 同期
-Area studio();				//05 要件定義モード (Studio)
+Area studio();				//05 要件定義モード (Studio)、UX の Anatomia の根拠
 Area conversations();		//06 会話・ドメイン候補
 Area anatomia();			//07 Anatomia 突合・ドメイン定義の保存・Unity のシーン要件
 Area management();			//08 Cc 連携・管理イベント・最近の出来事
