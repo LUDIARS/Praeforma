@@ -45,7 +45,7 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/scenarios/s1/canvas'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/decisions'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis/a1/apply'), true);
   // ドメインの定義: 保存 (Anatomia の目録を見る) だけ Node に残す
