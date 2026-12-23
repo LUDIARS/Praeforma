@@ -3,8 +3,8 @@ name: native-windows
 
 on:
   push:
-    branches: [main, native/windows]
-    paths: &native ['native/**', 'server/package.json', 'server/migrations/**', 'shared/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
+    branches: [main, native/cli-tools]
+    paths: &native ['native/**', 'server/src/**', 'server/scripts/**', 'server/migrations/**', 'server/package.json', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
   pull_request:
     paths: *native
 
@@ -48,3 +48,24 @@ jobs:
         run: cmake --build build-native --config Release --parallel 4
       - name: Test
         run: ctest --test-dir build-native -C Release --output-on-failure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Node dependencies
+        run: npm ci --include=dev
+      - name: Build web
+        run: npm run build:web
+      - name: CLI parity
+        if: always()
+        run: node native/tests/parity/cli-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Local parity
+        if: always()
+        run: node native/tests/parity/local-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Write parity
+        if: always()
+        timeout-minutes: 15
+        run: node native/tests/parity/write-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Suite parity
+        if: always()
+        timeout-minutes: 25
+        run: node native/tests/parity/suite-parity.mjs --native build-native/Release/praeforma-native.exe

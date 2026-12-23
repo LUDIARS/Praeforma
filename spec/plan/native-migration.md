@@ -57,7 +57,7 @@
 | 3 シーンエディタ・レビュー (T5) | 移植済み |
 | 3 仕様修正タスク (T7) | 移植済み (2026-12-22、Actio `actio:b866d2fa-fe5a-4c0a-a67b-4f2a231cabaa`)。`/revision-tasks` の 7 本 (提出・一覧・1 件・画像・状態の変更・画像の削除・「シーンに反映」)。検査・題名・断片の本文・状態の表・結び付きと位置の計算は `native/src/pf/live_review/`、Node 版で作った期待値 (`native/tools/gen-live-review-fixtures.mjs` → `native/tests/fixtures/live-review.json`) との一致を ctest で確かめる。「シーンに反映」はシーンの書き込みと同じトランザクションで行い、Node 版の 409 `revision_layout_apply_unavailable` は返さない。表は `spec_revision_tasks`・`spec_revision_task_images` を gen-pg-schema に足した。転送の middleware は画像の `x-content-type-options`・`content-security-policy` も返す |
 | 4 残す機能の候補生成 (T6) | シーンの部品提案・画像解析、UX の境界・画像解析、マニュアル生成、仕様案の生成・外部登録の POST 7 本を移植 |
-| 5 残り全部 | 移植済み (2026-12-23、枝 `feat/cpp-native`)。10 の範囲。記録と残した差は [native-migration/](native-migration/)。本物の外部サービス (Cernere・Notion・Anatomia・Concordia・Codex・Claude など) と Windows は未確認 |
+| 5 残り全部 | 移植済み (2026-12-23、枝 `feat/cpp-native`)。10 の範囲。記録と残した差は [native-migration/](native-migration/)。本物の外部サービス (Cernere・Notion・Anatomia・Concordia・Codex・Claude など) は未確認。Windows は 2026-12-24 から CI でビルドと ctest を流す (手順は native/README.md) |
 | 5 道具と契約 | 移植済み (2026-12-24)。`praeforma-native` の migrate・db-init・snapshot と、D5 の契約の対応。[記録](native-migration/11-tools.md) |
 | 6 切り替え | 未着手 |
 

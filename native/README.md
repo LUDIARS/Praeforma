@@ -38,7 +38,22 @@ node native/tests/parity/cli-parity.mjs --native build-native/praeforma-native
 node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
 ```
 
-Windows は未確認 (libpq の入手方法を決めていない)。
+### Windows
+
+GitHub Actions (`.github/workflows/native-windows.yml`) の MSVC でビルドと ctest を流している。要るもの:
+
+- Visual Studio (C++) と CMake
+- OpenSSL 3 と PostgreSQL の配布物 (libpq)。`find_package` が標準の置き場所から見つける
+- ICU 74.2。Unicode の公式の配布物 (`icu4c-74_2-Win64-MSVC2019.zip`) を展開し、環境変数 `ICU_ROOT` で場所を渡す。照合の結果が Linux の CI と変わらないように版をそろえる
+
+```bat
+cmake -S native -B build-native
+cmake --build build-native --config Release --parallel
+ctest --test-dir build-native -C Release --output-on-failure
+```
+
+動かすときは、ICU の `bin64`・PostgreSQL の `bin`・OpenSSL の `bin` を `PATH` に入れるか、DLL を実行ファイルと同じフォルダに置く。
+PostgreSQL の include には別の版の ICU のヘッダが入っているので、CMake で上の ICU を先に見せている。
 
 ## 起動
 
