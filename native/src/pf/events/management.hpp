@@ -1,7 +1,7 @@
 #pragma once
 //Concordia への管理イベント (server/src/lib/management-events.ts) の発火点と送信側の間の口
 //  保存した側は publish を呼ぶだけで、送信 (待ち行列・再試行・URL の検査) は areas/a08_management が受け持つ
-//  受け口が無い間は何も送らない。Node 版は管理イベントが有効なとき書き込みを C++ へ転送しない (native-forward.ts の shouldForward)
+//  送り先が設定されていなければ受け口は無く、何も送らない。転送する構成では、書き込みを処理した側 (C++、繋がらなければ Node) だけが送る
 #include <functional>
 #include <optional>
 #include <string>

@@ -31,7 +31,7 @@ export function makeNormalizer(replace = new Map()) {
 }
 
 /** 外部サービスの代役。受けた要求を記録し、transcript に残せる形 (requests) で持つ。handler(req, res, body) が答える。 */
-export async function fakeUpstream(handler, { headers = ['authorization', 'content-type', 'accept'] } = {}) {
+export async function fakeUpstream(handler, { headers = ['authorization', 'content-type', 'accept', 'user-agent'] } = {}) {
   const requests = [];
   const server = createServer((req, res) => {
     const chunks = [];

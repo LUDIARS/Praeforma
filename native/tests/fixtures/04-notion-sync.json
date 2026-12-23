@@ -1,0 +1,1939 @@
+{
+ "failures": [
+  {
+   "status": null,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": null,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 300,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 300
+   }
+  },
+  {
+   "status": 300,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 300
+   }
+  },
+  {
+   "status": 304,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 304
+   }
+  },
+  {
+   "status": 304,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 304
+   }
+  },
+  {
+   "status": 400,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 400
+   }
+  },
+  {
+   "status": 400,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 400
+   }
+  },
+  {
+   "status": 401,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 401
+   }
+  },
+  {
+   "status": 401,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 401
+   }
+  },
+  {
+   "status": 404,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 404
+   }
+  },
+  {
+   "status": 404,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 404
+   }
+  },
+  {
+   "status": 408,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 408,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 409,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 409,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "0",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "-3",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "1",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "10",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374410123,
+    "iso": "2025-11-29T00:00:10.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": " 7 ",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374407123,
+    "iso": "2025-11-29T00:00:07.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "1.2345",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401357.5,
+    "iso": "2025-11-29T00:00:01.357Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "0.2",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "0x10",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374416123,
+    "iso": "2025-11-29T00:00:16.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "1e400",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 8640000000000000,
+    "iso": "+275760-09-13T00:00:00.000Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Infinity",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 8640000000000000,
+    "iso": "+275760-09-13T00:00:00.000Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Wed, 21 Oct 2026 07:28:00 GMT",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "1, 2",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rate_limited",
+    "retryAt": 1764374401123,
+    "iso": "2025-11-29T00:00:01.123Z"
+   }
+  },
+  {
+   "status": 499,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 499
+   }
+  },
+  {
+   "status": 499,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "rejected",
+    "status": 499
+   }
+  },
+  {
+   "status": 500,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 500,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 503,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 503,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 599,
+   "retryAfter": null,
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  },
+  {
+   "status": 599,
+   "retryAfter": "5",
+   "now": 1764374400123,
+   "failure": {
+    "kind": "uncertain"
+   }
+  }
+ ],
+ "plans": [
+  {
+   "uncertain": false,
+   "matches": [],
+   "plan": {
+    "kind": "create"
+   }
+  },
+  {
+   "uncertain": false,
+   "matches": [
+    "a"
+   ],
+   "plan": {
+    "kind": "attach",
+    "pageId": "a"
+   }
+  },
+  {
+   "uncertain": false,
+   "matches": [
+    "a",
+    "a"
+   ],
+   "plan": {
+    "kind": "attach",
+    "pageId": "a"
+   }
+  },
+  {
+   "uncertain": false,
+   "matches": [
+    "a",
+    "b"
+   ],
+   "plan": {
+    "kind": "hold"
+   }
+  },
+  {
+   "uncertain": false,
+   "matches": [
+    "b",
+    "a",
+    "b"
+   ],
+   "plan": {
+    "kind": "hold"
+   }
+  },
+  {
+   "uncertain": true,
+   "matches": [],
+   "plan": {
+    "kind": "hold"
+   }
+  },
+  {
+   "uncertain": true,
+   "matches": [
+    "a"
+   ],
+   "plan": {
+    "kind": "attach",
+    "pageId": "a"
+   }
+  },
+  {
+   "uncertain": true,
+   "matches": [
+    "a",
+    "a"
+   ],
+   "plan": {
+    "kind": "attach",
+    "pageId": "a"
+   }
+  },
+  {
+   "uncertain": true,
+   "matches": [
+    "a",
+    "b"
+   ],
+   "plan": {
+    "kind": "hold"
+   }
+  },
+  {
+   "uncertain": true,
+   "matches": [
+    "b",
+    "a",
+    "b"
+   ],
+   "plan": {
+    "kind": "hold"
+   }
+  }
+ ],
+ "fragments": [
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 　﻿\n",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 　﻿\n",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "本文",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "insert",
+    "eventId": "notion:2f5a72696de128241b1f8980a035adc3bc6a13a7f4d4e6a961ccd16f451830f2",
+    "content": "本文",
+    "corrects": null
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "p"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 本文",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "insert",
+    "eventId": "notion:2f5a72696de128241b1f8980a035adc3bc6a13a7f4d4e6a961ccd16f451830f2",
+    "content": " 本文",
+    "corrects": null
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "insert",
+    "eventId": "notion:2f5a72696de128241b1f8980a035adc3bc6a13a7f4d4e6a961ccd16f451830f2",
+    "content": " 本文",
+    "corrects": "p"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 　﻿\n",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 　﻿\n",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "本文",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": "本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 本文",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": false,
+   "content": " 本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "reuse",
+    "fragmentId": "e"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 　﻿\n",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 　﻿\n",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "本文",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 本文",
+   "previous": null,
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": null,
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 　﻿\n",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 　﻿\n",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "本文",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": "本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 本文",
+   "previous": null,
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  },
+  {
+   "page": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "editedAt": "2026-11-29T00:00:00.000Z"
+   },
+   "isPf": true,
+   "content": " 本文",
+   "previous": {
+    "id": "p",
+    "content": "本文"
+   },
+   "existing": "e",
+   "decision": {
+    "kind": "ignore"
+   }
+  }
+ ],
+ "settings": [
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": true
+   },
+   "output": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": true
+   }
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789ABC",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   }
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678123440008000123456789abc",
+    "team": " A　",
+    "autoSync": false
+   },
+   "output": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   }
+  },
+  {
+   "input": {
+    "dataSourceId": "\n collection://12345678-1234-4000-8000-123456789abc ",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   }
+  },
+  {
+   "input": {
+    "dataSourceId": "collection:// 12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "collection://collection://12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc0",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "123456781234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abg",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１",
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": 1,
+    "team": "A",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "autoSync": false
+   },
+   "output": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "autoSync": false
+   }
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "autoSync": false
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A"
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": "true"
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "dataSourceId": "12345678-1234-4000-8000-123456789abc",
+    "team": "A",
+    "autoSync": true,
+    "x": 1
+   },
+   "output": null
+  },
+  {
+   "input": null,
+   "output": null
+  },
+  {
+   "input": [],
+   "output": null
+  },
+  {
+   "input": "x",
+   "output": null
+  }
+ ],
+ "intervals": [
+  {
+   "value": null,
+   "ms": 0
+  },
+  {
+   "value": "",
+   "ms": 0
+  },
+  {
+   "value": "0",
+   "ms": 0
+  },
+  {
+   "value": "00",
+   "ms": 0
+  },
+  {
+   "value": "1",
+   "ms": 1000
+  },
+  {
+   "value": "060",
+   "ms": 60000
+  },
+  {
+   "value": "2147483",
+   "ms": 2147483000
+  },
+  {
+   "value": "2147484",
+   "ms": null
+  },
+  {
+   "value": "-1",
+   "ms": null
+  },
+  {
+   "value": "1.5",
+   "ms": null
+  },
+  {
+   "value": " 1",
+   "ms": null
+  },
+  {
+   "value": "1 ",
+   "ms": null
+  },
+  {
+   "value": "1e3",
+   "ms": null
+  },
+  {
+   "value": "x",
+   "ms": null
+  },
+  {
+   "value": "１",
+   "ms": null
+  },
+  {
+   "value": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+   "ms": null
+  },
+  {
+   "value": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "ms": 0
+  }
+ ],
+ "splits": [
+  {
+   "text": "",
+   "size": 2,
+   "parts": []
+  },
+  {
+   "text": "",
+   "size": 3,
+   "parts": []
+  },
+  {
+   "text": "",
+   "size": 4,
+   "parts": []
+  },
+  {
+   "text": "a",
+   "size": 2,
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "text": "a",
+   "size": 3,
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "text": "a",
+   "size": 4,
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "text": "ab",
+   "size": 2,
+   "parts": [
+    "ab"
+   ]
+  },
+  {
+   "text": "ab",
+   "size": 3,
+   "parts": [
+    "ab"
+   ]
+  },
+  {
+   "text": "ab",
+   "size": 4,
+   "parts": [
+    "ab"
+   ]
+  },
+  {
+   "text": "abc",
+   "size": 2,
+   "parts": [
+    "ab",
+    "c"
+   ]
+  },
+  {
+   "text": "abc",
+   "size": 3,
+   "parts": [
+    "abc"
+   ]
+  },
+  {
+   "text": "abc",
+   "size": 4,
+   "parts": [
+    "abc"
+   ]
+  },
+  {
+   "text": "abcd",
+   "size": 2,
+   "parts": [
+    "ab",
+    "cd"
+   ]
+  },
+  {
+   "text": "abcd",
+   "size": 3,
+   "parts": [
+    "abc",
+    "d"
+   ]
+  },
+  {
+   "text": "abcd",
+   "size": 4,
+   "parts": [
+    "abcd"
+   ]
+  },
+  {
+   "text": "😀",
+   "size": 2,
+   "parts": [
+    "😀"
+   ]
+  },
+  {
+   "text": "😀",
+   "size": 3,
+   "parts": [
+    "😀"
+   ]
+  },
+  {
+   "text": "😀",
+   "size": 4,
+   "parts": [
+    "😀"
+   ]
+  },
+  {
+   "text": "a😀",
+   "size": 2,
+   "parts": [
+    "a",
+    "😀"
+   ]
+  },
+  {
+   "text": "a😀",
+   "size": 3,
+   "parts": [
+    "a😀"
+   ]
+  },
+  {
+   "text": "a😀",
+   "size": 4,
+   "parts": [
+    "a😀"
+   ]
+  },
+  {
+   "text": "ab😀c",
+   "size": 2,
+   "parts": [
+    "ab",
+    "😀",
+    "c"
+   ]
+  },
+  {
+   "text": "ab😀c",
+   "size": 3,
+   "parts": [
+    "ab",
+    "😀c"
+   ]
+  },
+  {
+   "text": "ab😀c",
+   "size": 4,
+   "parts": [
+    "ab😀",
+    "c"
+   ]
+  },
+  {
+   "text": "a😀😀b",
+   "size": 2,
+   "parts": [
+    "a",
+    "😀",
+    "😀",
+    "b"
+   ]
+  },
+  {
+   "text": "a😀😀b",
+   "size": 3,
+   "parts": [
+    "a😀",
+    "😀b"
+   ]
+  },
+  {
+   "text": "a😀😀b",
+   "size": 4,
+   "parts": [
+    "a😀",
+    "😀b"
+   ]
+  },
+  {
+   "text": "漢字かな交じり文",
+   "size": 2,
+   "parts": [
+    "漢字",
+    "かな",
+    "交じ",
+    "り文"
+   ]
+  },
+  {
+   "text": "漢字かな交じり文",
+   "size": 3,
+   "parts": [
+    "漢字か",
+    "な交じ",
+    "り文"
+   ]
+  },
+  {
+   "text": "漢字かな交じり文",
+   "size": 4,
+   "parts": [
+    "漢字かな",
+    "交じり文"
+   ]
+  },
+  {
+   "text": "😀😀😀",
+   "size": 2,
+   "parts": [
+    "😀",
+    "😀",
+    "😀"
+   ]
+  },
+  {
+   "text": "😀😀😀",
+   "size": 3,
+   "parts": [
+    "😀",
+    "😀",
+    "😀"
+   ]
+  },
+  {
+   "text": "😀😀😀",
+   "size": 4,
+   "parts": [
+    "😀😀",
+    "😀"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "source": "",
+   "own": false
+  },
+  {
+   "source": "x",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec:s1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=sprint%3At1#x",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/p?tab=x&pfEntity=spec%3A",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%3A%0Ax",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%3A%E2%80%A8",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%3Ax%0A",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=specs%3Ax",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=x&pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%3As1&pfEntity=x",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/p#?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/x/../projects/p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/../x?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test:443/projects/p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test:8443/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "http://pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "HTTPS://PF.Example.TEST/projects/p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": " https://pf.example.test/projects/p?pfEntity=spec%3As1\n",
+   "own": true
+  },
+  {
+   "source": "https:\\\\pf.example.test\\projects\\p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https:pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://user:pw@pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test@evil.example/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test.evil.example/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/Projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "ftp://pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "//pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%zz",
+   "own": false
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pfEntity=spec%3A+",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test/projects/p?pf%45ntity=spec%3As1",
+   "own": true
+  },
+  {
+   "source": "https://pf.example.test?pfEntity=spec%3As1",
+   "own": false
+  },
+  {
+   "source": "https:///pf.example.test/projects/p?pfEntity=spec%3As1",
+   "own": true
+  }
+ ],
+ "publications": {
+  "specs": [
+   {
+    "spec": {
+     "id": "s'1~()!*",
+     "code": "S 1+あ&=%/?#",
+     "title": "題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名",
+     "description": "",
+     "version": 3,
+     "projectVersion": "1.2.3",
+     "status": "draft",
+     "acceptance": [
+      "[manual] x\ny"
+     ],
+     "measurements": [],
+     "contracts": [
+      "契約 c"
+     ],
+     "implementation": [
+      "unverified"
+     ]
+    },
+    "payload": "{\"title\":\"題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名\",\"sourceUrl\":\"https://pf.example.test/projects/p%20'1?tab=spec-review&focus=S+1%2B%E3%81%82%26%3D%25%2F%3F%23&pfEntity=spec%3As%271%7E%28%29%21*\",\"body\":\"S 1+あ&=%/?# | draft | 仕様版 1.2.3 | 編集版 3\\n\\n受入条件\\n・[manual] x\\ny\\n\\n計測\\n登録なし\\n\\n契約\\n・契約 c\\n\\n実装状態\\n・unverified\"}"
+   },
+   {
+    "spec": {
+     "id": "s2",
+     "code": "S 1+あ&=%/?#",
+     "title": "題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名",
+     "description": "説明",
+     "version": 3,
+     "projectVersion": "1.2.3",
+     "status": "draft",
+     "acceptance": [
+      "[manual] x\ny"
+     ],
+     "measurements": [],
+     "contracts": [
+      "契約 c"
+     ],
+     "implementation": []
+    },
+    "payload": "{\"title\":\"題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名題名\",\"sourceUrl\":\"https://pf.example.test/projects/p%20'1?tab=spec-review&focus=S+1%2B%E3%81%82%26%3D%25%2F%3F%23&pfEntity=spec%3As2\",\"body\":\"S 1+あ&=%/?# | draft | 仕様版 1.2.3 | 編集版 3\\n\\n説明\\n\\n受入条件\\n・[manual] x\\ny\\n\\n計測\\n登録なし\\n\\n契約\\n・契約 c\\n\\n実装状態\\n登録なし\"}"
+   }
+  ],
+  "sprints": [
+   {
+    "sprint": {
+     "id": "t0",
+     "projectId": "プロジェクト/1",
+     "title": "",
+     "goal": "",
+     "counts": {
+      "total": 0,
+      "implemented": 0,
+      "unimplemented": 0,
+      "unverified": 0,
+      "reconstructed": 0,
+      "pendingNotImplemented": 0
+     },
+     "stage": "empty"
+    },
+    "payload": "{\"title\":\"\",\"sourceUrl\":\"https://pf.example.test/projects/%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%2F1?tab=specs&spec_kind=sprint&sprint=t0&pfEntity=sprint%3At0\",\"body\":\"断片なし\\n実装済 0/0 · 体系化済 0/0\\n未実装 0 · 未確認 0\"}"
+   },
+   {
+    "sprint": {
+     "id": "t1",
+     "projectId": "プロジェクト/1",
+     "title": "計画",
+     "goal": "目標",
+     "counts": {
+      "total": 3,
+      "implemented": 1,
+      "unimplemented": 1,
+      "unverified": 1,
+      "reconstructed": 0,
+      "pendingNotImplemented": 2
+     },
+     "stage": "checking"
+    },
+    "payload": "{\"title\":\"計画\",\"sourceUrl\":\"https://pf.example.test/projects/%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%2F1?tab=specs&spec_kind=sprint&sprint=t1&pfEntity=sprint%3At1\",\"body\":\"目標\\n確認中\\n実装済 1/3 · 体系化済 0/3\\n未実装 1 · 未確認 1\"}"
+   },
+   {
+    "sprint": {
+     "id": "t2",
+     "projectId": "プロジェクト/1",
+     "title": "計画",
+     "goal": "",
+     "counts": {
+      "total": 2,
+      "implemented": 2,
+      "unimplemented": 0,
+      "unverified": 0,
+      "reconstructed": 1,
+      "pendingNotImplemented": 0
+     },
+     "stage": "ready"
+    },
+    "payload": "{\"title\":\"計画\",\"sourceUrl\":\"https://pf.example.test/projects/%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%2F1?tab=specs&spec_kind=sprint&sprint=t2&pfEntity=sprint%3At2\",\"body\":\"まとまった\\n実装済 2/2 · 体系化済 1/2\\n未実装 0 · 未確認 0\"}"
+   },
+   {
+    "sprint": {
+     "id": "t3",
+     "projectId": "プロジェクト/1",
+     "title": "計画",
+     "goal": "目標",
+     "counts": {
+      "total": 2,
+      "implemented": 0,
+      "unimplemented": 1,
+      "unverified": 1,
+      "reconstructed": 2,
+      "pendingNotImplemented": 0
+     },
+     "stage": "structured"
+    },
+    "payload": "{\"title\":\"計画\",\"sourceUrl\":\"https://pf.example.test/projects/%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%2F1?tab=specs&spec_kind=sprint&sprint=t3&pfEntity=sprint%3At3\",\"body\":\"目標\\n体系化済\\n実装済 0/2 · 体系化済 2/2\\n未実装 1 · 未確認 1\"}"
+   }
+  ]
+ },
+ "properties": [
+  {
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]}}"
+  },
+  {
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": null,
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]}}"
+  },
+  {
+   "tags": null,
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {},
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]}}"
+  },
+  {
+   "tags": {},
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {
+    "multi_select": null
+   },
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]}}"
+  },
+  {
+   "tags": {
+    "multi_select": null
+   },
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {
+    "multi_select": []
+   },
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]}}"
+  },
+  {
+   "tags": {
+    "multi_select": []
+   },
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {
+    "multi_select": [
+     {
+      "id": "a",
+      "name": "機能"
+     },
+     {
+      "name": "急ぎ"
+     }
+    ]
+   },
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"id\":\"a\"},{},{\"name\":\"設計\"}]}}"
+  },
+  {
+   "tags": {
+    "multi_select": [
+     {
+      "id": "a",
+      "name": "機能"
+     },
+     {
+      "name": "急ぎ"
+     }
+    ]
+   },
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"タグ\":{\"multi_select\":[{\"id\":\"a\"},{},{\"name\":\"設計\"}]},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {
+    "multi_select": [
+     {
+      "id": "a",
+      "name": "設計"
+     }
+    ]
+   },
+   "team": null,
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"}}"
+  },
+  {
+   "tags": {
+    "multi_select": [
+     {
+      "id": "a",
+      "name": "設計"
+     }
+    ]
+   },
+   "team": "T",
+   "json": "{\"概要\":{\"title\":[{\"type\":\"text\",\"text\":{\"content\":\"題\"}}]},\"出典\":{\"url\":\"https://x.example/\"},\"チーム\":{\"select\":{\"name\":\"T\"}}}"
+  },
+  {
+   "tags": {
+    "multi_select": "x"
+   },
+   "team": null,
+   "json": null
+  },
+  {
+   "tags": {
+    "multi_select": "x"
+   },
+   "team": "T",
+   "json": null
+  }
+ ],
+ "dates": [
+  {
+   "value": "2026-11-29T00:00:00.000Z",
+   "ms": 1795910400000,
+   "iso": "2026-11-29T00:00:00.000Z"
+  },
+  {
+   "value": "2026-11-29T00:00:00Z",
+   "ms": 1795910400000,
+   "iso": "2026-11-29T00:00:00.000Z"
+  },
+  {
+   "value": "2026-11-29T09:00:00.5+09:00",
+   "ms": 1795910400500,
+   "iso": "2026-11-29T00:00:00.500Z"
+  },
+  {
+   "value": "2026-11-29T00:00Z",
+   "ms": 1795910400000,
+   "iso": "2026-11-29T00:00:00.000Z"
+  },
+  {
+   "value": "2026-11-29",
+   "ms": 1795910400000,
+   "iso": "2026-11-29T00:00:00.000Z"
+  },
+  {
+   "value": "2026-11",
+   "ms": 1793491200000,
+   "iso": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "value": "2026",
+   "ms": 1767225600000,
+   "iso": "2026-01-01T00:00:00.000Z"
+  },
+  {
+   "value": "2026-02-31T00:00:00Z",
+   "ms": 1772496000000,
+   "iso": "2026-03-03T00:00:00.000Z"
+  },
+  {
+   "value": "2024-02-29T23:59:59.9999Z",
+   "ms": 1709251199999,
+   "iso": "2024-02-29T23:59:59.999Z"
+  },
+  {
+   "value": "2026-13-01T00:00:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-00-01T00:00:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-01-32T00:00:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-01-01T24:00:00Z",
+   "ms": 1767312000000,
+   "iso": "2026-01-02T00:00:00.000Z"
+  },
+  {
+   "value": "2026-01-01T24:00:01Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-01-01T25:00:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-01-01T00:60:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "+275760-09-13T00:00:00.000Z",
+   "ms": 8640000000000000,
+   "iso": "+275760-09-13T00:00:00.000Z"
+  },
+  {
+   "value": "+275760-09-13T00:00:00.001Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "-000001-01-01T00:00:00Z",
+   "ms": -62198755200000,
+   "iso": "-000001-01-01T00:00:00.000Z"
+  },
+  {
+   "value": "-000000-01-01T00:00:00Z",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "0000-01-01T00:00:00Z",
+   "ms": -62167219200000,
+   "iso": "0000-01-01T00:00:00.000Z"
+  },
+  {
+   "value": "-271821-04-20T00:00:00.000Z",
+   "ms": -8640000000000000,
+   "iso": "-271821-04-20T00:00:00.000Z"
+  },
+  {
+   "value": "1969-12-31T23:59:59.999Z",
+   "ms": -1,
+   "iso": "1969-12-31T23:59:59.999Z"
+  },
+  {
+   "value": "",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "x",
+   "ms": null,
+   "iso": null
+  },
+  {
+   "value": "2026-11-29T00:00:00.Z",
+   "ms": null,
+   "iso": null
+  }
+ ]
+}

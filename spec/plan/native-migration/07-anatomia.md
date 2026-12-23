@@ -27,15 +27,7 @@
 
 ## 残した差
 
-どれも共用の部品にあり、この範囲だけでは直していない。
-
-| 差 | Node 版 | C++ 版 |
-|---|---|---|
-| Anatomia が応答の本文の途中で切ったとき | 502 `anatomia_bad_payload` | 502 `anatomia_unreachable` |
-| 応答の頭が届いた後の時間切れ | 本文は待ち続ける (時計は頭で止まる) | 全体で 15 秒 |
-| 応答が 16 MiB を超えるとき | 読む | 502 `anatomia_unreachable` |
-| Anatomia へ送る `accept` | `*/*` (fetch の既定) | 送らない |
-| 複数人モードで、`/unity-scene-specs`・`/domain-definitions` の下の無いパスに token 無しで来たとき | 401 | 404 |
+この範囲だけのものは無い。Anatomia の応答が途中で切れたとき・待つ時間・応答の大きさ・表に無いパスの扱いは、[00-foundation.md](00-foundation.md) の「どの範囲にもある差」のとおり。
 
 ## 検査
 

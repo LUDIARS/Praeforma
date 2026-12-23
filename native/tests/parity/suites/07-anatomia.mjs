@@ -45,8 +45,7 @@ function anatomia(hooks) {
     if (repo === 'moved') { res.writeHead(302, { location: `/api/projects/good/${view}` }); return res.end(); }
     if (repo === 'moved-away') { res.writeHead(302, { location: 'file:///etc/hostname' }); return res.end(); }
     return replyJson(res, 200, view === 'scenes' ? SCENES : DOMAIN_VIEW);
-    // accept は比べない: Node の fetch は指定が無ければ "*/*" を足し、net/outbound は何も足さない (07-anatomia.md「残した差」)
-  }, { headers: ['authorization', 'content-type'] });
+  });
 }
 const FAILURES = [['missing', 404], ['broken', 502], ['html', 502], ['null', 502], ['shape', 502], ['null-item', 500], ['cut', 502], ['moved-away', 502], ['a b', 400]];
 
@@ -58,11 +57,16 @@ async function project(kit, id, { repo = null, role = 'owner', user = LOCAL_USER
 }
 const setRepo = (kit, id, repo) => kit.db.query('UPDATE projects SET anatomia_repo=$1 WHERE id=$2', [repo, id]);
 
+// 作成時刻は DB の now() (µs)、更新時刻はサーバの時計 (ms に切り捨て) で入る。同じ ms に作って更新すると更新のほうが前に見えるので、
+// 直接作る行は 1 日前の時刻にして、更新されたか (dumps の touched) を時計の細かさに左右されずに見る
+const PAST = 'created_at,updated_at';
+const PAST_VALUES = "now() - interval '1 day',now() - interval '1 day'";
+
 async function seedDomains(kit, pid, prefix = '') {
   const names = [['player', ' PLAYER '], ['core', 'Battle _ Core'], ['part', 'battle'], ['desc', '通貨'], ['jp', 'プレイヤー'], ['none', '該当なし'],
     ['many', 'inventory'], ['linked', 'player', 'Handmade'], ['blank', 'economy', '']];
   for (const [id, name, link = null] of names) {
-    await kit.db.query('INSERT INTO domains(id,project_id,name,anatomia_domain) VALUES($1,$2,$3,$4)', [prefix + id, pid, name, link]);
+    await kit.db.query(`INSERT INTO domains(id,project_id,name,anatomia_domain,${PAST}) VALUES($1,$2,$3,$4,${PAST_VALUES})`, [prefix + id, pid, name, link]);
   }
 }
 
@@ -127,7 +131,7 @@ async function definitions(kit) {
   const D = await project(kit, 'def', { repo: 'good' });
   await project(kit, 'def-other', { repo: 'good' });
   for (const [id, pid, extra] of [['d-new', 'def', null], ['d-linked', 'def', 'Player'], ['d-other', 'def-other', null]]) {
-    await kit.db.query('INSERT INTO domains(id,project_id,name,anatomia_domain) VALUES($1,$2,$1,$3)', [id, pid, extra]);
+    await kit.db.query(`INSERT INTO domains(id,project_id,name,anatomia_domain,${PAST}) VALUES($1,$2,$1,$3,${PAST_VALUES})`, [id, pid, extra]);
   }
   for (const [id, pid, deleted] of [['s1', 'def', null], ['s2', 'def', null], ['s-del', 'def', '2026-12-01T00:00:00Z'], ['s-other', 'def-other', null]]) {
     await kit.db.query('INSERT INTO layouts(id,project_id,name,deleted_at) VALUES($1,$2,$1,$3)', [id, pid, deleted]);
@@ -190,7 +194,7 @@ async function definitions(kit) {
   const viewer = await project(kit, 'def-viewer', { role: 'designer' });
   await put('as designer', null, 403, { project: viewer, raw: '{' });
   const deleted = await project(kit, 'def-deleted', { deleted: true });
-  await kit.db.query("INSERT INTO domains(id,project_id,name) VALUES('d-deleted','def-deleted','x')");
+  await kit.db.query(`INSERT INTO domains(id,project_id,name,${PAST}) VALUES('d-deleted','def-deleted','x',${PAST_VALUES})`);
   await put('in a deleted project', { ...base, sceneIds: [] }, 200, { project: deleted, did: 'd-deleted' });
 }
 
@@ -389,7 +393,7 @@ export default [
   suite('07-anatomia-unity', unity),
   suite('07-anatomia-unconfigured', async (kit) => {
     const P = await project(kit, 'plain', { repo: 'good' });
-    await kit.db.query("INSERT INTO domains(id,project_id,name,definition_kind) VALUES('d','plain','d','core')");
+    await kit.db.query(`INSERT INTO domains(id,project_id,name,definition_kind,${PAST}) VALUES('d','plain','d','core',${PAST_VALUES})`);
     await kit.request('domains', { method: 'GET', path: `${P}/anatomia/domains`, status: 503 });
     await kit.request('scenes', { method: 'GET', path: `${P}/anatomia/scene-proposals`, status: 503 });
     await kit.request('match', { method: 'POST', path: `${P}/anatomia/match`, status: 503 });

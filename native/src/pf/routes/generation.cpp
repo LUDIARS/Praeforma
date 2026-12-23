@@ -2,6 +2,7 @@
 #include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
+#include "pf/runtime/runtime.hpp"
 #include "lapilli/one_shot.hpp"
 #include "lapilli/text.hpp"
 #include <openssl/evp.h>
@@ -57,7 +58,7 @@ std::string run(Mode mode, const std::string& input, const http::AppContext& app
 	};
 	try {
 		auto launch = shot::prepare(bin, args, prepare);
-		result = shot::run(launch, input, opts);
+		result = shot::run(launch, input, opts, stop_flag().get());
 	} catch (const shot::ResolutionError&) {
 		throw unavailable("ENOENT");
 	} catch (const shot::OneShotError&) {

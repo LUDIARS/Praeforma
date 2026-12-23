@@ -101,9 +101,4 @@ bool is_unique_violation(const std::exception& e) {
 	return text.find("unique") != std::string::npos || text.find("duplicate") != std::string::npos;
 }
 
-const std::string& pg_text(const std::string& text) {
-	if (text.find('\0') != std::string::npos) throw std::runtime_error("postgres: ERROR:  invalid byte sequence for encoding \"UTF8\": 0x00");
-	return text;
-}
-
 }

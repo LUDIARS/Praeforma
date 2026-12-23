@@ -81,6 +81,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/revision_task_store.cpp
 	src/pf/routes/revision_task_submit.cpp
 	src/pf/routes/revision_tasks.cpp
+	src/pf/routes/planning_requirements.cpp
 	src/pf/routes/read_core.cpp
 	src/pf/routes/route_util.cpp
 	src/pf/routes/ux_design.cpp

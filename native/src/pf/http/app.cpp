@@ -56,6 +56,9 @@ portus::HttpServerOptions make_server_options(const AppContext& app, const portu
 	//Node 版は全体の上限を持たず、ルートごとに bodyLimit で絞る (ビジュアルの登録は 5.3 MiB まで)。
 	//全体の上限はそれより広くし、ルートの上限は各ルートで見る (routes/route_util の enforce_body_limit)
 	options.max_body_bytes = 16 * 1024 * 1024;
+	//Node 版は外の応答や CLI を待つ間もほかの要求に答える。C++ のハンドラは待つ間スレッドを塞ぐので、多めに持つ
+	//  (Notion の手動同期は同時に 10 件まで、claude は 1 件 120 秒、参照資料の本文は 300 秒まで待つ)
+	options.worker_threads = 48;
 	//Hono と同じく、末尾の "/" や空の段を含むパスは別のパスとして扱い、HEAD は GET のルートで受ける
 	options.routing.strict_paths = true;
 	options.routing.head_uses_get = true;

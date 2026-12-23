@@ -24,7 +24,8 @@ struct Request {
 	Redirect redirect = Redirect::follow;
 	Deadline deadline = Deadline::abort_controller;
 	std::size_t max_response_bytes = 16 * 1024 * 1024;
-	portus::FetchCancelFlag cancel;
+	bool ignore_body = false;	//応答の頭だけで戻る (本文は読まない)
+	portus::FetchCancelFlag cancel;	//無ければプロセスの停止の印 (runtime.hpp の stop_flag) で打ち切る
 };
 
 //what(): "TypeError: fetch failed" / "AbortError: This operation was aborted" / "TimeoutError: The operation was aborted due to timeout"

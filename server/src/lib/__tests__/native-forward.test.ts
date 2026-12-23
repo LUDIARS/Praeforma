@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Hono } from 'hono';
 import { NATIVE_AREAS } from '../native-routes/index.ts';
-import { isNativeRoute, nativeOwnsBackground, nativeTimeoutMs, materialChangeProject, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
+import { isNativeRoute, nativeOwnsBackground, nativeTimeoutMs, materialChangeProject, nativeQuery, parseNativeUrl } from '../native-forward.ts';
+import { startManagementEvents } from '../management-events.ts';
 import { nativeForward } from '../../middleware/native-forward.ts';
 
 test('native forward: 移したルートだけを転送する', () => {
@@ -45,7 +46,7 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/ux-design/scenarios/s1/canvas'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/decisions'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/analysis'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/proposals/x/anatomia-evidence'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/ux-design/scenarios/s1/canvas/image-analysis/a1/apply'), true);
   // ドメインの定義
@@ -59,15 +60,15 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/m1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/manuals/m1'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate'), true);
-  // 受け入れ: event buffer を使う経路は Node に残す
+  // 受け入れ: event の置き場を共有する 3 本は 10-acceptance-events の表にそろって載る
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/summary'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/runs'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/runs/r1'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/results'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/events'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/evaluate-events'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/finish'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/events'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/evaluate-events'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/finish'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
@@ -151,11 +152,27 @@ test('native forward: クエリは最初の値だけをエンコードし直す'
   assert.equal(nativeQuery({ limit: '10', domain: 'a b&c' }), '?limit=10&domain=a+b%26c');
 });
 
-test('書き込みは管理イベントの送信が無効なときだけ C++ へ渡す', () => {
-  assert.equal(shouldForward('GET', true), true);
-  assert.equal(shouldForward('POST', false), true);
-  assert.equal(shouldForward('POST', true), false);
-  assert.equal(shouldForward('DELETE', true), false);
+test('管理イベントの送信が有効でも、書き込みを C++ へ渡す (C++ が送るので Node は送らない)', async () => {
+  const forwarded: string[] = [];
+  const native = createServer((req, res) => {
+    forwarded.push(`${req.method} ${req.url}`);
+    res.writeHead(201, { 'content-type': 'application/json' });
+    res.end('{}');
+  });
+  await new Promise<void>((resolve) => native.listen(0, '127.0.0.1', resolve));
+  const sent: string[] = [];
+  const stop = startManagementEvents({ CONCORDIA_URL: 'http://127.0.0.1:1' }, async (url) => { sent.push(String(url)); return new Response(null, { status: 200 }); });
+  try {
+    const app = new Hono();
+    app.use('*', nativeForward(`http://127.0.0.1:${(native.address() as AddressInfo).port}`));
+    app.all('*', (c) => c.json({ error: 'not forwarded' }, 500));
+    assert.equal((await app.request('/api/projects/p1/specs', { method: 'POST', body: '{}' })).status, 201);
+    assert.deepEqual(forwarded, ['POST /api/projects/p1/specs']);
+    assert.deepEqual(sent, []);
+  } finally {
+    stop();
+    await new Promise((resolve) => native.close(resolve));
+  }
 });
 
 test('企画概要書の材料が変わる書き込み (specs の作成・更新・削除) だけ project を返す', () => {
@@ -237,9 +254,9 @@ test('仕様修正タスクの画像は、C++ が付けた nosniff と CSP を�
 
 test('sceneWritesForwarded: "シーンに反映" is refused only while scene writes go to the C++ server (live-review §6)', async () => {
   const { sceneWritesForwarded } = await import('../native-forward.ts');
-  assert.equal(sceneWritesForwarded(true, false), true);
+  assert.equal(sceneWritesForwarded(true), true);
   // without forwarding (SQLite / no PRAEFORMA_NATIVE_URL) Node writes the scene
-  assert.equal(sceneWritesForwarded(false, false), false);
-  // while management events are sent, writes stay on Node
-  assert.equal(sceneWritesForwarded(true, true), false);
+  assert.equal(sceneWritesForwarded(false), false);
+  // the C++ server sends management events too, so they do not keep scene writes on Node
+  assert.equal(sceneWritesForwarded(true), true);
 });

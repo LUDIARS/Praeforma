@@ -68,8 +68,13 @@ int main() {
 	std::signal(SIGTERM, [](int) { g_loop->stop(); });
 
 	pf::Runtime runtime(loop);
-	for (const auto& area : pf::areas::all()) {
-		if (area.prepare) area.prepare(app, runtime);
+	try {
+		for (const auto& area : pf::areas::all()) {
+			if (area.prepare) area.prepare(app, runtime);
+		}
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "[praeforma] invalid configuration: %s\n", e.what());
+		return 2;
 	}
 	portus::HttpServerOptions options = pf::http::make_server_options(app, log.child("http"));
 	portus::HttpServer server(loop, std::move(options));
@@ -97,6 +102,7 @@ int main() {
 	}
 
 	loop.run();
+	*pf::stop_flag() = true;	//外の応答や CLI を待っている要求を打ち切る (server.close はハンドラの終わりを待つ)
 	server.close();
 	runtime.stop();
 	log.flush();

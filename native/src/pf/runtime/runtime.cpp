@@ -20,6 +20,9 @@ struct Runtime::State {
 
 namespace {
 
+//背景の待ち行列が満杯のとき、入れ直すまでの時間
+constexpr int queue_retry_ms = 200;
+
 int timer_ms(std::chrono::milliseconds value) {
 	if (value.count() < 0 || value.count() > INT_MAX) throw std::invalid_argument("timer interval out of range");
 	return static_cast<int>(value.count());
@@ -33,6 +36,11 @@ void run_named(const std::string& name, const std::function<void()>& task) {
 	}
 }
 
+}
+
+const std::shared_ptr<std::atomic<bool>>& stop_flag() {
+	static const auto flag = std::make_shared<std::atomic<bool>>(false);
+	return flag;
 }
 
 Runtime::Runtime(portus::EventLoop& loop, std::size_t background_threads)
@@ -62,7 +70,8 @@ void Runtime::every(std::string name, std::chrono::milliseconds interval, std::f
 		if (!accepted) *running = false;
 	};
 	if (run_now) tick();
-	loop_.dispatch([this, state = state_, ms, tick = std::move(tick)] {
+	//タイマーはループのスレッドだけが触る。ループが動く前・止まった後は積むだけにする (dispatch だと呼んだスレッドで触ってしまう)
+	loop_.post([this, state = state_, ms, tick = std::move(tick)] {
 		std::lock_guard lock(state->mutex);
 		if (state->stopped) return;
 		state->repeating.push_back(loop_.set_timer(ms, tick, true));
@@ -72,18 +81,19 @@ void Runtime::every(std::string name, std::chrono::milliseconds interval, std::f
 std::function<void()> Runtime::after(std::string name, std::chrono::milliseconds delay, std::function<void()> task) {
 	const int ms = timer_ms(delay);
 	auto cancelled = std::make_shared<std::atomic<bool>>(false);
-	loop_.dispatch([this, state = state_, ms, cancelled, name = std::move(name), task = std::move(task)]() mutable {
-		loop_.set_timer(ms, [this, state, cancelled, name = std::move(name), task = std::move(task)] {
-			{
-				std::lock_guard lock(state->mutex);
-				if (state->stopped) return;
-			}
-			if (*cancelled) return;
-			submit(name, [cancelled, task] {
-				if (!*cancelled) task();
-			});
+	auto fire = std::make_shared<std::function<void()>>();
+	*fire = [this, state = state_, cancelled, name = std::move(name), task = std::move(task), weak = std::weak_ptr(fire)] {
+		{
+			std::lock_guard lock(state->mutex);
+			if (state->stopped) return;
+		}
+		if (*cancelled) return;
+		const bool accepted = submit(name, [cancelled, task] {
+			if (!*cancelled) task();
 		});
-	});
+		if (!accepted) loop_.set_timer(queue_retry_ms, [self = weak.lock()] { (*self)(); });
+	};
+	loop_.post([&loop = loop_, ms, fire = std::move(fire)] { loop.set_timer(ms, [fire] { (*fire)(); }); });
 	return [cancelled] { *cancelled = true; };
 }
 

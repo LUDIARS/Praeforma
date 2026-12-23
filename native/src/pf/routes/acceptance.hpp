@@ -1,7 +1,6 @@
 #pragma once
 //段3: 受け入れの run (routes/acceptance.ts) と受入状態の要約
-//  run の一覧・1 件・開始、結果の送信、要約。event の受け取り・評価・終了は Node のメモリの event buffer を
-//  共有するので Node に残す
+//  run の一覧・1 件・開始、結果の送信、要約。event の受け取り・評価・終了は areas/a10_acceptance_events
 #include <vector>
 
 #include "pf/http/app.hpp"

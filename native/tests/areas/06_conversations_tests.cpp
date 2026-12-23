@@ -88,7 +88,6 @@ TEST_CASE("失敗の文言は String(error) と同じ") {
 	CHECK_EQ(error_string(JsTypeError("label.slice")), std::string("TypeError: label.slice is not a function"));
 	const Json number = 5;
 	CHECK_EQ(thrown([&] { slice_head(&number, 1, "x"); }), std::string("TypeError: x is not a function"));
-	CHECK_THROWS(pg_text(std::string("a\0b", 3)));
 }
 
 PF_TEST_MAIN()

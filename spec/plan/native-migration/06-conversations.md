@@ -27,8 +27,6 @@
 
 ## 残した差
 
-- 管理イベントの `origin`: Node 版は適用した要件に `ai` を付ける。`events::ManagementChange` に `origin` が無いので、送信側 (担当08) が付けられるようになるまで既定の `human` になる。
-- Anatomia の `domain-view` への要求に、Node の fetch が付ける `Accept: */*` が無い (`net/outbound`)。突き合わせでは Accept を比べていない。
 - 提案の中の対にならないサロゲート (`"\ud83d"`): Node 版は jsonb が拒んで 500、C++ 版は U+FFFD にして保存する (`json/js_parse` の決まり)。
 - `claude` の出力の多バイト文字が読み取りの切れ目をまたぐと、Node 版の会話は文字化けしうる (コードを読んだ限り。試していない)。C++ 版はしない。
 - `/domain-proposals` の表に無いメソッド・下の階層: Node 版は `use('*')` で役割を先に見るので、権限の無い人には 403。C++ 版は 404。
@@ -37,4 +35,5 @@
 ## 確かめていないこと
 
 - 本物の `claude` と Anatomia。相手はすべて代役。
+- 適用した要件の管理イベント (`origin: ai`) が Concordia まで届くこと。送信は担当08 が移すので、両方が入った後に確かめる。
 - 120 秒の時間切れ、SF- の採番が同時にぶつかったときのやり直し、Windows でのビルド。

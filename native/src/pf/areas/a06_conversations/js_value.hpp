@@ -28,7 +28,5 @@ lapilli::Json slice_head(const lapilli::Json* value, long long end, const std::s
 std::string error_string(const std::exception& e);
 //error_string に unique か duplicate がある (/unique|duplicate/i)
 bool is_unique_violation(const std::exception& e);
-//text 列に渡す文字列。NUL は Postgres が拒む (libpq の文字列では途中で切れてしまうので、送る前に投げる)
-const std::string& pg_text(const std::string& text);
 
 }

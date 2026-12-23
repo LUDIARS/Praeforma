@@ -65,7 +65,7 @@ export const core: NativeArea = {
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
     { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
     { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-    // UX 設計。Anatomia の根拠は Node に残す
+    // UX 設計。Anatomia の根拠は 05-studio.ts の表
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/workspace$/ },
@@ -76,7 +76,7 @@ export const core: NativeArea = {
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/proposals\/[^/]+\/decisions$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/evidence$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis\/[^/]+\/apply$/ },
-    // ドメインの定義のうち Anatomia を呼ばないもの。定義の保存 (PUT /:did) は Node に残す
+    // ドメインの定義のうち Anatomia を呼ばないもの。定義の保存 (PUT /:did) は 07-anatomia.ts の表
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/domain-definitions$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains\/[^/]+$/ },
@@ -85,7 +85,7 @@ export const core: NativeArea = {
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
     { method: 'PUT', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
-    // 受け入れの run と要約。event の受け取り・評価・終了は Node のメモリの event buffer を使うので Node に残す
+    // 受け入れの run と要約。event の受け取り・評価・終了は 10-acceptance-events.ts の表
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/summary$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+$/ },
