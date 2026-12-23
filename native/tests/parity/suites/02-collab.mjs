@@ -1,6 +1,6 @@
 // WebSocket /ws/edit (server/src/ws/collab.ts)。複数人モードの Node 版と C++ に同じ筋書きを流し、
 // 各参加者が受けたメッセージを順に、最後に edit_sessions・edit_ops を比べる。
-// 30 秒の ping・応答しない相手の切断・壊れたフレーム・続けて送ったときの順番は ctest (tests/areas/02_collab_tests.cpp)。
+// 30 秒の ping・応答しない相手の切断・続けて送ったときの順番は ctest (tests/areas/02_collab_tests.cpp)。
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { request } from 'node:http';
@@ -118,6 +118,24 @@ async function run(kit) {
     await peer.expectClose(`auth ${label}`, code);
   }
 
+  // 規約に合わないフレーム (マスクは 0)。番号を付けて閉じる
+  const frame = (first, payload) => Buffer.concat([Buffer.from([first, 0x80 | payload.length, 0, 0, 0, 0]), Buffer.from(payload)]);
+  for (const [label, bytes, code] of [
+    ['reserved opcode', frame(0x83, 'x'), 1002], ['reserved bits', frame(0xf1, 'x'), 1002], ['text not in UTF-8', frame(0x81, [0xff]), 1007],
+    ['too large', Buffer.from([0x81, 0xff, 0, 0, 0, 0, 0x06, 0x40, 0, 1, 0, 0, 0, 0]), 1009],	// 100 MiB + 1
+  ]) {
+    const peer = await Peer.open(kit, 'malformed', project);
+    peer.ws._socket.write(bytes);
+    await peer.expectClose(`frame ${label}`, code);
+  }
+  // 形の合わない値と深い入れ子。何も返らないものは、次の応答が最初に届くことで確かめる
+  const nested = (depth) => `{"type":"cursor","payload":${'['.repeat(depth)}${']'.repeat(depth)}}`;
+  const odd = await Peer.open(kit, 'odd', project);
+  odd.send('null');
+  odd.send(nested(1001));
+  await odd.expect('odd values before auth', ['error']);
+  await odd.leave();
+
   // 参加。同じ人の 2 つ目の接続と、別の project の人
   const a = await Peer.open(kit, 'a', project);
   a.send({ type: 'auth', token: ownerToken });
@@ -143,7 +161,17 @@ async function run(kit) {
   }
 
   // 応答の無いもの。次の op の配送が最初に届くことで、何も返らないことを確かめる
-  for (const message of [{ type: 'pong', ts: 1 }, { type: 'auth', token: 'again' }, { type: 'nope' }, {}, 5, [], { type: 7 }]) a.send(message);
+  for (const message of [{ type: 'pong', ts: 1 }, { type: 'auth', token: 'again' }, { type: 'nope' }, {}, 5, [], { type: 7 }, null]) a.send(message);
+
+  // 入れ子は 1000 段まで
+  for (const text of [nested(1000), nested(1)]) {
+    b.send(text);
+    for (const peer of [a, b, a2]) await peer.expect(`nested ${text.length}`, ['presence']);
+  }
+  for (const text of [nested(1001), nested(100_000), nested(100_000).replace('"cursor"', '"op","op":"o","target_kind":"k","target_id":"t"')]) {
+    b.send(text);
+    await b.expect(`nested ${text.length}`, ['error']);
+  }
 
   // op。送った接続には返らず、同じ人の別の接続には届く
   const op = async (label, message) => {
@@ -198,6 +226,12 @@ async function run(kit) {
   await kit.dump('audit', 'SELECT * FROM audit_log ORDER BY id');
   await back.leave();
 
+  // ほかのパスへの切り替えの要求には、普通の 404 で答える
+  for (const path of ['/ws', '/other']) {
+    const status = await handshake(kit, path);
+    assert.equal(status, 404, path);
+    kit.record(`upgrade ${path}`, String(status));
+  }
   // 普通の GET は WebSocket ではなく HTTP として答える
   await kit.request('plain GET', { method: 'GET', path: `/ws/edit?project=${project}`, status: 404 });
 }
