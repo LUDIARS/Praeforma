@@ -55,5 +55,7 @@
 - Portus を `19a7c02` へ上げた。残り全部を受けるルートと、末尾の `/` の区別・HEAD をルータの設定で受けられるので、静的配信の段数ごとの表をやめた。`portus::postgres` は使わない (新しい Lorica が要る)。
 - OPTIONS (CORS の preflight)・HEAD・表に無いパスの応答を Node 版と同じにした。Origin の無い書き込みは、表に無いパスでも 403。
 - 複数人モードで起動できるようにした。PASETO の検証は Portus にある実装 (npm `paseto` 3.x と同じ条件) を使う。§0 の 4 (D6) は「Lapilli へ移して共有」なので、このまま Portus でよいかは確認中。`TokenVerifier` の後ろにあり、差し替えられる。
+- `llm_bad_json` に `detail.reason` が付いていなかったので、Node 版と同じ文言を付けた (`generation::extract` と画像の解析)。読み方も `JSON.parse` に合わせた (`parse_model_json`)。
+  文言が絵文字の途中で切れるときだけ、Node 版の `\ud83d` の表記が U+FFFD になる。
 - `anatomia_unreachable` に `detail.reason` が付いていなかったので、Node 版と同じに付けた (UX の境界の解析)。
 - `write-parity.mjs` の仕様修正タスクが、構成ごとに違う本文のハッシュをそのまま比べて差になっていた。送った本文のハッシュと一致することを確かめる形にした。
