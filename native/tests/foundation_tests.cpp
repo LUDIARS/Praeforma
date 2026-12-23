@@ -62,6 +62,7 @@ struct Upstream {
 		options.routes.emplace_back("GET", "/a/{rest:*}", echo);
 		options.routes.emplace_back("GET", "/echo", echo);
 		options.routes.emplace_back("POST", "/echo", echo);
+		options.routes.emplace_back("GET", "/accept", [](portus::RequestContext& ctx) { return portus::Reply(200, ctx.headers.get("accept", "-")); });
 		options.routes.emplace_back("GET", "/slow", [](portus::RequestContext&) {
 			std::this_thread::sleep_for(400ms);
 			return portus::Reply("late");
@@ -205,6 +206,14 @@ TEST_CASE("outbound: 別の origin へ転送されるとき authorization を渡
 	request.headers = { { "Authorization", "Bearer secret" }, { "accept", "application/json" } };
 	CHECK_EQ(net::request(base + "/x", request).body, std::string("GET /echo [] -"));
 	server.close();
+}
+
+TEST_CASE("outbound: accept が無ければ fetch の既定を付ける") {
+	Upstream up;
+	net::Request request;
+	CHECK_EQ(net::request(up.base + "/accept", request).body, std::string("*/*"));
+	request.headers = { { "Accept", "text/plain" } };
+	CHECK_EQ(net::request(up.base + "/accept", request).body, std::string("text/plain"));
 }
 
 TEST_CASE("anatomia: matchDomain") {
