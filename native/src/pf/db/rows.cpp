@@ -57,15 +57,17 @@ bool read_digits(std::string_view s, std::size_t& at, std::size_t count, int& ou
 }
 
 //pg-types の jsonb (JSON.parse) のあと、Drizzle の PgJsonb は文字列ならもう一度 JSON.parse を試す (失敗すればそのまま)
+//  入れ子は受ける側 (json/js_parse) と同じ 4096 段まで。既定の上限のままだと、保存できた行が読めなくなる
+constexpr lapilli::json::JsonLimits column_limits{ lapilli::unlimited, lapilli::unlimited, 4096 };
 lapilli::Json parse_jsonb_column(std::string_view text) {
 	lapilli::Json value;
 	try {
-		value = lapilli::json::parse(text);
+		value = lapilli::json::parse(text, column_limits);
 	} catch (const lapilli::json::JsonError&) {
 		throw std::runtime_error("invalid JSON in a jsonb column");
 	}
 	if (value.is_string()) {
-		if (auto again = lapilli::json::try_parse(value.get_ref<const std::string&>())) return *again;
+		if (auto again = lapilli::json::try_parse(value.get_ref<const std::string&>(), column_limits)) return *again;
 	}
 	return value;
 }

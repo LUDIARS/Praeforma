@@ -554,4 +554,248 @@ const Table& spec_revision_task_images() {
 	return t;
 }
 
+const Table& concept_sheets() {
+	static const Table t{ "concept_sheets", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "payload", "payload", K::jsonb },
+		{ "revision", "revision", K::integer },
+		{ "updatedAt", "updated_at", K::timestamptz },
+		{ "autoUpdate", "auto_update", K::boolean },
+		{ "latestRv", "latest_rv", K::integer },
+	} };
+	return t;
+}
+
+const Table& concept_sheet_versions() {
+	static const Table t{ "concept_sheet_versions", {
+		{ "sheetId", "sheet_id", K::text },
+		{ "rv", "rv", K::integer },
+		{ "projectId", "project_id", K::text },
+		{ "payload", "payload", K::jsonb },
+		{ "visualRefs", "visual_refs", K::jsonb },
+		{ "kind", "kind", K::text },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& code_graph_nodes() {
+	static const Table t{ "code_graph_nodes", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "nodeKey", "node_key", K::text },
+		{ "label", "label", K::text },
+		{ "nodeType", "node_type", K::text },
+		{ "anatomiaRef", "anatomia_ref", K::jsonb },
+		{ "source", "source", K::text },
+		{ "status", "status", K::text },
+		{ "meta", "meta", K::jsonb },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& code_graph_edges() {
+	static const Table t{ "code_graph_edges", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "fromNode", "from_node", K::text },
+		{ "toNode", "to_node", K::text },
+		{ "relation", "relation", K::text },
+		{ "source", "source", K::text },
+		{ "meta", "meta", K::jsonb },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& code_graph_runs() {
+	static const Table t{ "code_graph_runs", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "query", "query", K::text },
+		{ "status", "status", K::text },
+		{ "nodeCount", "node_count", K::integer },
+		{ "edgeCount", "edge_count", K::integer },
+		{ "summary", "summary", K::text },
+		{ "raw", "raw", K::jsonb },
+		{ "requestedBy", "requested_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& spec_conversations() {
+	static const Table t{ "spec_conversations", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "title", "title", K::text },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& spec_messages() {
+	static const Table t{ "spec_messages", {
+		{ "id", "id", K::text },
+		{ "conversationId", "conversation_id", K::text },
+		{ "role", "role", K::text },
+		{ "content", "content", K::text },
+		{ "proposals", "proposals", K::jsonb },
+		{ "applied", "applied", K::boolean },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& edit_sessions() {
+	static const Table t{ "edit_sessions", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "userId", "user_id", K::text },
+		{ "clientKind", "client_kind", K::text },
+		{ "cursor", "cursor", K::jsonb },
+		{ "connectedAt", "connected_at", K::timestamptz },
+		{ "lastHeartbeatAt", "last_heartbeat_at", K::timestamptz },
+		{ "disconnectedAt", "disconnected_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& edit_ops() {
+	static const Table t{ "edit_ops", {
+		{ "id", "id", K::bigint_number },
+		{ "projectId", "project_id", K::text },
+		{ "sessionId", "session_id", K::text },
+		{ "userId", "user_id", K::text },
+		{ "op", "op", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "payload", "payload", K::jsonb },
+		{ "prevVersion", "prev_version", K::integer },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& audit_log() {
+	static const Table t{ "audit_log", {
+		{ "id", "id", K::bigint_number },
+		{ "projectId", "project_id", K::text },
+		{ "actorUserId", "actor_user_id", K::text },
+		{ "actorDisplayName", "actor_display_name", K::text },
+		{ "action", "action", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "meta", "meta", K::jsonb },
+		{ "ip", "ip", K::text },
+		{ "userAgent", "user_agent", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& assets() {
+	static const Table t{ "assets", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "name", "name", K::text },
+		{ "kind", "kind", K::text },
+		{ "mimeType", "mime_type", K::text },
+		{ "storageUrl", "storage_url", K::text },
+		{ "sizeBytes", "size_bytes", K::bigint_number },
+		{ "checksumSha256", "checksum_sha256", K::text },
+		{ "meta", "meta", K::jsonb },
+		{ "uploadedBy", "uploaded_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+		{ "deletedAt", "deleted_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& object_assets() {
+	static const Table t{ "object_assets", {
+		{ "id", "id", K::bigint_number },
+		{ "objectId", "object_id", K::text },
+		{ "platform", "platform", K::text },
+		{ "assetId", "asset_id", K::text },
+		{ "transformOverride", "transform_override", K::jsonb },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& object_feedback() {
+	static const Table t{ "object_feedback", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "layoutId", "layout_id", K::text },
+		{ "objectId", "object_id", K::text },
+		{ "layoutObjectId", "layout_object_id", K::text },
+		{ "scenePath", "scene_path", K::text },
+		{ "worldPosition", "world_position", K::jsonb },
+		{ "screenPosition", "screen_position", K::jsonb },
+		{ "title", "title", K::text },
+		{ "body", "body", K::text },
+		{ "priority", "priority", K::text },
+		{ "category", "category", K::text },
+		{ "state", "state", K::text },
+		{ "labels", "labels", K::jsonb },
+		{ "assigneeUserId", "assignee_user_id", K::text },
+		{ "githubIssueNumber", "github_issue_number", K::text },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+		{ "resolvedAt", "resolved_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& feedback_comments() {
+	static const Table t{ "feedback_comments", {
+		{ "id", "id", K::text },
+		{ "feedbackId", "feedback_id", K::text },
+		{ "userId", "user_id", K::text },
+		{ "displayName", "display_name", K::text },
+		{ "body", "body", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
+const Table& external_references() {
+	static const Table t{ "external_references", {
+		{ "id", "id", K::text },
+		{ "projectId", "project_id", K::text },
+		{ "targetKind", "target_kind", K::text },
+		{ "targetId", "target_id", K::text },
+		{ "kind", "kind", K::text },
+		{ "url", "url", K::text },
+		{ "title", "title", K::text },
+		{ "description", "description", K::text },
+		{ "displayMode", "display_mode", K::text },
+		{ "ordinal", "ordinal", K::integer },
+		{ "createdBy", "created_by", K::text },
+		{ "createdAt", "created_at", K::timestamptz },
+		{ "updatedAt", "updated_at", K::timestamptz },
+	} };
+	return t;
+}
+
 }

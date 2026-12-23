@@ -19,8 +19,9 @@
 // は prev_version を含む op に対して CAS を実装するのが理想だが、 v1 では
 // 受け取り → broadcast のみ (= 競合は REST 側 PATCH で 409 を出す責務)。
 
-import { WebSocketServer, type WebSocket } from 'ws';
+import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import type { Server as HttpServer } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { ulid } from 'ulid';
 import { getDb, getDbState } from '../db/connection.ts';
 import { editSessions, editOps } from '../db/schema/collab.ts';
@@ -70,6 +71,36 @@ function safeSend(ws: WebSocket, obj: unknown): void {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
 }
 
+// メッセージの入れ子の上限 (C++ 版と同じ)。根を 0 と数え、これより深いものは読めない JSON と同じに扱う
+const MAX_DEPTH = 1000;
+
+function isTooDeep(value: unknown): boolean {
+  let level = [value];
+  for (let depth = 0; level.length > 0; depth += 1) {
+    if (depth > MAX_DEPTH) return true;
+    level = level.flatMap((v) => Object.values(v as object).filter((child) => typeof child === 'object' && child !== null));
+  }
+  return false;
+}
+
+function parseMessage(text: string): Record<string, unknown> | null {
+  const value = JSON.parse(text);
+  if (typeof value === 'object' && value !== null && text.length > MAX_DEPTH && isTooDeep(value)) throw new Error('nested too deeply');
+  return value;
+}
+
+/** /ws/edit 以外への切り替えの要求に 404 を返して閉じる。 */
+function rejectUpgrade(socket: Duplex): void {
+  socket.on('error', () => socket.destroy());
+  socket.once('finish', () => socket.destroy());
+  const body = '404 Not Found';
+  socket.end(`HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
+}
+
+function warnFailure(what: string): (e: unknown) => void {
+  return (e) => console.warn(`[collab] ${what} failed:`, (e as Error).message);
+}
+
 export function attachCollab(httpServer: HttpServer): void {
   // path で /ws/edit のみ受ける
   const wss = new WebSocketServer({ noServer: true });
@@ -77,7 +108,10 @@ export function attachCollab(httpServer: HttpServer): void {
   httpServer.on('upgrade', (req, socket, head) => {
     try {
       const url = new URL(req.url ?? '', 'http://localhost');
-      if (!url.pathname.startsWith('/ws/edit')) return;
+      if (!url.pathname.startsWith('/ws/edit')) {
+        rejectUpgrade(socket);
+        return;
+      }
       const projectId = url.searchParams.get('project');
       if (!projectId) {
         socket.destroy();
@@ -95,14 +129,18 @@ export function attachCollab(httpServer: HttpServer): void {
     let peer: Peer | null = null;
     let pingTimer: NodeJS.Timeout | null = null;
 
-    ws.on('message', async (raw) => {
-      let msg: Record<string, unknown>;
+    // 規約に合わないフレームは ws が番号を付けて閉じる。後始末は close で行う
+    ws.on('error', warnFailure('connection'));
+
+    const onMessage = async (raw: RawData): Promise<void> => {
+      let msg: Record<string, unknown> | null;
       try {
-        msg = JSON.parse(raw.toString());
+        msg = parseMessage(raw.toString());
       } catch {
         safeSend(ws, { type: 'error', code: 'bad_json', message: 'invalid json' });
         return;
       }
+      if (msg === null) return;
 
       // 接続後最初の auth で identity を確定
       if (!peer) {
@@ -222,9 +260,10 @@ export function attachCollab(httpServer: HttpServer): void {
         });
         return;
       }
-    });
+    };
+    ws.on('message', (raw) => void onMessage(raw).catch(warnFailure('message handling')));
 
-    ws.on('close', async () => {
+    const onClose = async (): Promise<void> => {
       if (!peer) return;
       const peers = projectsToPeers.get(peer.projectId);
       peers?.delete(peer);
@@ -241,7 +280,8 @@ export function attachCollab(httpServer: HttpServer): void {
         }
       }
       broadcastPresence(peer.projectId);
-    });
+    };
+    ws.on('close', () => void onClose().catch(warnFailure('close handling')));
   });
 
   console.log('[collab] WebSocket attached at /ws/edit');

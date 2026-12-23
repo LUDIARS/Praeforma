@@ -136,7 +136,7 @@ Reply start_run(const AppContext& app, RequestContext& ctx) {
 	insert.bind_text(5, trigger ? trigger->get<std::string>() : "manual");
 	if (seed) insert.bind_text(6, seed->get<std::string>());
 	else insert.bind_null(6);
-	insert.bind_text(7, local_identity().user_id);
+	insert.bind_text(7, current_identity().user_id);
 	insert.run();
 	record_audit(db, { pid, "acceptance.run_start", "acceptance_run", rid,
 		Json{ { "platform", input.at("platform") }, { "layout_id", input.at("layout_id") } } });

@@ -1,10 +1,11 @@
 #pragma once
-//個人用モードの HTTP の組み立て (index.ts の app と同じ順: middleware → /api/health → 静的配信)
+//HTTP の組み立て (index.ts の app と同じ順: middleware → /api/health → API → 静的配信 → 404)
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 
+#include "pf/auth/identity.hpp"
 #include "pf/config.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
@@ -26,6 +27,8 @@ struct AppContext {
 	std::optional<std::filesystem::path> repo_root;
 	//一覧を git の更新順に並べるため (個人用モードでは常にある。無ければリポジトリ無しと同じ)
 	std::shared_ptr<git::ProjectGitActivity> git_activity;
+	//複数人モードの token の検証。個人用モードでは空
+	std::shared_ptr<auth::TokenVerifier> token_verifier;
 };
 
 //GET /api/health の本文 (AIFormat RULE_SRE.md §2: ok / service / version)

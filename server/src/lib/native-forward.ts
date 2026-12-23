@@ -1,130 +1,24 @@
 // C++ 移行中の振り分け (spec/plan/native-migration.md §0 の 5)。
 // Node 版が前段で受け、C++ (praeforma-native) に移したルートだけを転送する。
-// 移したルートの表はここが正本。C++ 側 (native/src/pf/routes/) にルートを足したら、ここにも足す。
+// 移したルートの表は native-routes/ が正本。C++ 側 (native/src/pf/) にルートを足したら、同じ PR でそこにも足す。
 
-/** 転送するルート。パスは Hono が解いた c.req.path (クエリを除く) に当てる。 */
-export const NATIVE_ROUTES: readonly { method: string; path: RegExp }[] = [
-  { method: 'GET', path: /^\/api\/auth\/me$/ },
-  { method: 'GET', path: /^\/api\/projects$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/members$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/domains$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/domains\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/objects$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
-  // 段2: 書き込み
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domains$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/domains\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/domains\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/objects$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/objects\/[^/]+\/attrs$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/objects$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/cameras\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/specs$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/targets$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/specs\/[^/]+\/acceptance$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/transitions$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/transitions\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/widgets$/ },
-  // 段3: 仕様・設計の群
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/constraints$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/constraints$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/constraints\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/constraints\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-goal$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-fragments$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-fragments\/(cleanup-todo|counts)$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-fragments$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/spec-fragments\/[^/]+\/implementation$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/spec-sprints\/[^/]+\/fragments\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/data-design$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/data-design$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/visuals$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/visuals\/[^/]+$/ },
-  // UX 設計。Anatomia の根拠は Node に残す
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/workspace$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/use-cases$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/use-cases\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/proposals\/[^/]+\/decisions$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/evidence$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis\/[^/]+\/apply$/ },
-  // ドメインの定義のうち Anatomia を呼ばないもの。定義の保存 (PUT /:did) は Node に残す
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/domain-definitions$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/business-domains\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/domain-definitions\/[^/]+\/requirements\/[^/]+$/ },
-  // 機能マニュアル
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/manuals\/[^/]+$/ },
-  // 受け入れの run と要約。event の受け取り・評価・終了は Node のメモリの event buffer を使うので Node に残す
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/summary$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+\/results$/ },
-  // 仕様の版
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/[^/]+\/(confirm|decide)$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/releases$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/scene-map$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/scene-map\/scenes\/[^/]+\/capture$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/scene-map\/positions$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/export\/flow.mmd$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/export\/spec.md$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/export\/model.json$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/ux-design\/definition-todos$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/required-parts$/ },
-  { method: 'PUT', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay\/manifest$/ },
-  // 段4。多重実行を防ぐ印を共有する POST は一緒に転送する。
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/suggest-parts$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/analyze$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/analysis$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/manuals\/generate$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/external$/ },
-  // 仕様修正タスク (ライブレビュー)。「シーンに反映」はシーンの書き込みと同じトランザクションで行う
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/revision-tasks$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+$/ },
-  { method: 'PATCH', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+$/ },
-  { method: 'GET', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/images\/[^/]+$/ },
-  { method: 'DELETE', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/images\/[^/]+$/ },
-  { method: 'POST', path: /^\/api\/projects\/[^/]+\/revision-tasks\/[^/]+\/annotations\/[^/]+\/apply-to-scene$/ },
-];
+import { NATIVE_AREAS } from './native-routes/index.ts';
+import type { BackgroundJob, NativeRoute } from './native-routes/types.ts';
+
+/** 転送するルート。正本は native-routes/ の担当ごとの表。 */
+export const NATIVE_ROUTES: readonly NativeRoute[] = NATIVE_AREAS.flatMap((area) => area.routes);
+
+const DEFAULT_FORWARD_TIMEOUT_MS = 30_000;
+
+/** その要求を C++ へ渡すときの打ち切り (ms)。 */
+export function nativeTimeoutMs(method: string, path: string): number {
+  return NATIVE_ROUTES.find((route) => route.method === method && route.path.test(path))?.timeoutMs ?? DEFAULT_FORWARD_TIMEOUT_MS;
+}
+
+/** 転送する構成で、その背景処理を C++ が受け持つか (両方で動かすと二重に送る・二重に作る)。 */
+export function nativeOwnsBackground(forwarding: boolean, job: BackgroundJob): boolean {
+  return forwarding && NATIVE_AREAS.some((area) => area.background?.includes(job));
+}
 
 /**
  * 企画概要書の自動更新 (PF-CS-11) の材料が変わる書き込み。Node 版の specs・constraints・ux-goal・visuals (更新・削除) ルートは成功時に onChange(pid) を呼ぶ。
@@ -161,19 +55,11 @@ const SCENE_WRITE_PATH = '/api/projects/_/layouts/_/scene-editor';
 
 /**
  * シーンの書き込みが C++ へ転送される構成か (forwarding は転送の middleware が有効か)。
- * この構成では、ライブレビューの「シーンに反映」をシーンの書き込みと同じトランザクションにできないので
- * C++ 版へ移すまで 409 revision_layout_apply_unavailable で断る (spec/feature/live-review.md §6)。
+ * この構成で Node 版まで届くのは C++ に繋がらないときだけ。ライブレビューの「シーンに反映」は
+ * C++ 版がシーンの書き込みと同じトランザクションで行うので、Node 版は 409 revision_layout_apply_unavailable で断る (spec/feature/live-review.md §6)。
  */
-export function sceneWritesForwarded(forwarding: boolean, managementEventsEnabled: boolean): boolean {
-  return forwarding && isNativeRoute('PUT', SCENE_WRITE_PATH) && shouldForward('PUT', managementEventsEnabled);
-}
-
-/**
- * 書き込みを C++ へ渡してよいか。C++ はまだ Concordia への管理イベントを送らないので、
- * 送信が有効なとき (CONCORDIA の送り先がある) は書き込みを Node 版で処理する。読み取りは常に渡す。
- */
-export function shouldForward(method: string, managementEventsEnabled: boolean): boolean {
-  return method === 'GET' || !managementEventsEnabled;
+export function sceneWritesForwarded(forwarding: boolean): boolean {
+  return forwarding && isNativeRoute('PUT', SCENE_WRITE_PATH);
 }
 
 /**

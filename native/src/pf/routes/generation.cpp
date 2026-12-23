@@ -1,5 +1,8 @@
 #include "pf/routes/generation.hpp"
+#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/json/js_parse.hpp"
+#include "pf/runtime/runtime.hpp"
 #include "lapilli/one_shot.hpp"
 #include "lapilli/text.hpp"
 #include <openssl/evp.h>
@@ -55,7 +58,7 @@ std::string run(Mode mode, const std::string& input, const http::AppContext& app
 	};
 	try {
 		auto launch = shot::prepare(bin, args, prepare);
-		result = shot::run(launch, input, opts);
+		result = shot::run(launch, input, opts, stop_flag().get());
 	} catch (const shot::ResolutionError&) {
 		throw unavailable("ENOENT");
 	} catch (const shot::OneShotError&) {
@@ -82,6 +85,18 @@ std::string run(Mode mode, const std::string& input, const http::AppContext& app
 	return out;
 }
 
+// 絵文字の途中で切れた文言は U+FFFD になる (Node 版の応答は \ud83d の表記。Json の文字列は UTF-8 なので持てない)
+Json parse_model_json(std::string_view text, const Json& more) {
+	if (const auto message = json::v8_json_error(text)) {
+		Json detail{{"reason", "SyntaxError: " + json::utf16_to_utf8(*message)}};
+		detail.update(more);
+		throw AppError("llm_bad_json", 502, std::move(detail));
+	}
+	auto value = json::js_parse_body(text);
+	if (!value) throw AppError("llm_bad_json", 502, more);
+	return std::move(*value);
+}
+
 Json extract(std::string_view raw) {
 	auto trimmed = lapilli::text::js_trim(std::string(raw));
 	std::string_view body = trimmed;
@@ -96,11 +111,7 @@ Json extract(std::string_view raw) {
 	if (end == body.npos || end <= start)
 		throw AppError("llm_no_json", 502, Json{{"excerpt", lapilli::text::js_slice(trimmed, 0, 500)}});
 	auto slice = body.substr(start, end - start + 1);
-	try {
-		return lapilli::json::parse(slice);
-	} catch (const std::exception&) {
-		throw AppError("llm_bad_json", 502, Json{{"excerpt", lapilli::text::js_slice(std::string(slice), 0, 500)}});
-	}
+	return parse_model_json(slice, Json{{"excerpt", lapilli::text::js_slice(std::string(slice), 0, 500)}});
 }
 std::string digest(std::string_view text) {
 	unsigned char hash[EVP_MAX_MD_SIZE];

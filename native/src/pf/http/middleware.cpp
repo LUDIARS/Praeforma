@@ -40,9 +40,22 @@ portus::Middleware local_cors(const AppConfig& config) {
 		const std::string origin = ctx.headers.get("origin");
 		const bool allow = !config.local_mode
 			|| is_allowed_local_origin(origin, config.public_url, config.port, config.additional_allowed_origins);
+		const auto add_allow_origin = [&](portus::Reply& reply) {
+			if (allow) reply.headers.emplace_back("access-control-allow-origin", config.local_mode ? origin : "*");
+		};
+		if (ctx.method == "OPTIONS") {
+			//hono/cors は OPTIONS をここで終える (preflight でなくても、表に無いパスでも)
+			portus::Reply reply(204, "", { { "content-type", "text/plain; charset=UTF-8" } });	//型は @hono/node-server の既定
+			add_allow_origin(reply);
+			reply.headers.emplace_back("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+			reply.headers.emplace_back("access-control-allow-headers", "content-type,authorization");
+			reply.headers.emplace_back("vary", "Origin, Access-Control-Request-Headers");
+			return reply;
+		}
 		portus::Reply reply = next();
-		if (allow) reply.headers.emplace_back("access-control-allow-origin", config.local_mode ? origin : "*");
-		if (config.local_mode) reply.headers.emplace_back("vary", "Origin");
+		add_allow_origin(reply);
+		//origin を関数で渡しているので、複数人モード ("*" を返す) でも Vary が付く
+		reply.headers.emplace_back("vary", "Origin");
 		return reply;
 	};
 }

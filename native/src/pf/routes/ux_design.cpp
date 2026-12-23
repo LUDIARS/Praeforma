@@ -1,4 +1,4 @@
-#include "portus/net.hpp"
+#include "pf/anatomia/client.hpp"
 #include "lapilli/js_math.hpp"
 #include "pf/routes/review_overlay.hpp"
 #include <cmath>
@@ -566,7 +566,7 @@ Reply create_scenario(const AppContext& app, RequestContext& ctx) {
 			data.at("visualDirection").get<std::string>())) {
 		throw AppError::bad_request(*issue);
 	}
-	const std::string actor = local_identity().user_id;
+	const std::string actor = current_identity().user_id;
 	const std::string id = new_ulid();
 	//シナリオと空のキャンバスを 1 つの取引で作る (createScenarioWithCanvas)。同じ名前は一意制約で 500
 	in_transaction(db, [&] {
@@ -711,7 +711,7 @@ Reply put_canvas(const AppContext& app, RequestContext& ctx) {
 	bind_value(stmt, 2, data.at("frames"), true);
 	bind_value(stmt, 3, data.at("elements"), true);
 	bind_value(stmt, 4, data.at("transitions"), true);
-	stmt.bind_text(5, local_identity().user_id);
+	stmt.bind_text(5, current_identity().user_id);
 	stmt.bind_text(6, now_timestamp());
 	stmt.bind_text(7, sid);
 	stmt.bind_number(8, expected);
@@ -788,7 +788,7 @@ Reply create_decision(const AppContext& app, RequestContext& ctx) {
 	bind_value(insert, 5, proposal->at("revision"), false);
 	bind_value(insert, 6, data.at("rationale"), false);
 	bind_value(insert, 7, boundaries, true);
-	insert.bind_text(8, local_identity().user_id);
+	insert.bind_text(8, current_identity().user_id);
 	//一意制約 (同じ提案の同じ版) に当たったら 409
 	if (!insert.first([](const db::Row&) { return true; })) throw AppError::conflict("ux_boundary_already_decided");
 	record_audit(db, { pid, "ux_boundary.decide", "ux_boundary_proposal", proposal_id, Json{ { "action", action }, { "status", next_status } } });
@@ -840,7 +840,7 @@ Reply create_evidence(const AppContext& app, RequestContext& ctx) {
 	bind_value(insert, i++, use_case_revision, false);
 	bind_value(insert, i++, canvas_revision, false);
 	bind_value(insert, i++, data.at("payload"), true);
-	insert.bind_text(i++, local_identity().user_id);
+	insert.bind_text(i++, current_identity().user_id);
 	//同じ出どころの根拠 (一意制約) は 409
 	auto created = insert.first([](const db::Row& row) { return db::read_row(row, db::ux_evidence()); });
 	if (!created) throw AppError::conflict("ux_evidence_already_recorded");
@@ -872,63 +872,6 @@ bool same_key(const Json* a, const Json* b) {
 	if (!a || !b) return !a && !b;
 	if (a->is_object() || a->is_array() || b->is_object() || b->is_array()) return a == b;
 	return js_strict_eq(a, b);
-}
-
-// UX の境界候補用の読み取りだけ。連携先と資格情報はサーバーの設定に限る。
-Json domain_organization(const std::string& repo) {
-	auto base = process_env("PRAEFORMA_ANATOMIA_URL").value_or(process_env("ANATOMIA_URL").value_or(""));
-	if (base.empty())
-		throw AppError("anatomia_unconfigured", 503);
-	bool first = true, slash = false;
-	for (char c : repo) {
-		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
-			first = false;
-		else if (!first && c == '/' && !slash) {
-			first = true;
-			slash = true;
-		} else if (first || std::string_view("._-").find(c) == std::string_view::npos)
-			throw AppError::bad_request("bad_anatomia_repo");
-	}
-	if (first)
-		throw AppError::bad_request("bad_anatomia_repo");
-	while (!base.empty() && base.back() == '/')
-		base.pop_back();
-	portus::FetchRequest req;
-	req.timeout_ms = 15000;
-	req.headers = {{"accept", "application/json"}};
-	auto token = process_env("PRAEFORMA_ANATOMIA_TOKEN").value_or("");
-	if (!token.empty())
-		req.headers.emplace_back("authorization", "Bearer " + token);
-	std::string body;
-	try {
-		auto res = portus::fetch(base + "/api/projects/" + uri_component(repo) + "/domain-organization", req);
-		if (!res.ok())
-			throw AppError("anatomia_upstream_failed", 502, Json{{"status", res.status}});
-		body = res.body;
-	} catch (const AppError&) {
-		throw;
-	} catch (const std::exception&) {
-		throw AppError("anatomia_unreachable", 502);
-	}
-	Json data;
-	try {
-		data = lapilli::json::parse(body);
-	} catch (const std::exception&) {
-		throw AppError("anatomia_bad_payload", 502);
-	}
-	if (!data.is_object() || !data["domains"].is_array())
-		throw AppError("anatomia_bad_payload", 502);
-	auto domains = Json::array();
-	for (auto& d : data["domains"]) {
-		if (!d.is_object() || !d["id"].is_string() || !d["name"].is_string() ||
-			(d["implementationStatus"] != "implemented" && d["implementationStatus"] != "missing"))
-			throw AppError("anatomia_bad_payload", 502);
-		domains.push_back(Json{{"id", d["id"]},
-							   {"name", d["name"]},
-							   {"purpose", d["purpose"].is_string() ? d["purpose"] : Json("")},
-							   {"implementationStatus", d["implementationStatus"]}});
-	}
-	return Json{{"domains", domains}, {"knowledgeHead", data["knowledgeHead"].is_string() ? data["knowledgeHead"] : Json()}};
 }
 
 Json boundaries(const AppContext& app, const Json& scenario, const Json& cases, const Json& domains, const Json& note) {
@@ -1070,10 +1013,10 @@ Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
 	insert.bind_all(id, sid, num(scenario.at("revision")), lapilli::json::stringify(ids), lapilli::json::stringify(revs));
 	bind_value(insert, 6, data["note"], false);
 	bind_value(insert, 7, data.at("visibility"), false);
-	insert.bind_text(8, local_identity().user_id);
+	insert.bind_text(8, current_identity().user_id);
 	insert.run();
 	return record_failure(db, id, false, [&] {
-		auto organization = domain_organization(repo);
+		auto organization = anatomia::domain_organization(repo);
 		auto candidates = boundaries(app, scenario, cases, organization.at("domains"), data.at("note"));
 		auto current = scenario_in_project(db, pid, sid);
 		Json revisions = Json::object();
@@ -1114,7 +1057,7 @@ Reply image_analysis(const AppContext& app, RequestContext& ctx) {
 	auto insert =
 		db.prepare("INSERT INTO ux_image_analyses(id,scenario_id,base_canvas_revision,image_fingerprint,status,requested_by) "
 				   "VALUES(?,?,?,'pending','running',?)");
-	insert.bind_all(id, sid, revision, local_identity().user_id);
+	insert.bind_all(id, sid, revision, current_identity().user_id);
 	insert.run();
 	return record_failure(db, id, true, [&] {
 		auto result = generation::analyze(app, file);
@@ -1224,7 +1167,7 @@ Reply apply_image_analysis(const AppContext& app, RequestContext& ctx) {
 	bind_value(stmt, 2, merged.at("frames"), true);
 	bind_value(stmt, 3, merged.at("elements"), true);
 	bind_value(stmt, 4, applied_ids, true);
-	stmt.bind_text(5, local_identity().user_id);
+	stmt.bind_text(5, current_identity().user_id);
 	stmt.bind_text(6, now_timestamp());
 	stmt.bind_text(7, sid);
 	stmt.bind_number(8, revision);

@@ -280,6 +280,10 @@ std::string markdown(const Json& model, const View& view) {
 }
 }
 
+Json load_export_model(Connection& db, const std::string& pid) { return model_for(db, pid); }
+std::string export_spec_markdown(const Json& model) { return markdown(model, View(model)); }
+std::string export_flow_mermaid(const Json& model, bool group, bool top_to_bottom) { return mermaid(model, View(model), group, top_to_bottom); }
+
 std::vector<portus::RouteDef> export_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> routes;
 	for (const std::string file : {"flow.mmd","model.json","spec.md"}) {

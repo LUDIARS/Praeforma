@@ -97,7 +97,7 @@ Reply list_projects(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	const Page page = parse_pagination(ctx);
 	Connection& db = *lease;
-	const Identity& id = local_identity();
+	const Identity& id = current_identity();
 	auto members = db.prepare("SELECT \"project_id\" FROM \"project_members\" WHERE \"project_members\".\"user_id\" = ?");
 	members.bind_all(id.user_id);
 	std::vector<std::string> ids;
@@ -204,12 +204,12 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 	const std::string base = "/api/projects/{pid}";
 
 	r.emplace_back("GET", "/api/auth/me", [](RequestContext&) -> Reply {
-		const Identity& id = local_identity();
+		const Identity& id = current_identity();
 		Json body = Json::object();
 		body["userId"] = id.user_id;
-		body["displayName"] = id.display_name;
+		body["displayName"] = id.display_name ? Json(*id.display_name) : Json(nullptr);
 		body["role"] = id.role;
-		body["projectKey"] = nullptr;
+		body["projectKey"] = id.project_key ? Json(*id.project_key) : Json(nullptr);
 		return json_reply(body);
 	});
 

@@ -1,15 +1,18 @@
-//praeforma-native: Praeforma の C++ 版の起動口 (server/src/local.ts + index.ts の個人用モード、保存先は Postgres)
+//praeforma-native: Praeforma の C++ 版の起動口 (server/src/index.ts、保存先は Postgres)
 //  API の移植は spec/plan/native-migration.md の段に沿って足す
 #include <csignal>
 #include <cstdio>
 #include <exception>
 #include <memory>
 
+#include "pf/areas/areas.hpp"
 #include "pf/config.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
 #include "pf/http/app.hpp"
+#include "pf/net/outbound.hpp"
 #include "pf/repo_root.hpp"
+#include "pf/runtime/runtime.hpp"
 #include "pf/service_version.hpp"
 #include "portus/http.hpp"
 #include "portus/log.hpp"
@@ -25,6 +28,7 @@ int main() {
 	pf::http::AppContext app;
 	try {
 		app.config = pf::load_config();
+		pf::net::validate_test_origin_map();
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "[praeforma] invalid configuration: %s\n", e.what());
 		return 2;
@@ -39,8 +43,8 @@ int main() {
 		return 2;
 	}
 	app.version = pf::resolve_service_version(pf::process_env, app.repo_root);
-	//個人用モードなので、Node 版と同じくリポジトリの置き場所を見る
-	app.git_activity = std::make_shared<pf::git::ProjectGitActivity>(pf::git::default_repos_root(pf::process_env, *app.repo_root));
+	//Node 版と同じく、リポジトリの置き場所を見るのは個人用モードだけ
+	if (app.config.local_mode) app.git_activity = std::make_shared<pf::git::ProjectGitActivity>(pf::git::default_repos_root(pf::process_env, *app.repo_root));
 	//DB が使えなくても起動は続け、/api/health は db: "down" で返す
 	if (!app.config.database_url) {
 		//既定の接続先へ黙って繋がない (Node 版の markDbUnavailable と同じ文言)
@@ -63,22 +67,44 @@ int main() {
 	std::signal(SIGINT, [](int) { g_loop->stop(); });
 	std::signal(SIGTERM, [](int) { g_loop->stop(); });
 
+	pf::Runtime runtime(loop);
+	try {
+		for (const auto& area : pf::areas::all()) {
+			if (area.prepare) area.prepare(app, runtime);
+		}
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "[praeforma] invalid configuration: %s\n", e.what());
+		return 2;
+	}
 	portus::HttpServerOptions options = pf::http::make_server_options(app, log.child("http"));
 	portus::HttpServer server(loop, std::move(options));
 	int port = 0;
 	try {
-		//個人用モードは 127.0.0.1 だけで待つ
-		port = server.listen(app.config.port, "127.0.0.1");
+		//個人用モードは 127.0.0.1 だけで待つ。複数人モードは Node の serve の既定 (全部の IPv6 と IPv4。IPv6 が無ければ IPv4 だけ)
+		if (app.config.local_mode) {
+			port = server.listen(app.config.port, "127.0.0.1");
+		} else {
+			try {
+				port = server.listen(app.config.port, "::");
+			} catch (const std::exception&) {
+				port = server.listen(app.config.port, "0.0.0.0");
+			}
+		}
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "[praeforma] listen failed: %s\n", e.what());
 		return 1;
 	}
-	std::printf("[praeforma] LOCAL MODE (postgres + no auth) — native\n");
+	if (app.config.local_mode) std::printf("[praeforma] LOCAL MODE (postgres + no auth) — native\n");
 	std::printf("[praeforma] listening on http://localhost:%d\n", port);
 	std::fflush(stdout);
+	for (const auto& area : pf::areas::all()) {
+		if (area.start) area.start(runtime, app);
+	}
 
 	loop.run();
+	*pf::stop_flag() = true;	//外の応答や CLI を待っている要求を打ち切る (server.close はハンドラの終わりを待つ)
 	server.close();
+	runtime.stop();
 	log.flush();
 	return 0;
 }

@@ -12,6 +12,7 @@
 #include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
+#include "pf/events/management.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
@@ -258,13 +259,16 @@ Reply create_fragment(const AppContext& app, RequestContext& ctx) {
 	const std::string source = "pf";
 	const std::string content = data.at("content").get<std::string>();
 	const std::string event = data.at("sourceEventId").get<std::string>();
-	const std::string actor = local_identity().user_id;
+	const std::string actor = current_identity().user_id;
 	auto insert = db.prepare("INSERT INTO \"spec_fragments\" (\"id\", \"project_id\", \"content\", \"source\", \"source_event_id\", "
 		"\"created_by\", \"created_at\", \"implementation_state\", \"implementation_evidence\", \"implementation_updated_by\", "
 		"\"implementation_updated_at\", \"revision\") VALUES (?, ?, ?, ?, ?, ?, default, default, default, default, default, default) "
 		"ON CONFLICT (\"project_id\",\"source\",\"source_event_id\") DO NOTHING RETURNING " + column_list(db::spec_fragments()));
 	insert.bind_all(new_ulid(), pid, content, source, event, actor);
 	if (const auto fragment = insert.first([](const db::Row& row) { return fragment_row(row); })) {
+		const Json& created_at = fragment->at("createdAt");
+		events::publish_management_change({ "spec", "created", pid, fragment->at("id").get<std::string>(), "fragment:created",
+			created_at.is_string() ? std::optional(created_at.get<std::string>()) : std::nullopt });
 		return json_reply(Json{ { "fragment", *fragment }, { "replayed", false } }, 201);
 	}
 	const auto existing = select_fragment_by_event(db, pid, source, event);
@@ -291,7 +295,7 @@ Reply update_fragment_implementation(const AppContext& app, RequestContext& ctx)
 		"\"implementation_updated_by\" = ?, \"implementation_updated_at\" = ?, \"revision\" = ? WHERE ((\"spec_fragments\".\"project_id\" = ? "
 		"AND \"spec_fragments\".\"id\" = ?) AND \"spec_fragments\".\"revision\" = ?) RETURNING \"id\"");
 	update.bind_all(data.at("implementationState").get<std::string>(), data.at("implementationEvidence").get<std::string>(),
-		local_identity().user_id, now_timestamp());
+		current_identity().user_id, now_timestamp());
 	update.bind_int64(5, expected + 1);
 	update.bind_text(6, pid);
 	update.bind_text(7, fid);
@@ -468,7 +472,7 @@ Reply create_sprint(const AppContext& app, RequestContext& ctx) {
 	const auto ids = fragments_to_link(db, pid, std::nullopt, fragment_ids ? *fragment_ids : Json::array());
 	const std::string sid = new_ulid();
 	const std::string at = now_timestamp();
-	const std::string actor = local_identity().user_id;
+	const std::string actor = current_identity().user_id;
 	in_transaction(db, [&] {
 		auto insert = db.prepare("INSERT INTO spec_sprints(id,project_id,title,goal,created_by,created_at) VALUES(?,?,?,?,?,?) RETURNING id");
 		const Json* goal = field(data, "goal");
@@ -521,7 +525,7 @@ Reply add_sprint_fragments(const AppContext& app, RequestContext& ctx) {
 	const auto ids = fragments_to_link(db, pid, sid, data.at("fragmentIds"));
 	if (!ids.empty()) {
 		const std::string at = now_timestamp();
-		in_transaction(db, [&] { link_fragments(db, pid, sid, ids, local_identity().user_id, at); });
+		in_transaction(db, [&] { link_fragments(db, pid, sid, ids, current_identity().user_id, at); });
 	}
 	return json_reply(Json{ { "sprint", read_sprint(db, pid, sid) } });
 }
@@ -949,6 +953,7 @@ std::string confirm_reconstruction(Connection& db, const std::string& pid, const
 		payload["rejected"] = std::move(rejected_log);
 		version_finish(db, pid, head, "minor", payload);
 	});
+	events::publish_management_change({ "spec", "updated", pid, proposal.at("id").get<std::string>(), "reconstruction:confirmed", std::nullopt, "ai" });
 	return version;
 }
 
@@ -1128,7 +1133,7 @@ Reply confirm_route(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid");
 	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
 	const Json proposal = unconfirmed_proposal(db, pid, path_param(ctx, "rid"));
-	const std::string version = confirm_reconstruction(db, pid, proposal, proposal.at("plan"), local_identity().user_id);
+	const std::string version = confirm_reconstruction(db, pid, proposal, proposal.at("plan"), current_identity().user_id);
 	return json_reply(Json{ { "version", version } });
 }
 
@@ -1152,7 +1157,7 @@ Reply decide_route(const AppContext& app, RequestContext& ctx) {
 	const Json proposal = unconfirmed_proposal(db, pid, path_param(ctx, "rid"));
 	const Json plan = apply_decision(proposal.at("plan"), decision);
 	validate_reconstruction(proposal.at("material"), plan);
-	const std::string version = confirm_reconstruction(db, pid, proposal, plan, local_identity().user_id);
+	const std::string version = confirm_reconstruction(db, pid, proposal, plan, current_identity().user_id);
 	return json_reply(Json{ { "version", version } });
 }
 
@@ -1176,7 +1181,7 @@ Reply release_route(const AppContext& app, RequestContext& ctx) {
 	if (!parsed.success()) throw AppError::bad_request("release_note_required");
 	const Head head = read_spec_head(db, pid);
 	if (head.revision != parsed.data->at("expectedRevision").get<double>()) throw AppError::conflict("spec_version_conflict");
-	const Json payload = Json{ { "note", parsed.data->at("note") }, { "actor", local_identity().user_id } };
+	const Json payload = Json{ { "note", parsed.data->at("note") }, { "actor", current_identity().user_id } };
 	in_transaction(db, [&] {
 		version_start(db, pid, head);
 		version_finish(db, pid, head, "major", payload);
@@ -1185,6 +1190,11 @@ Reply release_route(const AppContext& app, RequestContext& ctx) {
 }
 
 }
+
+Json load_reconstruction_material(Connection& db, const std::string& pid, const Json* sprint_id, const Json* fragment_ids) {
+	return reconstruction_material(db, pid, sprint_id, fragment_ids);
+}
+Json load_spec_head(Connection& db, const std::string& pid) { return head_json(read_spec_head(db, pid)); }
 
 std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> r;

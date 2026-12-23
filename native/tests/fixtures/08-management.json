@@ -1,0 +1,1853 @@
+{
+ "targets": [
+  {
+   "env": {},
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": ""
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": ""
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": ""
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "  "
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "  "
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "off"
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "off"
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": " OFF "
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": " OFF "
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.0.0.1:11111"
+   },
+   "value": "http://127.0.0.1:11111/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.0.0.1:11111"
+   },
+   "value": "http://127.0.0.1:11111/"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.0.0.1:11111/foo"
+   },
+   "value": "http://127.0.0.1:11111/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.0.0.1:11111/foo"
+   },
+   "value": "http://127.0.0.1:11111/foo"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://localhost:1"
+   },
+   "value": "http://localhost:1/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://localhost:1"
+   },
+   "value": "http://localhost:1/"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "HTTP://LOCALHOST:80/a/../b c"
+   },
+   "value": "http://localhost/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "HTTP://LOCALHOST:80/a/../b c"
+   },
+   "value": "http://localhost/b%20c"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://[::1]:9/x"
+   },
+   "value": "http://[::1]:9/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://[::1]:9/x"
+   },
+   "value": "http://[::1]:9/x"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://[0:0:0:0:0:0:0:1]:9"
+   },
+   "value": "http://[::1]:9/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://[0:0:0:0:0:0:0:1]:9"
+   },
+   "value": "http://[::1]:9/"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.1:5/e"
+   },
+   "value": "http://127.0.0.1:5/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.1:5/e"
+   },
+   "value": "http://127.0.0.1:5/e"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://0x7f.0.0.1/e"
+   },
+   "value": "http://127.0.0.1/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://0x7f.0.0.1/e"
+   },
+   "value": "http://127.0.0.1/e"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.0.0.1.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.0.0.1.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.0.0.256/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.0.0.256/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://128.0.0.1/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://128.0.0.1/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://localhost."
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://localhost."
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://sub.localhost/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://sub.localhost/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://cc.example.test"
+   },
+   "value": "https://cc.example.test/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test"
+   },
+   "value": "https://cc.example.test/"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://CC.example.test:443/events/"
+   },
+   "value": "https://cc.example.test/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://CC.example.test:443/events/"
+   },
+   "value": "https://cc.example.test/events/"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://cc.example.test:8443/a%20b"
+   },
+   "value": "https://cc.example.test:8443/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test:8443/a%20b"
+   },
+   "value": "https://cc.example.test:8443/a%20b"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https:cc.example.test/x"
+   },
+   "value": "https://cc.example.test/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https:cc.example.test/x"
+   },
+   "value": "https://cc.example.test/x"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://cc.example.test/日本"
+   },
+   "value": "https://cc.example.test/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test/日本"
+   },
+   "value": "https://cc.example.test/%E6%97%A5%E6%9C%AC"
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://cc.example.test/?a=1"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test/?a=1"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://cc.example.test/#a"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test/#a"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://u@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://u@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://u:p@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://u:p@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://:p@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://:p@cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://cc.example.test/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "ftp://127.0.0.1/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "ftp://127.0.0.1/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "file:///etc/hosts"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "file:///etc/hosts"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "127.0.0.1:11111"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "127.0.0.1:11111"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "cc"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "cc"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "https://"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_URL": "http://127.0.0.1:99999/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "http://127.0.0.1:99999/"
+   },
+   "throws": true
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "off",
+    "CONCORDIA_URL": "http://127.0.0.1:1"
+   },
+   "value": null
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": " ",
+    "CONCORDIA_URL": "http://127.0.0.1:1/z"
+   },
+   "value": "http://127.0.0.1:1/v1/management/events"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "https://cc.example.test/e",
+    "CONCORDIA_URL": "off"
+   },
+   "value": "https://cc.example.test/e"
+  },
+  {
+   "env": {
+    "CONCORDIA_MANAGEMENT_EVENTS_URL": "bad",
+    "CONCORDIA_URL": "http://127.0.0.1:1"
+   },
+   "throws": true
+  }
+ ],
+ "changes": [
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "created",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-created\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を追加しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "deleted",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-deleted\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を削除しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "scene",
+    "operation": "created",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:scene:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"scene-created\",\"project_code\":\"KD\",\"target_key\":\"scene/spec-1\",\"origin\":\"human\",\"summary\":\"シーンを追加しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "scene",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:scene:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"scene-updated\",\"project_code\":\"KD\",\"target_key\":\"scene/spec-1\",\"origin\":\"human\",\"summary\":\"シーン設計を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "scene",
+    "operation": "deleted",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:scene:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"scene-deleted\",\"project_code\":\"KD\",\"target_key\":\"scene/spec-1\",\"origin\":\"human\",\"summary\":\"シーンを削除しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "domain",
+    "operation": "created",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:domain:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"domain-created\",\"project_code\":\"KD\",\"target_key\":\"domain/spec-1\",\"origin\":\"human\",\"summary\":\"ドメインを追加しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "domain",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:domain:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"domain-updated\",\"project_code\":\"KD\",\"target_key\":\"domain/spec-1\",\"origin\":\"human\",\"summary\":\"ドメイン定義または関連付けを更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "domain",
+    "operation": "deleted",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:domain:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"domain-deleted\",\"project_code\":\"KD\",\"target_key\":\"domain/spec-1\",\"origin\":\"human\",\"summary\":\"ドメインを削除しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "created",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "fragment:created",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:d376e804e26ebe0bad85035a9f1c50c419ab202ddcaa0b892e23b0da56cbf897\",\"source\":\"pf\",\"kind\":\"spec-created\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を追加しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "reconstruction:confirmed",
+    "observedAt": "2026-11-21T17:00:00.123Z",
+    "origin": "ai"
+   },
+   "json": "{\"event_key\":\"pf:spec:d59d5d0847234d6d651ab1fd4217773d73be31523c43bc1587ff5d09d2cc631e\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"ai\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "proposal:01ABC:0",
+    "observedAt": "2026-11-21T17:00:00.123Z",
+    "origin": "ai"
+   },
+   "json": "{\"event_key\":\"pf:spec:c95f8c3298f5408410cccbd60b1f3bd926a4f43f656e61307f76852472821e42\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"ai\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z",
+    "origin": "system"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"system\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "非公開",
+    "targetId": "設計\"\\\n",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:7bb39c97c8832e1463ce70671c0dff94892f016c3b37889469ecc12eb9ba5f60\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pf-35572b3b96843921f658e280dddb7f3e\",\"target_key\":\"spec/c221f6daa0f87e096c6e8d35c8b58fd162dd901fc4b23d100a89a280728b1812\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+    "targetId": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:ed3e58dda3dbc5f34a7668d39432df553ab42067d0beed64c0ffbfc0fdd2122a\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\",\"target_key\":\"spec/tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+    "targetId": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:396bce13f7a5a1390d73cf0565d9e2c21b26c8670b4b1773609ac7e21fb49bd2\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pf-6da5603b5b9c4acef685bd2821360836\",\"target_key\":\"spec/274a580b94e9633dadb44e9968b890699edb543c6652762218e983910c9e25cc\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "-a",
+    "targetId": ".a",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:4cc26bdd21b46e5224fc8c033a456e240a815c45798efee1b0a229badb26c131\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pf-c274891790345c56cef3b53c026bdc48\",\"target_key\":\"spec/36797c3aba1ef6ae33ece2e5a184ba8061d29c4fb479a4ef2ddedad1b4ca1200\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "a/b",
+    "targetId": "a:b",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:22b5e32e2aeb47e7fc141d6466c62c899cf21dc6ec312e74765619b858267945\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pf-c14cddc033f64b9dea80ea675cf280a0\",\"target_key\":\"spec/6783a31eabf68ccc0660f935c0826282bdd2241f3a80a9f2d10d59aea9ebb5d8\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "",
+    "targetId": "",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:16305bfa67483f2d37896e4c28aa060a490776a6a6ea8a1ae74d393b330d771d\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"pf-e3b0c44298fc1c149afbf4c8996fb924\",\"target_key\":\"spec/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "a._-9",
+    "targetId": "Z._-0",
+    "changeId": "audit:42",
+    "observedAt": "2026-11-21T17:00:00.123Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:bd1e671b5ee38feb4a52f7a1a3dafe6727797970da3e850c685e9278f09265eb\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"a._-9\",\"target_key\":\"spec/Z._-0\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":1795280400123}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "1970-01-01T00:00:00.000Z"
+   },
+   "json": "{\"event_key\":\"pf:spec:1647e8db70de3eff3200fc045932c8535d004f01e16d6f78038df191cf0b116a\",\"source\":\"pf\",\"kind\":\"spec-updated\",\"project_code\":\"KD\",\"target_key\":\"spec/spec-1\",\"origin\":\"human\",\"summary\":\"仕様を更新しました。\",\"observed_at\":0}"
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "1969-12-31T23:59:59.999Z"
+   },
+   "throws": true
+  },
+  {
+   "input": {
+    "entity": "spec",
+    "operation": "updated",
+    "projectId": "KD",
+    "targetId": "spec-1",
+    "changeId": "audit:42",
+    "observedAt": "x"
+   },
+   "throws": true
+  }
+ ],
+ "actions": [
+  {
+   "action": "spec.create",
+   "event": {
+    "entity": "spec",
+    "operation": "created"
+   }
+  },
+  {
+   "action": "spec.update",
+   "event": {
+    "entity": "spec",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "spec.delete",
+   "event": {
+    "entity": "spec",
+    "operation": "deleted"
+   }
+  },
+  {
+   "action": "spec.targets_replace",
+   "event": {
+    "entity": "spec",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "spec.acceptance_replace",
+   "event": {
+    "entity": "spec",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "layout.create",
+   "event": {
+    "entity": "scene",
+    "operation": "created"
+   }
+  },
+  {
+   "action": "layout.update",
+   "event": {
+    "entity": "scene",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "layout.delete",
+   "event": {
+    "entity": "scene",
+    "operation": "deleted"
+   }
+  },
+  {
+   "action": "layout.placements_replace",
+   "event": {
+    "entity": "scene",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "scene.save",
+   "event": {
+    "entity": "scene",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "domain.create",
+   "event": {
+    "entity": "domain",
+    "operation": "created"
+   }
+  },
+  {
+   "action": "domain.update",
+   "event": {
+    "entity": "domain",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "domain.delete",
+   "event": {
+    "entity": "domain",
+    "operation": "deleted"
+   }
+  },
+  {
+   "action": "domain.definition.update",
+   "event": {
+    "entity": "domain",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "domain.business.assign",
+   "event": {
+    "entity": "domain",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "domain.requirement.link",
+   "event": {
+    "entity": "domain",
+    "operation": "updated"
+   }
+  },
+  {
+   "action": "transition.create",
+   "event": null
+  },
+  {
+   "action": "transition.update",
+   "event": null
+  },
+  {
+   "action": "transition.delete",
+   "event": null
+  },
+  {
+   "action": "object.create",
+   "event": null
+  },
+  {
+   "action": "object.update",
+   "event": null
+  },
+  {
+   "action": "object.delete",
+   "event": null
+  },
+  {
+   "action": "widget.create",
+   "event": null
+  },
+  {
+   "action": "camera.create",
+   "event": null
+  },
+  {
+   "action": "cc.send",
+   "event": null
+  },
+  {
+   "action": "conversation.apply",
+   "event": null
+  },
+  {
+   "action": "project.update",
+   "event": null
+  },
+  {
+   "action": "spec",
+   "event": null
+  },
+  {
+   "action": "",
+   "event": null
+  },
+  {
+   "action": "SPEC.CREATE",
+   "event": null
+  }
+ ],
+ "limits": [
+  {
+   "text": null,
+   "value": 30
+  },
+  {
+   "text": "",
+   "throws": true
+  },
+  {
+   "text": "0",
+   "throws": true
+  },
+  {
+   "text": "1",
+   "value": 1
+  },
+  {
+   "text": "30",
+   "value": 30
+  },
+  {
+   "text": "100",
+   "value": 100
+  },
+  {
+   "text": "101",
+   "value": 100
+  },
+  {
+   "text": "1e400",
+   "throws": true
+  },
+  {
+   "text": "1e1",
+   "value": 10
+  },
+  {
+   "text": "0x10",
+   "value": 16
+  },
+  {
+   "text": " 5 ",
+   "value": 5
+  },
+  {
+   "text": "1.0",
+   "value": 1
+  },
+  {
+   "text": "1.5",
+   "throws": true
+  },
+  {
+   "text": "-1",
+   "throws": true
+  },
+  {
+   "text": "x",
+   "throws": true
+  },
+  {
+   "text": "NaN",
+   "throws": true
+  },
+  {
+   "text": "99999999999999999999",
+   "value": 100
+  }
+ ],
+ "slices": {
+  "model": {
+   "projectName": "P",
+   "anatomiaRepo": null,
+   "screens": [
+    {
+     "id": "L1",
+     "name": "タイトル",
+     "description": "説明\n2行目",
+     "kind": "ui-2d",
+     "domainName": "D",
+     "anatomiaDomain": "title-screen",
+     "widgets": [
+      {
+       "placementId": "W1",
+       "objectId": "o-W1",
+       "name": "名前W1",
+       "widget": "button",
+       "label": "はじめる",
+       "action": "start",
+       "domainName": null
+      },
+      {
+       "placementId": "W2",
+       "objectId": "o-W2",
+       "name": "名前W2",
+       "widget": null,
+       "label": "",
+       "action": null,
+       "domainName": null
+      },
+      {
+       "placementId": "W3",
+       "objectId": "o-W3",
+       "name": "名前W3",
+       "widget": null,
+       "label": null,
+       "action": null,
+       "domainName": null
+      }
+     ],
+     "requirements": [
+      {
+       "code": "S-1",
+       "title": "要件S-1",
+       "description": "本文",
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": [
+        "条件1",
+        "条件2"
+       ]
+      },
+      {
+       "code": "S-2",
+       "title": "要件S-2",
+       "description": null,
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": []
+      }
+     ]
+    },
+    {
+     "id": "L2",
+     "name": "ホーム",
+     "description": "",
+     "kind": "ui-2d",
+     "domainName": null,
+     "anatomiaDomain": null,
+     "widgets": [],
+     "requirements": [
+      {
+       "code": "S-3",
+       "title": "要件S-3",
+       "description": null,
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": []
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "id": "T1",
+     "fromLayoutId": "L1",
+     "toLayoutId": "L2",
+     "sourcePlacementId": "W1",
+     "trigger": "tap",
+     "condition": "",
+     "label": null,
+     "ordinal": 0
+    },
+    {
+     "id": "T2",
+     "fromLayoutId": "L1",
+     "toLayoutId": "L2",
+     "sourcePlacementId": "W2",
+     "trigger": "tap",
+     "condition": "x > 1",
+     "label": null,
+     "ordinal": 0
+    },
+    {
+     "id": "T3",
+     "fromLayoutId": "L1",
+     "toLayoutId": "L2",
+     "sourcePlacementId": "gone",
+     "trigger": "tap",
+     "condition": "",
+     "label": "  ",
+     "ordinal": 0
+    },
+    {
+     "id": "T4",
+     "fromLayoutId": "L1",
+     "toLayoutId": "missing",
+     "sourcePlacementId": null,
+     "trigger": "tap",
+     "condition": "c",
+     "label": " 直接 ",
+     "ordinal": 0
+    },
+    {
+     "id": "T5",
+     "fromLayoutId": "missing",
+     "toLayoutId": "L2",
+     "sourcePlacementId": "W3",
+     "trigger": "tap",
+     "condition": "",
+     "label": null,
+     "ordinal": 0
+    },
+    {
+     "id": "T6",
+     "fromLayoutId": "L2",
+     "toLayoutId": "L1",
+     "sourcePlacementId": null,
+     "trigger": "tap",
+     "condition": "",
+     "label": null,
+     "ordinal": 0
+    }
+   ],
+   "domains": [
+    {
+     "id": "D1",
+     "name": "共通",
+     "description": null,
+     "anatomiaDomain": "common",
+     "requirements": [
+      {
+       "code": "S-1",
+       "title": "ドメイン側",
+       "description": null,
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": []
+      },
+      {
+       "code": "S-9",
+       "title": "要件S-9",
+       "description": "d",
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": [
+        "a"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "D2",
+     "name": "空",
+     "description": null,
+     "anatomiaDomain": "",
+     "requirements": [
+      {
+       "code": "S-10",
+       "title": "要件S-10",
+       "description": null,
+       "priority": "must",
+       "category": "behavior",
+       "acceptance": []
+      }
+     ]
+    }
+   ],
+   "ccLinks": []
+  },
+  "cases": [
+   {
+    "kind": "layout",
+    "id": "L1",
+    "slice": {
+     "title": "画面 タイトル",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 画面: タイトル\n\n説明\n2行目\n\n### UI 要素\n- 名前W1 (button) 表示「はじめる」 action=start\n- 名前W2 (-) 表示「」 action=-\n- 名前W3 (-) 表示「-」 action=-\n\n### 要件\n- S-1 要件S-1: 本文\n  - [ ] 条件1\n  - [ ] 条件2\n- S-2 要件S-2: \n\n### 遷移\n- [はじめる] tap → ホーム\n- [] tap / x > 1 → ホーム\n- tap → ホーム\n- 直接 / c → missing"
+    }
+   },
+   {
+    "kind": "layout",
+    "id": "L2",
+    "slice": {
+     "title": "画面 ホーム",
+     "anatomiaDomain": null,
+     "markdown": "## 画面: ホーム\n\n### UI 要素\n\n### 要件\n- S-3 要件S-3: \n\n### 遷移\n- tap → タイトル"
+    }
+   },
+   {
+    "kind": "layout",
+    "id": "no",
+    "slice": null
+   },
+   {
+    "kind": "transition",
+    "id": "T1",
+    "slice": {
+     "title": "遷移 [はじめる] tap",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 遷移: タイトル → ホーム\n\n- 起点: はじめる\n- trigger: tap\n- condition: (なし)\n- label: [はじめる] tap"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "T2",
+    "slice": {
+     "title": "遷移 [] tap / x > 1",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 遷移: タイトル → ホーム\n\n- 起点: \n- trigger: tap\n- condition: x > 1\n- label: [] tap / x > 1"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "T3",
+    "slice": {
+     "title": "遷移 tap",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 遷移: タイトル → ホーム\n\n- 起点: -\n- trigger: tap\n- condition: (なし)\n- label: tap"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "T4",
+    "slice": {
+     "title": "遷移 直接 / c",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 遷移: タイトル → missing\n\n- 起点: (画面)\n- trigger: tap\n- condition: c\n- label: 直接 / c"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "T5",
+    "slice": {
+     "title": "遷移 [名前W3] tap",
+     "anatomiaDomain": null,
+     "markdown": "## 遷移: missing → ホーム\n\n- 起点: 名前W3\n- trigger: tap\n- condition: (なし)\n- label: [名前W3] tap"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "T6",
+    "slice": {
+     "title": "遷移 tap",
+     "anatomiaDomain": null,
+     "markdown": "## 遷移: ホーム → タイトル\n\n- 起点: (画面)\n- trigger: tap\n- condition: (なし)\n- label: tap"
+    }
+   },
+   {
+    "kind": "transition",
+    "id": "no",
+    "slice": null
+   },
+   {
+    "kind": "spec",
+    "id": "S-1",
+    "slice": {
+     "title": "要件 S-1",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 要件 S-1: 要件S-1\n\n画面: タイトル\n\n本文\n\n### 受入条件\n- [ ] 条件1\n- [ ] 条件2"
+    }
+   },
+   {
+    "kind": "spec",
+    "id": "S-2",
+    "slice": {
+     "title": "要件 S-2",
+     "anatomiaDomain": "title-screen",
+     "markdown": "## 要件 S-2: 要件S-2\n\n画面: タイトル\n\n\n\n### 受入条件"
+    }
+   },
+   {
+    "kind": "spec",
+    "id": "S-3",
+    "slice": {
+     "title": "要件 S-3",
+     "anatomiaDomain": null,
+     "markdown": "## 要件 S-3: 要件S-3\n\n画面: ホーム\n\n\n\n### 受入条件"
+    }
+   },
+   {
+    "kind": "spec",
+    "id": "S-9",
+    "slice": {
+     "title": "要件 S-9",
+     "anatomiaDomain": "common",
+     "markdown": "## 要件 S-9: 要件S-9\n\nドメイン: 共通\n\nd\n\n### 受入条件\n- [ ] a"
+    }
+   },
+   {
+    "kind": "spec",
+    "id": "S-10",
+    "slice": {
+     "title": "要件 S-10",
+     "anatomiaDomain": "",
+     "markdown": "## 要件 S-10: 要件S-10\n\nドメイン: 空\n\n\n\n### 受入条件"
+    }
+   },
+   {
+    "kind": "spec",
+    "id": "s-1",
+    "slice": null
+   },
+   {
+    "kind": "spec",
+    "id": "",
+    "slice": null
+   }
+  ]
+ },
+ "merges": [
+  {
+   "input": {
+    "fragments": [
+     {
+      "id": "F0",
+      "content": "  ボタンを\n大きく  ",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "F1",
+      "content": "　a ﻿\tb c ",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199999
+     },
+     {
+      "id": "F2",
+      "content": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199998
+     },
+     {
+      "id": "F3",
+      "content": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199997
+     },
+     {
+      "id": "F4",
+      "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀b",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199996
+     },
+     {
+      "id": "F5",
+      "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bc",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199995
+     },
+     {
+      "id": "F6",
+      "content": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199994
+     },
+     {
+      "id": "F7",
+      "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199993
+     },
+     {
+      "id": "F8",
+      "content": "\"\\/\u0001<>&",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199992
+     },
+     {
+      "id": "F9",
+      "content": " ",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199991
+     },
+     {
+      "id": "F10",
+      "content": "",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199990
+     },
+     {
+      "id": "F11",
+      "content": null,
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057199989
+     }
+    ],
+    "versions": [],
+    "audits": [],
+    "limit": 100
+   },
+   "body": "{\"items\":[{\"id\":\"fragment:F0\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"ボタンを 大きく\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F0\"}},{\"id\":\"fragment:F1\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.999Z\",\"title\":\"断片を追加\",\"detail\":\"a b c\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F1\"}},{\"id\":\"fragment:F2\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.998Z\",\"title\":\"断片を追加\",\"detail\":\"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F2\"}},{\"id\":\"fragment:F3\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.997Z\",\"title\":\"断片を追加\",\"detail\":\"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ…\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F3\"}},{\"id\":\"fragment:F4\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.996Z\",\"title\":\"断片を追加\",\"detail\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\ud83d…\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F4\"}},{\"id\":\"fragment:F5\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.995Z\",\"title\":\"断片を追加\",\"detail\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀…\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F5\"}},{\"id\":\"fragment:F6\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.994Z\",\"title\":\"断片を追加\",\"detail\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F6\"}},{\"id\":\"fragment:F7\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.993Z\",\"title\":\"断片を追加\",\"detail\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa …\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F7\"}},{\"id\":\"fragment:F8\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.992Z\",\"title\":\"断片を追加\",\"detail\":\"\\\"\\\\/\\u0001<>&\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F8\"}},{\"id\":\"fragment:F9\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.991Z\",\"title\":\"断片を追加\",\"detail\":null,\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F9\"}},{\"id\":\"fragment:F10\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.990Z\",\"title\":\"断片を追加\",\"detail\":null,\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F10\"}},{\"id\":\"fragment:F11\",\"kind\":\"fragment\",\"at\":\"2026-11-19T02:59:59.989Z\",\"title\":\"断片を追加\",\"detail\":null,\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"F11\"}}],\"limit\":100}"
+  },
+  {
+   "input": {
+    "fragments": [
+     {
+      "id": "A",
+      "content": "x",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "B",
+      "content": "x",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057200000
+     }
+    ],
+    "versions": [
+     {
+      "id": "V",
+      "version": "1.0.0",
+      "kind": "release",
+      "created_at": 1795057200000
+     }
+    ],
+    "audits": [
+     {
+      "id": "9",
+      "action": "spec.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "10",
+      "action": "spec.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "8",
+      "action": "scene.save",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     }
+    ],
+    "limit": 4
+   },
+   "body": "{\"items\":[{\"id\":\"version:V\",\"kind\":\"systematize\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"仕様の版を記録\",\"detail\":\"v1.0.0\",\"actor\":null,\"target\":null},{\"id\":\"fragment:B\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"x\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"B\"}},{\"id\":\"fragment:A\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"x\",\"actor\":\"pf\",\"target\":{\"kind\":\"fragment\",\"id\":\"A\"}},{\"id\":\"audit:9\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}}],\"limit\":4}"
+  },
+  {
+   "input": {
+    "fragments": [
+     {
+      "id": "A",
+      "content": "x",
+      "source": "",
+      "created_by": "me",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "B",
+      "content": "x",
+      "source": " ",
+      "created_by": " ",
+      "created_at": 1795057200000
+     },
+     {
+      "id": " ",
+      "content": "x",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "C",
+      "content": "x",
+      "source": "pf",
+      "created_by": "u1",
+      "created_at": null
+     },
+     {
+      "id": "D",
+      "content": "x",
+      "source": " s ",
+      "created_by": "u1",
+      "created_at": 1795057200000
+     }
+    ],
+    "versions": [
+     {
+      "id": "V1",
+      "version": "",
+      "kind": "reconstruction",
+      "created_at": 1795057200001
+     },
+     {
+      "id": "V2",
+      "version": "1.2.0",
+      "kind": "reconstruction",
+      "created_at": 1795057200002
+     },
+     {
+      "id": "V3",
+      "version": " ",
+      "kind": null,
+      "created_at": 1795057200003
+     },
+     {
+      "id": "",
+      "version": "1",
+      "kind": "x",
+      "created_at": 1795057200000
+     }
+    ],
+    "audits": [],
+    "limit": 30
+   },
+   "body": "{\"items\":[{\"id\":\"version:V3\",\"kind\":\"systematize\",\"at\":\"2026-11-19T03:00:00.003Z\",\"title\":\"仕様の版を記録\",\"detail\":null,\"actor\":null,\"target\":null},{\"id\":\"version:V2\",\"kind\":\"systematize\",\"at\":\"2026-11-19T03:00:00.002Z\",\"title\":\"断片を体系化\",\"detail\":\"v1.2.0\",\"actor\":null,\"target\":null},{\"id\":\"version:V1\",\"kind\":\"systematize\",\"at\":\"2026-11-19T03:00:00.001Z\",\"title\":\"断片を体系化\",\"detail\":null,\"actor\":null,\"target\":null},{\"id\":\"fragment:D\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"x\",\"actor\":\" s \",\"target\":{\"kind\":\"fragment\",\"id\":\"D\"}},{\"id\":\"fragment:B\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"x\",\"actor\":null,\"target\":{\"kind\":\"fragment\",\"id\":\"B\"}},{\"id\":\"fragment:A\",\"kind\":\"fragment\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"断片を追加\",\"detail\":\"x\",\"actor\":\"me\",\"target\":{\"kind\":\"fragment\",\"id\":\"A\"}}],\"limit\":30}"
+  },
+  {
+   "input": {
+    "fragments": [],
+    "versions": [],
+    "limit": 100,
+    "audits": [
+     {
+      "id": "0",
+      "action": "scene.save",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "1",
+      "action": "layout.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200001
+     },
+     {
+      "id": "2",
+      "action": "layout.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200002
+     },
+     {
+      "id": "3",
+      "action": "layout.delete",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200003
+     },
+     {
+      "id": "4",
+      "action": "layout.placements_replace",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200004
+     },
+     {
+      "id": "5",
+      "action": "transition.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200005
+     },
+     {
+      "id": "6",
+      "action": "transition.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200006
+     },
+     {
+      "id": "7",
+      "action": "transition.delete",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200007
+     },
+     {
+      "id": "8",
+      "action": "spec.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200008
+     },
+     {
+      "id": "9",
+      "action": "spec.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200009
+     },
+     {
+      "id": "10",
+      "action": "spec.delete",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200010
+     },
+     {
+      "id": "11",
+      "action": "spec.targets_replace",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200011
+     },
+     {
+      "id": "12",
+      "action": "object.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200012
+     },
+     {
+      "id": "13",
+      "action": "object.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200013
+     },
+     {
+      "id": "14",
+      "action": "object.delete",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200014
+     },
+     {
+      "id": "90",
+      "action": "project.update",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "91",
+      "action": "spec.create",
+      "target_kind": "unknown",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "92",
+      "action": "spec.create",
+      "target_kind": "spec",
+      "target_id": null,
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "93",
+      "action": "spec.create",
+      "target_kind": "layout",
+      "target_id": "S",
+      "actor_display_name": null,
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "94",
+      "action": "spec.create",
+      "target_kind": "object",
+      "target_id": "S",
+      "actor_display_name": " ",
+      "actor_user_id": "",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "95",
+      "action": "spec.create",
+      "target_kind": "fragment",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     },
+     {
+      "id": "96",
+      "action": "spec.create",
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": null
+     },
+     {
+      "id": "97",
+      "action": null,
+      "target_kind": "spec",
+      "target_id": "S",
+      "actor_display_name": "山田",
+      "actor_user_id": "u1",
+      "created_at": 1795057200000
+     }
+    ]
+   },
+   "body": "{\"items\":[{\"id\":\"audit:14\",\"kind\":\"actor\",\"at\":\"2026-11-19T03:00:00.014Z\",\"title\":\"アクターを削除\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:13\",\"kind\":\"actor\",\"at\":\"2026-11-19T03:00:00.013Z\",\"title\":\"アクターを更新\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:12\",\"kind\":\"actor\",\"at\":\"2026-11-19T03:00:00.012Z\",\"title\":\"アクターを追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:11\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.011Z\",\"title\":\"仕様の対象を変更\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:10\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.010Z\",\"title\":\"体系仕様を削除\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:9\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.009Z\",\"title\":\"体系仕様を更新\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:8\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.008Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:7\",\"kind\":\"transition\",\"at\":\"2026-11-19T03:00:00.007Z\",\"title\":\"遷移を削除\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:6\",\"kind\":\"transition\",\"at\":\"2026-11-19T03:00:00.006Z\",\"title\":\"遷移を更新\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:5\",\"kind\":\"transition\",\"at\":\"2026-11-19T03:00:00.005Z\",\"title\":\"遷移を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:4\",\"kind\":\"scene\",\"at\":\"2026-11-19T03:00:00.004Z\",\"title\":\"シーンの配置を変更\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:3\",\"kind\":\"scene\",\"at\":\"2026-11-19T03:00:00.003Z\",\"title\":\"シーンを削除\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:2\",\"kind\":\"scene\",\"at\":\"2026-11-19T03:00:00.002Z\",\"title\":\"シーンを更新\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:1\",\"kind\":\"scene\",\"at\":\"2026-11-19T03:00:00.001Z\",\"title\":\"シーンを追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}},{\"id\":\"audit:95\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"fragment\",\"id\":\"S\"}},{\"id\":\"audit:94\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":null,\"target\":{\"kind\":\"object\",\"id\":\"S\"}},{\"id\":\"audit:93\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"u1\",\"target\":{\"kind\":\"layout\",\"id\":\"S\"}},{\"id\":\"audit:92\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":null},{\"id\":\"audit:91\",\"kind\":\"spec\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"体系仕様を追加\",\"detail\":null,\"actor\":\"山田\",\"target\":null},{\"id\":\"audit:0\",\"kind\":\"scene\",\"at\":\"2026-11-19T03:00:00.000Z\",\"title\":\"シーンを編集\",\"detail\":null,\"actor\":\"山田\",\"target\":{\"kind\":\"spec\",\"id\":\"S\"}}],\"limit\":100}"
+  },
+  {
+   "input": {
+    "fragments": [],
+    "versions": [],
+    "audits": [],
+    "limit": 1
+   },
+   "body": "{\"items\":[],\"limit\":1}"
+  }
+ ],
+ "statuses": [
+  {
+   "status": 100,
+   "delivery": "retry"
+  },
+  {
+   "status": 199,
+   "delivery": "retry"
+  },
+  {
+   "status": 200,
+   "delivery": "delivered"
+  },
+  {
+   "status": 204,
+   "delivery": "delivered"
+  },
+  {
+   "status": 299,
+   "delivery": "delivered"
+  },
+  {
+   "status": 301,
+   "delivery": "retry"
+  },
+  {
+   "status": 302,
+   "delivery": "retry"
+  },
+  {
+   "status": 304,
+   "delivery": "retry"
+  },
+  {
+   "status": 399,
+   "delivery": "retry"
+  },
+  {
+   "status": 400,
+   "delivery": "refused"
+  },
+  {
+   "status": 409,
+   "delivery": "refused"
+  },
+  {
+   "status": 429,
+   "delivery": "refused"
+  },
+  {
+   "status": 499,
+   "delivery": "refused"
+  },
+  {
+   "status": 500,
+   "delivery": "retry"
+  },
+  {
+   "status": 503,
+   "delivery": "retry"
+  },
+  {
+   "status": 599,
+   "delivery": "retry"
+  }
+ ],
+ "runs": [
+  {
+   "raw": "completed",
+   "status": "done"
+  },
+  {
+   "raw": "failed",
+   "status": "failed"
+  },
+  {
+   "raw": "spawn_failed",
+   "status": "failed"
+  },
+  {
+   "raw": "launching",
+   "status": "running"
+  },
+  {
+   "raw": "spawned",
+   "status": "running"
+  },
+  {
+   "raw": "running",
+   "status": "running"
+  },
+  {
+   "raw": "blocked",
+   "status": "running"
+  },
+  {
+   "raw": "queued",
+   "status": "queued"
+  },
+  {
+   "raw": "done",
+   "status": "queued"
+  },
+  {
+   "raw": "",
+   "status": "queued"
+  },
+  {
+   "raw": null,
+   "status": "queued"
+  }
+ ]
+}

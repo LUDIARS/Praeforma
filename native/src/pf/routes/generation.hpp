@@ -20,9 +20,12 @@ class Guard {
 	Guard(const Guard&) = delete;
 	Guard& operator=(const Guard&) = delete;
 };
-enum class Mode { parts, boundary, vision, manual, reconstruction };
+// plain: lib/llm.ts の runClaude (`-p --model X` だけ)。parts はそれに textOnly を付けた形
+enum class Mode { parts, boundary, vision, manual, reconstruction, plain };
 std::string run(Mode mode, const std::string& input, const http::AppContext& app);
 lapilli::Json extract(std::string_view raw);
+// JSON.parse。読めなければ llm_bad_json (detail は Node の String(e) と同じ reason と more)
+lapilli::Json parse_model_json(std::string_view text, const lapilli::Json& more = lapilli::Json::object());
 std::string digest(std::string_view text);
 struct Upload {
 	std::optional<std::string> image, revision, runtime;
