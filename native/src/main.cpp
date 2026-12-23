@@ -10,6 +10,7 @@
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
 #include "pf/http/app.hpp"
+#include "pf/net/outbound.hpp"
 #include "pf/repo_root.hpp"
 #include "pf/runtime/runtime.hpp"
 #include "pf/service_version.hpp"
@@ -27,6 +28,7 @@ int main() {
 	pf::http::AppContext app;
 	try {
 		app.config = pf::load_config();
+		pf::net::validate_test_origin_map();
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "[praeforma] invalid configuration: %s\n", e.what());
 		return 2;

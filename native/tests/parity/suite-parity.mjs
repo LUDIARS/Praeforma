@@ -12,8 +12,9 @@
 //     name: '04-notion-sync',
 //     multiUser: false,            // true なら複数人モード (Cernere は代役。kit.cernere.token(...))。fwd は無い
 //     modes: ['node', 'native', 'fwd'],
-//     async setup({ work, mode, multiUser }) { return { env, helperEnv, replace, cleanup, ...好きな値 } },
+//     async setup({ work, mode, multiUser }) { return { env, helperEnv, originMap, replace, cleanup, ...好きな値 } },
 //       // env: 比べる側のサーバの環境変数。helperEnv: 下ごしらえ用の Node だけの上書き (背景処理を二重に動かさないため)
+//       // originMap: { 'https://api.notion.com': 代役の url } — 接続先がコードに固定されている外部を代役へ向ける (Node・C++ の両方)
 //       // replace: 構成ごとに変わる値 → 記号の Map (代役の URL など)。返した値は run の kit.setup で読める
 //     async run(kit) { ... kit.seed / kit.request / kit.record / kit.dump ... },
 //   }
@@ -35,7 +36,7 @@ if (!values.native) {
 const CLEARED = ['ANATOMIA_URL', 'CONCORDIA_URL', 'PRAEFORMA_ACTIO_URL', 'PRAEFORMA_ACTIO_CLIENT_ID', 'PRAEFORMA_ACTIO_CLIENT_SECRET',
   'PRAEFORMA_ANATOMIA_URL', 'PRAEFORMA_ANATOMIA_TOKEN', 'PRAEFORMA_CC_URL', 'PRAEFORMA_CC_TOKEN', 'PRAEFORMA_NOTION_TOKEN',
   'PRAEFORMA_NATIVE_URL', 'PRAEFORMA_ALLOWED_ORIGINS', 'EXCUBITOR_SERVICE_VERSION', 'PRAEFORMA_SERVICE_VERSION', 'npm_package_version',
-  'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'];
+  'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'PRAEFORMA_TEST_ORIGIN_MAP'];
 
 async function runMode(suite, mode, pg, base) {
   const work = join(base, `${suite.name}-${mode}`);
@@ -57,6 +58,7 @@ async function runMode(suite, mode, pg, base) {
     PRAEFORMA_CODEX_BIN: join(work, 'no-codex'),
     PRAEFORMA_REPO_ROOT: repoRoot,
     ...(cernere ? { CERNERE_BASE_URL: cernere.url } : {}),
+    ...(setup.originMap ? { PRAEFORMA_TEST_ORIGIN_MAP: Object.entries(setup.originMap).map((pair) => pair.join('=')).join(',') } : {}),
     ...setup.env,
   };
   const children = [];
@@ -73,7 +75,8 @@ async function runMode(suite, mode, pg, base) {
     if (mode === 'fwd') nodeEnv.PRAEFORMA_NATIVE_URL = `http://127.0.0.1:${nativePort}`;
     if (mode === 'native') Object.assign(nodeEnv, setup.helperEnv);
     const entry = multiUser ? 'server/src/index.ts' : 'server/src/local.ts';
-    const node = start(`node(${mode})`, process.execPath, ['--import', 'tsx', entry], nodeEnv);
+    const node = start(`node(${mode})`, process.execPath,
+      ['--import', 'tsx', ...(setup.originMap ? ['--import', new URL('./fetch-map.mjs', import.meta.url).href] : []), entry], nodeEnv);
     children.push(node);
     await waitHealthy(nodePort, node, `node(${mode})`);
     const targetPort = mode === 'native' ? nativePort : nodePort;

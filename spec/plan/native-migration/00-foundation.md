@@ -41,12 +41,14 @@
 | `events/management` | 管理イベントの発火点と送信側の間の口。送信は 08 |
 | `events/material` | 企画概要書の材料が変わった通知。ルートの表で `app.cpp` が 1 か所で呼ぶ。受け手は 03 |
 | `db/schema` | 使う Drizzle の表はすべて生成済み |
+| `routes/export`・`routes/fragment_core` のヘッダ | 書き出しのモデル (`load_export_model`・`export_spec_markdown`)、版の材料 (`load_reconstruction_material`・`load_spec_head`) |
 | `routes/generation` | `claude -p`。`Mode::plain` が `lib/llm.ts` の `runClaude` |
 
 ## 突き合わせ (`suite-parity.mjs`)
 
 同じ手順を Node だけ・C++ 直・Node から転送の 3 構成 (複数人モードは前の 2 つ) に流し、応答・DB・代役が受けた要求を比べる。
 各要求の期待する status を必ず書く (両方が同じ 500 でも一致に見えるため)。外部サービスと Cernere はすべてプロセス内の代役。
+接続先がコードに固定されている外部 (Notion・Google など) は、suite の `originMap` で代役へ向ける。Node は `fetch-map.mjs`、C++ は `net/outbound` が同じ `PRAEFORMA_TEST_ORIGIN_MAP` を読む (行き先は 127.0.0.1 の http だけで、それ以外は起動しない)。
 
 ## この段で変えたこと
 

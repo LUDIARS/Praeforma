@@ -1186,6 +1186,11 @@ Reply release_route(const AppContext& app, RequestContext& ctx) {
 
 }
 
+Json load_reconstruction_material(Connection& db, const std::string& pid, const Json* sprint_id, const Json* fragment_ids) {
+	return reconstruction_material(db, pid, sprint_id, fragment_ids);
+}
+Json load_spec_head(Connection& db, const std::string& pid) { return head_json(read_spec_head(db, pid)); }
+
 std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> r;
 	const std::string fragments = "/api/projects/{pid}/spec-fragments";

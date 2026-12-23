@@ -1,7 +1,7 @@
 #pragma once
 //Anatomia の読み取りのうち、複数の担当が使うもの
-//  domain-organization (lib/anatomia-domain-organization.ts): UX の境界候補・UX の根拠・ドメイン候補・ドメイン定義
-//  domain-view と名前の突合 (lib/anatomia-domains.ts): 会話・Anatomia 突合
+//  domain-organization (lib/anatomia-domain-organization.ts): UX の境界候補・UX の根拠
+//  domain-view と名前の突合 (lib/anatomia-domains.ts): 会話・ドメイン候補・ドメイン定義の保存・Anatomia 突合
 //Studio のグラフ (lib/anatomia-graph/) は担当05、シーン候補 (lib/anatomia-scenes.ts) は担当07 が自分の範囲に持つ
 #include <optional>
 #include <string>

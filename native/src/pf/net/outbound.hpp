@@ -38,6 +38,10 @@ private:
 	Kind kind_;
 };
 
+//突き合わせ用の差し替え: PRAEFORMA_TEST_ORIGIN_MAP="https://api.example=http://127.0.0.1:1234,…" なら、その origin への要求を代役へ送る。
+//  行き先は 127.0.0.1 の http だけ。形が違えば std::invalid_argument (起動時に validate_test_origin_map で止める)
+void validate_test_origin_map();
+
 //応答の status は見ない (呼び出し側が ok() を見る)。通信の失敗・時間切れ・転送の失敗は OutboundError
 portus::FetchResponse request(const std::string& url, const Request& request = {});
 

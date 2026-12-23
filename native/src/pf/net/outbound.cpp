@@ -1,15 +1,51 @@
 #include "pf/net/outbound.hpp"
 
 #include <chrono>
+#include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "lapilli/text.hpp"
+#include "pf/config.hpp"
 #include "pf/http/static_web.hpp"
 #include "portus/url.hpp"
 
 namespace pf::net {
 
 namespace {
+
+using OriginMap = std::vector<std::pair<std::string, std::string>>;
+
+OriginMap parse_origin_map(const std::string& text) {
+	OriginMap out;
+	std::string_view rest = text;
+	while (!rest.empty()) {
+		const auto comma = rest.find(',');
+		const std::string entry(rest.substr(0, comma));
+		rest = comma == std::string_view::npos ? std::string_view() : rest.substr(comma + 1);
+		const auto equals = entry.find('=');
+		portus::Url from, to;
+		if (equals == std::string::npos || !portus::parse_url(entry.substr(0, equals), from) || !portus::parse_url(entry.substr(equals + 1), to)
+			|| from.origin() != entry.substr(0, equals) || to.origin() != entry.substr(equals + 1) || to.scheme != "http" || to.host != "127.0.0.1") {
+			throw std::invalid_argument("PRAEFORMA_TEST_ORIGIN_MAP must be \"<origin>=http://127.0.0.1:<port>,...\"");
+		}
+		out.emplace_back(from.origin(), to.origin());
+	}
+	return out;
+}
+
+const OriginMap& origin_map() {
+	static const OriginMap map = parse_origin_map(process_env("PRAEFORMA_TEST_ORIGIN_MAP").value_or(""));
+	return map;
+}
+
+std::string mapped(const std::string& url) {
+	portus::Url parsed;
+	if (origin_map().empty() || !portus::parse_url(url, parsed)) return url;
+	for (const auto& [from, to] : origin_map())
+		if (parsed.origin() == from) return to + parsed.target;
+	return url;
+}
 
 constexpr int max_redirects = 20;	//Fetch の仕様の上限
 
@@ -65,7 +101,7 @@ portus::FetchResponse request(const std::string& url, const Request& input) {
 		req.timeout_ms = static_cast<int>(remaining);
 		portus::FetchResponse res;
 		try {
-			res = portus::fetch(target, req);
+			res = portus::fetch(mapped(target), req);
 		} catch (const portus::FetchCancelled&) {
 			throw OutboundError(OutboundError::Kind::cancelled, "AbortError: This operation was aborted");
 		} catch (const std::exception& e) {
@@ -101,6 +137,8 @@ portus::FetchResponse request(const std::string& url, const Request& input) {
 		target = next;
 	}
 }
+
+void validate_test_origin_map() { origin_map(); }
 
 std::string encode_uri_component(std::string_view text) {
 	static constexpr char hex[] = "0123456789ABCDEF";
