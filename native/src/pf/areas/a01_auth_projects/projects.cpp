@@ -1,7 +1,6 @@
 #include "pf/areas/a01_auth_projects/projects.hpp"
 
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -65,17 +64,9 @@ zod::SchemaPtr update_member_schema() {
 	return schema;
 }
 
-//仮 (統合担当へ依頼中): db::Statement は値を C 文字列で渡すので、NUL の後ろが黙って落ちる。Node 版は Postgres が拒んで 500 になる。
-//  pg.cpp の Statement::set が NUL を拒むようになったら、この関数を消す
-const std::string& db_text(const std::string& value) {
-	if (value.find('\0') != std::string::npos) throw std::runtime_error("invalid byte sequence for encoding \"UTF8\": 0x00");
-	return value;
-}
-std::string db_param(const RequestContext& ctx, std::string_view name) { return db_text(path_param(ctx, name)); }
-
 //文字列か null (無いのも null) を列に渡す
 void bind_nullable(db::Statement& stmt, int index, const Json* value) {
-	if (value && value->is_string()) stmt.bind_text(index, db_text(value->get<std::string>()));
+	if (value && value->is_string()) stmt.bind_text(index, value->get<std::string>());
 	else stmt.bind_null(index);
 }
 
@@ -116,7 +107,7 @@ void insert_member(Connection& db, const std::string& mid, const std::string& pi
                    const std::string& role, const std::optional<std::string>& display_name) {
 	auto stmt = db.prepare("INSERT INTO \"project_members\" (\"id\", \"project_id\", \"user_id\", \"role\", \"display_name\") VALUES (?, ?, ?, ?, ?)");
 	stmt.bind_all(mid, pid, user_id, role);
-	if (display_name) stmt.bind_text(5, db_text(*display_name));
+	if (display_name) stmt.bind_text(5, *display_name);
 	else stmt.bind_null(5);
 	stmt.run();
 }
@@ -132,9 +123,9 @@ Reply create_project(const AppContext& app, RequestContext& ctx) {
 	const Json* platforms = field(data, "platforms");
 	auto insert = db.prepare("INSERT INTO \"projects\" (\"id\", \"name\", \"description\", \"org_id\", \"owner_user_id\", \"platforms\") VALUES (?, ?, ?, ?, ?, ?)");
 	insert.bind_text(1, pid);
-	insert.bind_text(2, db_text(data.at("name").get<std::string>()));
+	insert.bind_text(2, data.at("name").get<std::string>());
 	bind_nullable(insert, 3, field(data, "description"));
-	insert.bind_text(4, db_text(data.at("org_id").get<std::string>()));
+	insert.bind_text(4, data.at("org_id").get<std::string>());
 	insert.bind_text(5, id.user_id);
 	insert.bind_text(6, lapilli::json::stringify(platforms ? *platforms : Json::array({ "web" })));
 	insert.run();
@@ -147,7 +138,7 @@ Reply create_project(const AppContext& app, RequestContext& ctx) {
 Reply update_project(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	const std::string pid = db_param(ctx, "pid");
+	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, owner_only());
 	const Json data = parse_body(ctx, *update_schema(), "bad_body");
 
@@ -176,7 +167,7 @@ Reply update_project(const AppContext& app, RequestContext& ctx) {
 Reply delete_project(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	const std::string pid = db_param(ctx, "pid");
+	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, owner_only());
 	const std::string now = now_timestamp();
 	auto stmt = db.prepare("UPDATE \"projects\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE \"projects\".\"id\" = ?");
@@ -189,10 +180,10 @@ Reply delete_project(const AppContext& app, RequestContext& ctx) {
 Reply add_member(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	const std::string pid = db_param(ctx, "pid");
+	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, owner_only());
 	const Json data = parse_body(ctx, *add_member_schema(), "bad_body");
-	const std::string user_id = db_text(data.at("user_id").get<std::string>());
+	const std::string user_id = data.at("user_id").get<std::string>();
 	auto existing = db.prepare("SELECT \"id\" FROM \"project_members\" WHERE (\"project_members\".\"project_id\" = ? AND \"project_members\".\"user_id\" = ?) LIMIT ?");
 	existing.bind_all(pid, user_id, 1);
 	if (existing.first([](const db::Row&) { return true; })) throw AppError::conflict("member_already_exists");
@@ -208,9 +199,9 @@ Reply add_member(const AppContext& app, RequestContext& ctx) {
 Reply update_member(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	const std::string pid = db_param(ctx, "pid");
+	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, owner_only());
-	const std::string mid = db_param(ctx, "mid");
+	const std::string mid = path_param(ctx, "mid");
 	const Json data = parse_body(ctx, *update_member_schema(), "bad_body");
 	const MemberBefore before = require_member(db, pid, mid);
 	auto update = db.prepare("UPDATE \"project_members\" SET \"role\" = ? WHERE \"project_members\".\"id\" = ?");
@@ -223,9 +214,9 @@ Reply update_member(const AppContext& app, RequestContext& ctx) {
 Reply remove_member(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	const std::string pid = db_param(ctx, "pid");
+	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, owner_only());
-	const std::string mid = db_param(ctx, "mid");
+	const std::string mid = path_param(ctx, "mid");
 	const MemberBefore before = require_member(db, pid, mid);
 	auto stmt = db.prepare("DELETE FROM \"project_members\" WHERE \"project_members\".\"id\" = ?");
 	stmt.bind_all(mid);

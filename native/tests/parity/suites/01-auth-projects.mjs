@@ -97,6 +97,8 @@ async function localProjects(kit) {
   await post('add member not json', members, 400, undefined, { raw: '' });
   await post('add member with NUL', members, 500, { user_id: 'user-a\u0000', role: 'viewer' });
   await patch('change role with NUL in the path', `${members}/${added.id}%00x`, 500, { role: 'viewer' });
+  await get('NUL at the end of the project id', `${M}%00`, 500);
+  await patch('space at the end of the project id', `${M}%20`, 403, { name: 'x' });
   await patch('NUL in the project id', `${M}%00x`, 500, { name: 'x' });
   await post('add member missing project', `${base}/missing/members`, 403, { user_id: 'u', role: 'viewer' });
   await get('members', members, 200);
