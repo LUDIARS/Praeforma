@@ -29,7 +29,6 @@
 
 ## 残した差
 
-- **Anatomia の応答が本文の途中で切れたとき**: Node 版は 502 `anatomia_bad_payload`、C++ は 502 `anatomia_unreachable`。`net::request` が頭の後の失敗を区別しないため。応答の前に切れたときは同じ。
 - **Anatomia の応答の時間切れ**: Node 版の 15 秒は応答の頭まで、C++ は本文の終わりまで。
 - **グラフの大きさ**: Node 版は上限なし、C++ は 128 MiB (超えると `anatomia_unreachable`)。
 - **文字の版**: 検索語の文字の種類は、システムの ICU の Unicode の版で決まる。ICU 74 (Unicode 15.1) と Node 22 (Unicode 17) では、後から加わった 9,035 文字だけ違う。両方にある文字は全部同じ (ctest)。

@@ -1,7 +1,6 @@
 #pragma once
 //この範囲の SQL の部品
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -13,13 +12,10 @@ namespace pf::studio {
 
 using Values = std::vector<std::optional<std::string>>;
 
-//仮: NUL を含む文字列は、Node 版では Postgres が拒んで 500 になる。db::Statement は NUL の手前で切って渡すので、ここで止める
-//  (共有ファイルへの依頼に書いた。db/pg.cpp に入ったら消す)
 inline db::Statement bound(db::Connection& db, const std::string& sql, const Values& values) {
 	auto stmt = db.prepare(sql);
 	int index = 1;
 	for (const auto& value : values) {
-		if (value && value->find('\0') != std::string::npos) throw std::runtime_error("invalid byte sequence for encoding \"UTF8\": 0x00");
 		if (value) stmt.bind_text(index++, *value);
 		else stmt.bind_null(index++);
 	}
