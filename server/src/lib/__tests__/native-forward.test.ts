@@ -59,15 +59,15 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('GET', '/api/projects/p1/manuals/m1'), true);
   assert.equal(isNativeRoute('PUT', '/api/projects/p1/manuals/m1'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/manuals/generate'), true);
-  // 受け入れ: event buffer を使う経路は Node に残す
+  // 受け入れ: event の置き場を共有する 3 本は 10-acceptance-events の表にそろって載る
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/summary'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/runs'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/acceptance/runs/r1'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/results'), true);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/events'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/evaluate-events'), false);
-  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/finish'), false);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/events'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/evaluate-events'), true);
+  assert.equal(isNativeRoute('POST', '/api/projects/p1/acceptance/runs/r1/finish'), true);
   assert.equal(isNativeRoute('POST', '/api/projects/p1/domains/register'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-fragments/counts'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/spec-sprints/unassigned'), true);
