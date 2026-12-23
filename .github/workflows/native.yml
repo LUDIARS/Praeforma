@@ -4,7 +4,7 @@ name: native
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/cpp-native]
     paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
   pull_request:
     paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
