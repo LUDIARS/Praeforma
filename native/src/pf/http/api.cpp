@@ -7,11 +7,14 @@
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
+#include <utility>
 
 #include <openssl/rand.h>
 
 #include "lapilli/js_math.hpp"
+#include "pf/areas/a08_management/audit_actions.hpp"
 #include "pf/db/rows.hpp"
+#include "pf/events/management.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
 
@@ -67,8 +70,12 @@ std::optional<lapilli::Json> request_json(const portus::RequestContext& ctx) { r
 
 void record_audit(db::Connection& db, const AuditEntry& entry) {
 	try {
-		auto stmt = db.prepare("INSERT INTO \"audit_log\" (\"project_id\", \"actor_user_id\", \"actor_display_name\", \"action\", "
-			"\"target_kind\", \"target_id\", \"meta\", \"ip\", \"user_agent\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+		//管理イベントを送るときだけ、変更の識別子にする行の id と時刻を受け取る
+		const auto event = events::management_enabled() && entry.target_id && !entry.target_id->empty()
+			? management::management_audit_action(entry.action) : std::nullopt;
+		auto stmt = db.prepare(std::string("INSERT INTO \"audit_log\" (\"project_id\", \"actor_user_id\", \"actor_display_name\", \"action\", "
+			"\"target_kind\", \"target_id\", \"meta\", \"ip\", \"user_agent\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+			+ (event ? " RETURNING \"id\", \"created_at\"" : ""));
 		const Identity& actor = current_identity();
 		stmt.bind_text(1, entry.project_id);
 		stmt.bind_text(2, actor.user_id);
@@ -79,7 +86,15 @@ void record_audit(db::Connection& db, const AuditEntry& entry) {
 		stmt.bind_text(7, lapilli::json::stringify(entry.meta.value_or(lapilli::Json::object())));
 		stmt.bind_null(8);
 		stmt.bind_null(9);
-		stmt.run();
+		if (!event) {
+			stmt.run();
+			return;
+		}
+		const auto saved = stmt.first([](const db::Row& row) { return std::pair(std::string(row.text(0)), db::v8_date_from_pg_timestamptz(row.text(1))); });
+		if (saved && saved->second) {
+			events::publish_management_change({ event->entity, event->operation, entry.project_id, *entry.target_id, "audit:" + saved->first,
+				db::iso_from_ms(static_cast<std::int64_t>(*saved->second)) });
+		}
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "[audit] failed to record %s: %s\n", entry.action.c_str(), e.what());
 	}
