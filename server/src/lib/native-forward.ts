@@ -55,19 +55,12 @@ const SCENE_WRITE_PATH = '/api/projects/_/layouts/_/scene-editor';
 
 /**
  * シーンの書き込みが C++ へ転送される構成か (forwarding は転送の middleware が有効か)。
- * この構成では、ライブレビューの「シーンに反映」をシーンの書き込みと同じトランザクションにできないので
- * C++ 版へ移すまで 409 revision_layout_apply_unavailable で断る (spec/feature/live-review.md §6)。
+ * この構成で Node 版まで届くのは C++ に繋がらないときだけ。ライブレビューの「シーンに反映」は
+ * C++ 版がシーンの書き込みと同じトランザクションで行うので、Node 版は 409 revision_layout_apply_unavailable で断る (spec/feature/live-review.md §6)。
+ * 管理イベントの送信は C++ 版も行うので、有効かどうかで変わらない (第 2 引数は index.ts が渡している間だけ残す)。
  */
-export function sceneWritesForwarded(forwarding: boolean, managementEventsEnabled: boolean): boolean {
-  return forwarding && isNativeRoute('PUT', SCENE_WRITE_PATH) && shouldForward('PUT', managementEventsEnabled);
-}
-
-/**
- * 書き込みを C++ へ渡してよいか。C++ はまだ Concordia への管理イベントを送らないので、
- * 送信が有効なとき (CONCORDIA の送り先がある) は書き込みを Node 版で処理する。読み取りは常に渡す。
- */
-export function shouldForward(method: string, managementEventsEnabled: boolean): boolean {
-  return method === 'GET' || !managementEventsEnabled;
+export function sceneWritesForwarded(forwarding: boolean, _managementEventsEnabled?: boolean): boolean {
+  return forwarding && isNativeRoute('PUT', SCENE_WRITE_PATH);
 }
 
 /**

@@ -12,6 +12,7 @@
 #include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
+#include "pf/events/management.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
@@ -265,6 +266,9 @@ Reply create_fragment(const AppContext& app, RequestContext& ctx) {
 		"ON CONFLICT (\"project_id\",\"source\",\"source_event_id\") DO NOTHING RETURNING " + column_list(db::spec_fragments()));
 	insert.bind_all(new_ulid(), pid, content, source, event, actor);
 	if (const auto fragment = insert.first([](const db::Row& row) { return fragment_row(row); })) {
+		const Json& created_at = fragment->at("createdAt");
+		events::publish_management_change({ "spec", "created", pid, fragment->at("id").get<std::string>(), "fragment:created",
+			created_at.is_string() ? std::optional(created_at.get<std::string>()) : std::nullopt });
 		return json_reply(Json{ { "fragment", *fragment }, { "replayed", false } }, 201);
 	}
 	const auto existing = select_fragment_by_event(db, pid, source, event);
@@ -949,6 +953,7 @@ std::string confirm_reconstruction(Connection& db, const std::string& pid, const
 		payload["rejected"] = std::move(rejected_log);
 		version_finish(db, pid, head, "minor", payload);
 	});
+	events::publish_management_change({ "spec", "updated", pid, proposal.at("id").get<std::string>(), "reconstruction:confirmed", std::nullopt, "ai" });
 	return version;
 }
 
