@@ -51,7 +51,7 @@ const zod::Schema& apply_schema() {
 std::optional<Json> select_one(Connection& db, const db::Table& table, const std::string& where, const std::vector<std::string>& values) {
 	auto stmt = db.prepare(db::select_from(table) + " WHERE " + where + " LIMIT 1");
 	int i = 1;
-	for (const std::string& v : values) stmt.bind_text(i++, pg_text(v));
+	for (const std::string& v : values) stmt.bind_text(i++, v);
 	return stmt.first([&](const db::Row& row) { return db::read_row(row, table); });
 }
 Json select_messages(Connection& db, const std::string& conversation_id) {
@@ -147,7 +147,7 @@ void resolve_anatomia(PromptInput& input) {
 
 void insert_message(Connection& db, const std::string& id, const std::string& conversation_id, const char* role, const std::string& content, const Json& proposals) {
 	auto stmt = db.prepare("INSERT INTO \"spec_messages\" (\"id\", \"conversation_id\", \"role\", \"content\", \"proposals\") VALUES (?, ?, ?, ?, ?)");
-	stmt.bind_all(id, conversation_id, role, pg_text(content), lapilli::json::stringify(proposals));
+	stmt.bind_all(id, conversation_id, role, content, lapilli::json::stringify(proposals));
 	stmt.run();
 }
 
@@ -271,9 +271,8 @@ HttpReply apply_message(const AppContext& app, RequestContext& ctx) {
 	const ApplyResult result = apply_proposals(db, pid, http::current_identity().user_id, proposals, pending);
 	for (const Applied& change : result.applied) {
 		if (change.kind != "spec") continue;
-		//Node 版は origin: 'ai' も付ける。events::ManagementChange に origin が無い間は送信側の既定 (human) になる
 		events::publish_management_change({ .entity = "spec", .operation = "updated", .project_id = pid, .target_id = change.id,
-			.change_id = "proposal:" + mid + ":" + lapilli::json::number_to_js_string(change.index), .observed_at = std::nullopt });
+			.change_id = "proposal:" + mid + ":" + lapilli::json::number_to_js_string(change.index), .origin = "ai" });
 	}
 	if (!result.applied.empty()) {
 		for (const Applied& change : result.applied) proposals[static_cast<std::size_t>(change.index)]["applied"] = true;

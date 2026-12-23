@@ -40,8 +40,7 @@ function setup({ anatomia = true } = {}) {
   return async ({ work }) => {
     const cli = claude(work);
     const state = { respond: (res) => replyJson(res, 200, VIEWS) };
-    // Accept は比べない: fetch の既定の */* を C++ の共用部品 (net/outbound) は付けない (記録に「残した差」として書いた)
-    const upstream = await fakeUpstream((req, res) => state.respond(res), { headers: ['authorization', 'content-type'] });
+    const upstream = await fakeUpstream((req, res) => state.respond(res));
     return {
       cli, state, upstream,
       env: { PRAEFORMA_CLAUDE_BIN: cli.bin, ...(anatomia ? { PRAEFORMA_ANATOMIA_URL: `${upstream.url}/base/` } : {}) },
