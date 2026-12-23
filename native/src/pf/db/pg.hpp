@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -15,6 +16,16 @@ struct pg_conn;
 struct pg_result;
 
 namespace pf::db {
+
+//SQL の失敗。what() は "postgres: …"、sqlstate() は 5 文字の番号 (サーバまで届かなければ空)
+class PgError : public std::runtime_error {
+public:
+	PgError(const std::string& what, std::string sqlstate) : std::runtime_error(what), sqlstate_(std::move(sqlstate)) {}
+	const std::string& sqlstate() const noexcept { return sqlstate_; }
+
+private:
+	std::string sqlstate_;
+};
 
 //"?" を "$n" にした SQL
 std::string number_placeholders(std::string_view sql);
@@ -94,6 +105,8 @@ class Connection {
 public:
 	//失敗は std::runtime_error (文言は libpq のもの。接続文字列は入れない)
 	static std::unique_ptr<Connection> open(const std::string& url);
+	//同じ接続先で、データベースだけを替える
+	static std::unique_ptr<Connection> open(const std::string& url, const std::string& database);
 	~Connection();
 	Connection(const Connection&) = delete;
 	Connection& operator=(const Connection&) = delete;
@@ -106,6 +119,7 @@ public:
 private:
 	friend class Statement;
 	explicit Connection(pg_conn* conn) : conn_(conn) {}
+	static std::unique_ptr<Connection> adopt(pg_conn* conn);
 	pg_conn* conn_;
 };
 

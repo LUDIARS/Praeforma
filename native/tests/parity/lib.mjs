@@ -96,9 +96,11 @@ function pgBindir() {
   }
   return dirname(execFileSync('which', ['initdb']).toString().trim());
 }
+// PostgreSQL の道具 (pg_dump など) のパス。startPostgres の後に使う
+export const pgTool = (name) => join(pgBindir(), process.platform === 'win32' ? `${name}.exe` : name);
 const asRoot = process.getuid?.() === 0;
 function pgRun(bin, args) {
-  const cmd = join(pgBindir(), bin);
+  const cmd = pgTool(bin);
   return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio: 'pipe' })
     : execFileSync(cmd, args, { stdio: 'pipe' });
 }
