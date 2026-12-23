@@ -7,6 +7,7 @@
 #include <sstream>
 #include <system_error>
 
+#include "lapilli/fs.hpp"
 #include "pf/http/responses.hpp"
 
 namespace pf::http {
@@ -101,7 +102,7 @@ portus::Reply serve_web(const fs::path& web_dist_in, const std::string& path) {
 	const std::string normalized = url_normalize_path(path);
 	const std::string rel = normalized == "/" ? "/index.html" : normalized;
 	//join(webDist, rel) の正規化で webDist の外へ出るものは 403 (index.ts の startsWith 検査)
-	const fs::path joined = (web_dist / fs::path(rel).relative_path()).lexically_normal();
+	const fs::path joined = (web_dist / lapilli::fs::from_utf8(rel).relative_path()).lexically_normal();
 	const auto [root_end, joined_it] = std::mismatch(web_dist.begin(), web_dist.end(), joined.begin(), joined.end());
 	if (root_end != web_dist.end()) return hono_text("forbidden", 403);
 

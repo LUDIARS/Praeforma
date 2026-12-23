@@ -1,0 +1,50 @@
+# Praeforma native (C++, native/): Windows (MSVC) でのビルドと単体テスト。Linux は native.yml。
+name: native-windows
+
+on:
+  push:
+    branches: [main]
+    paths: &native ['native/**', 'server/package.json', 'server/migrations/**', 'shared/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
+  pull_request:
+    paths: *native
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: windows (msvc)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # 1 つのライブラリに 100 を超えるファイルがあるので、cl にも並べてコンパイルさせる
+      CL: /MP
+      # 照合の結果が Linux の CI と変わらないように、ICU は同じ 74.2 にする (Unicode の公式の配布物)
+      ICU_URL: https://github.com/unicode-org/icu/releases/download/release-74-2/icu4c-74_2-Win64-MSVC2019.zip
+      ICU_SHA256: 7d86f7911ea16eabc1ab4f57c2904fa97dada16cad39fa0630edbfe457c35ae6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      # OpenSSL と PostgreSQL (libpq) はランナーが持つもの
+      - name: Fetch ICU
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\icu.zip"
+          Invoke-WebRequest $env:ICU_URL -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:ICU_SHA256) { throw 'ICU checksum mismatch' }
+          Expand-Archive $zip "$env:RUNNER_TEMP\icu"
+          "ICU_ROOT=$env:RUNNER_TEMP\icu" >> $env:GITHUB_ENV
+          "$env:RUNNER_TEMP\icu\bin64" >> $env:GITHUB_PATH
+          "$env:PGBIN" >> $env:GITHUB_PATH
+      - name: Configure
+        run: cmake -S native -B build-native
+      - name: Build
+        run: cmake --build build-native --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build-native -C Release --output-on-failure

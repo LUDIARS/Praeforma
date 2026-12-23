@@ -3,15 +3,23 @@
 #include <cstdlib>
 #include <stdexcept>
 
+#ifdef _WIN32
+#include "lapilli/process.hpp"
+#endif
 #include "lapilli/text.hpp"
 #include "pf/local_access.hpp"
 
 namespace pf {
 
 std::optional<std::string> process_env(const std::string& name) {
+#ifdef _WIN32
+	//getenv は ANSI コードページで返し、日本語のパスが壊れる。Lapilli は UTF-16 の環境ブロックを読んで UTF-8 にする
+	return lapilli::process::env_get(lapilli::process::current_environment(), name);
+#else
 	const char* value = std::getenv(name.c_str());
 	if (!value) return std::nullopt;
 	return std::string(value);
+#endif
 }
 
 namespace {
