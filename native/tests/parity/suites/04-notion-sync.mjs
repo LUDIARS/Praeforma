@@ -1,6 +1,7 @@
 // Notion 同期 (/notion-sync の 4 本と定期同期)。相手はこのファイルの代役だけで、本物の Notion には繋がない:
 // https://api.notion.com への要求を originMap で代役へ向ける。代役が受けた要求の順番と本文、書いた表も比べる。
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { fakeUpstream, replyJson } from '../kit.mjs';
 
 const TOKEN = 'mock-notion-token';
@@ -480,6 +481,43 @@ export default [
       await new Promise((ok) => setTimeout(ok, 1500));
       kit.setup.notion.record(kit, 'periodic without a token');
       await dumpTables(kit);
+    },
+  },
+  {
+    // 取り込んだ断片は、手動でも定期でも管理イベントを 1 回だけ送る (送信は 08)
+    name: '04-notion-sync-events',
+    async setup() {
+      const events = await fakeUpstream((_req, res) => replyJson(res, 200, {}));
+      const setup = await setupNotion({ PRAEFORMA_NOTION_TOKEN: TOKEN, PRAEFORMA_NOTION_SYNC_INTERVAL_SECONDS: '1', CONCORDIA_MANAGEMENT_EVENTS_URL: `${events.url}/events` },
+        { PRAEFORMA_NOTION_SYNC_INTERVAL_SECONDS: '0', CONCORDIA_MANAGEMENT_EVENTS_URL: 'off' });
+      return { ...setup, events, cleanup: () => { events.close(); setup.cleanup(); } };
+    },
+    async run(kit) {
+      const { notion, events } = kit.setup;
+      const p = await openProject(kit, 'events');
+      await p.configure(board(1));
+      const imported = async (label, n) => {
+        await kit.until(label, () => events.requests.length >= n);
+        // 余分なイベントが続かないこと
+        await new Promise((ok) => setTimeout(ok, 300));
+        assert.equal(events.requests.length, n, label);
+        // id と時刻から決まる値は、確かめてから記号にして比べる
+        const request = events.requests[n - 1];
+        const event = JSON.parse(request.body);
+        const key = createHash('sha256').update(JSON.stringify([p.id, event.target_key.replace('spec/', ''), 'fragment:created'])).digest('hex');
+        assert.equal(event.event_key, `pf:spec:${key}`);
+        assert.ok(Math.abs(event.observed_at - Date.now()) < 60_000, label);
+        kit.record(label, { ...request, body: request.body.replace(key, '<key>').replace(String(event.observed_at), '<at>') });
+      };
+      notion.add(uuid(1), board(1), { '概要': { title: [text('題名 1')] } });
+      await p.run('manual import');
+      await imported('event of the manual import', 1);
+      await p.run('nothing new');
+      notion.add(uuid(2), board(1), { '概要': { title: [text('題名 2')] } });
+      await startAutoSync(kit, [p]);
+      await imported('event of the periodic import', 2);
+      await kit.db.query('UPDATE notion_sync_settings SET auto_sync=0');
+      await kit.dump('fragments', 'SELECT content, source FROM spec_fragments ORDER BY content');
     },
   },
   {

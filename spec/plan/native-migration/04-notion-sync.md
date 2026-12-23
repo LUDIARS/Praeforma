@@ -18,7 +18,7 @@
 ## 動かすときの注意
 
 - 転送する構成では、定期同期は C++ だけが動かす。**`PRAEFORMA_NOTION_TOKEN` と `PRAEFORMA_NOTION_SYNC_INTERVAL_SECONDS` を C++ 側にも渡す。** 渡さないと Node も C++ も定期同期をしない (`GET /notion-sync` の `tokenConfigured`・`periodicEnabled` が false になる)。
-- Concordia への管理イベントを有効にした構成では、書き込みは Node に残るが、定期同期は C++ が動かす。担当08 の送信が入るまで、定期同期で取り込んだ断片の管理イベントは送られない。
+- 取り込んだ断片の管理イベントは、同期を動かした側だけが送る。Concordia の送り先は Node と C++ の両方に同じものを渡す ([08-management.md](08-management.md))。
 - 送信待ちの内容 (`payload`) と出典 URL は Node 版と 1 バイトも変わらないので、Node と C++ を切り替えても、送ったカードを送り直さない。
 
 ## 分かったこと
@@ -44,7 +44,7 @@
 
 ## 検査
 
-- `native/tests/parity/suites/04-notion-sync.mjs`: 設定、取り込み、公開、上流の失敗、101 件のスプリント、token 無し、定期同期、複数人モードの 8 組。応答のほか、代役が受けた要求の順番と本文、設定・送信待ち・断片の版・断片・`audit_log` の表を比べる。相手は代役だけ。
+- `native/tests/parity/suites/04-notion-sync.mjs`: 設定、取り込み、公開、上流の失敗、101 件のスプリント、token 無し、定期同期、管理イベント、複数人モードの 9 組。応答のほか、代役が受けた要求の順番と本文、設定・送信待ち・断片の版・断片・`audit_log` の表を比べる。相手は代役だけ。
 - `native/tests/areas/04_notion_sync_tests.cpp`: 分類・検査・公開する内容・日付を Node で作った期待値 (`fixtures/04-notion-sync.json`、作るのは `native/tools/gen-04-notion-sync-fixtures.mjs`) と比べる。Node 版の augur 契約 C-17〜C-20 もここで見る。
 
 ## 確かめていないこと
