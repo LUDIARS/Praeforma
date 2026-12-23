@@ -99,6 +99,7 @@ Delivery post_management_event(const std::string& url, const ManagementEvent& ev
 	request.headers = { { "content-type", "application/json" } };
 	request.body = event.to_json();
 	request.timeout_ms = 5000;
+	request.ignore_body = true;	//結果は応答の頭だけで決める
 	request.redirect = net::Redirect::manual;
 	request.deadline = net::Deadline::abort_signal;
 	request.cancel = cancel;

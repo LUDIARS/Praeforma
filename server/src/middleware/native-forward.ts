@@ -61,8 +61,8 @@ export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialC
     if (type) resHeaders['content-type'] = type;
     const disposition = res.headers.get('content-disposition');
     if (disposition) resHeaders['content-disposition'] = disposition;
-    // 仕様修正タスクの画像: 種類を推測させず、文書として動かさない (C++ が付けたものをそのまま返す)
-    for (const name of ['x-content-type-options', 'content-security-policy']) {
+    // 仕様修正タスクの画像 (種類を推測させず、文書として動かさない) と、Notion 同期の 429 の待ち時間。C++ が付けたものをそのまま返す
+    for (const name of ['x-content-type-options', 'content-security-policy', 'retry-after']) {
       const value = res.headers.get(name);
       if (value) resHeaders[name] = value;
     }

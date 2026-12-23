@@ -2,21 +2,43 @@
 // 空きポート・生のパスを送る HTTP・子プロセス・使い捨ての Postgres クラスタ・migrate。
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, chownSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { chmodSync, chownSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const serverRequire = createRequire(join(repoRoot, 'server', 'package.json'));
 
-export function freePort() {
-  return new Promise((ok, ng) => {
+// サーバに渡すポート。空いた番号を聞いてから起動するまでの間に、代役や別の接続が同じ番号を取ることがあるので、
+// OS が自動で配る範囲 (Linux は 32768 から) の外から選び、同じ実行の中でも、並べて走らせた別の検査とも重ならないように印を置く
+const portMarks = join(tmpdir(), 'pf-parity-ports');
+const marked = [];
+process.once('exit', () => { for (const mark of marked) rmSync(mark, { recursive: true, force: true }); });
+function markPort(port) {
+  mkdirSync(portMarks, { recursive: true });
+  const mark = join(portMarks, String(port));
+  // 落ちた検査が残した印は 1 時間で無効にする
+  if (existsSync(mark) && Date.now() - statSync(mark).mtimeMs > 3_600_000) rmSync(mark, { recursive: true, force: true });
+  try { mkdirSync(mark); } catch { return false; }
+  marked.push(mark);
+  return true;
+}
+function canListen(port) {
+  return new Promise((ok) => {
     const s = createServer();
-    s.once('error', ng);
-    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
+    s.once('error', () => ok(false));
+    s.listen(port, () => s.close(() => ok(true))); // 全部のアドレスで聞けること
   });
+}
+export async function freePort() {
+  for (let i = 0; i < 200; i += 1) {
+    const port = 20_000 + Math.floor(Math.random() * 12_000);
+    if (await canListen(port) && markPort(port)) return port;
+  }
+  throw new Error('no free port');
 }
 
 // fetch は URL の ".." を潰すので、生のパスを送れる node:http を使う。
@@ -44,7 +66,8 @@ export async function waitHealthy(port, child, name) {
     if (child.exitCode !== null) throw new Error(`${name} exited early (${child.exitCode})`);
     try {
       const res = await send(port, 'GET', '/api/health', {});
-      if (res.status === 200) return;
+      // 応えたのが自分の起動したサーバであること (同じ番号で別のサーバが応えていないか) を、待ち受けのログで確かめる
+      if (res.status === 200 && child.log().includes(`listening on http://localhost:${port}`)) return;
     } catch { /* まだ待ち受けていない */ }
     await new Promise((r) => setTimeout(r, 250));
   }

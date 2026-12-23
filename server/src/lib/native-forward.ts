@@ -57,9 +57,8 @@ const SCENE_WRITE_PATH = '/api/projects/_/layouts/_/scene-editor';
  * シーンの書き込みが C++ へ転送される構成か (forwarding は転送の middleware が有効か)。
  * この構成で Node 版まで届くのは C++ に繋がらないときだけ。ライブレビューの「シーンに反映」は
  * C++ 版がシーンの書き込みと同じトランザクションで行うので、Node 版は 409 revision_layout_apply_unavailable で断る (spec/feature/live-review.md §6)。
- * 管理イベントの送信は C++ 版も行うので、有効かどうかで変わらない (第 2 引数は index.ts が渡している間だけ残す)。
  */
-export function sceneWritesForwarded(forwarding: boolean, _managementEventsEnabled?: boolean): boolean {
+export function sceneWritesForwarded(forwarding: boolean): boolean {
   return forwarding && isNativeRoute('PUT', SCENE_WRITE_PATH);
 }
 

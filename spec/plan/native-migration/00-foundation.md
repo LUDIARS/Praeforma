@@ -56,7 +56,14 @@
 - OPTIONS (CORS の preflight)・HEAD・表に無いパスの応答を Node 版と同じにした。Origin の無い書き込みは、表に無いパスでも 403。
 - 複数人モードで起動できるようにした。PASETO の検証は Portus にある実装 (npm `paseto` 3.x と同じ条件) を使う。§0 の 4 (D6) は「Lapilli へ移して共有」なので、このまま Portus でよいかは確認中。`TokenVerifier` の後ろにあり、差し替えられる。
 - `db/pg` は、値に NUL があれば Postgres が拒んだときと同じ失敗 (500) にする。
-- `net/outbound` は、`accept` が無ければ fetch と同じ `*/*` を付ける。
+- `net/outbound` は、fetch が必ず付ける `accept: */*`・`accept-language`・`sec-fetch-mode`・`user-agent: node` を、指定が無ければ付ける。`accept-encoding` は付けない (圧縮された本文を解かない)。
+- HTTP のワーカーを 48 本、背景用のスレッドを 16 本にした。Node 版は外の応答や CLI を待つ間もほかの要求に答えるが、C++ のハンドラは待つ間スレッドを塞ぐため。`suites/11-integration.mjs` で、16 件が待っていても答えることを確かめる。
+- 停止するとき、外の応答・`claude`・git を待っている要求を打ち切る (`runtime` の `stop_flag`)。Node 版もすぐ終わる。
+- 背景のタイマーは、イベントループが動く前に頼まれてもループの上でだけ作る。待ち行列が満杯のときは掛け直す。
+- jsonb の列は、受ける本文と同じ 4096 段まで読む。
+- 設定が壊れていて起動できないとき (`PRAEFORMA_NOTION_SYNC_INTERVAL_SECONDS` など) は、理由を出して終了コード 2 で終わる。
+- 仕様の要件の読み取り (`lib/planning-requirements.ts`) は、Unity と Notion 同期が `routes/planning_requirements` を共に使う。
+- 突き合わせの道具のポートは、OS が自動で配る範囲の外から選び、並べて走らせた検査とも重ならないようにした。応えたのが自分の起動したサーバかも確かめる (前は、別の構成のサーバへ要求が届いて時々落ちた)。
 - `events::ManagementChange` に `origin` (human・ai・system。無ければ送信側が human) を足した。
 - Node の転送は、要求の元のパスのまま渡す (解いたパスから作ると、末尾の `%20` などが落ちて別の id になっていた)。
 - `llm_bad_json` に `detail.reason` が付いていなかったので、Node 版と同じ文言を付けた (`generation::extract` と画像の解析)。読み方も `JSON.parse` に合わせた (`parse_model_json`)。
@@ -70,4 +77,5 @@
   中身は返さず、画面・SDK・Unity はどれも呼ばない経路なので、範囲ごとの受け口は足さない。
 - 外部の応答が本文の途中で切れたときも、C++ 版は「繋がらない」と同じ扱い (`…_unreachable`)。Node 版は本文が読めない扱い (`…_bad_payload` など)。どちらも同じ status。見分けるには Portus の変更が要る。
 - 外部を待つ時間は、C++ 版は本文を読み終えるまで、Node 版は応答の頭が届くまでの所がある。応答の大きさは C++ 版だけ 16 MiB まで。
+- jsonb の値に数字だけのキーがあると、応答のキーの順が違うことがある (JS は数の昇順で先に並べる。C++ は保存された順)。値は同じ。
 - 対にならないサロゲートは、C++ 版では U+FFFD として保存・表示する (Node 版は `\ud83d` の表記で返すか、jsonb に入る所では 500)。

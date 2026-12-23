@@ -9,6 +9,7 @@
 #include "lapilli/text.hpp"
 #include "pf/config.hpp"
 #include "pf/http/static_web.hpp"
+#include "pf/runtime/runtime.hpp"
 #include "portus/url.hpp"
 
 namespace pf::net {
@@ -91,12 +92,16 @@ portus::FetchResponse request(const std::string& url, const Request& input) {
 	portus::FetchRequest req;
 	req.method = input.method;
 	req.headers = input.headers;
-	if (std::none_of(req.headers.begin(), req.headers.end(), [](const auto& h) { return lapilli::text::ascii_lower(h.first) == "accept"; }))
-		req.headers.emplace_back("accept", "*/*");	//fetch の既定
+	//fetch の既定。accept-encoding は付けない (圧縮された本文を解かないため)
+	for (const auto& [name, value] : { std::pair("accept", "*/*"), std::pair("accept-language", "*"), std::pair("sec-fetch-mode", "cors"), std::pair("user-agent", "node") }) {
+		if (std::none_of(req.headers.begin(), req.headers.end(), [&](const auto& h) { return lapilli::text::ascii_lower(h.first) == name; }))
+			req.headers.emplace_back(name, value);
+	}
 	req.body = input.body;
 	req.max_response_bytes = input.max_response_bytes;
 	req.return_redirects = true;	//3xx の扱いはここで決める
-	req.cancel = input.cancel;
+	req.ignore_body = input.ignore_body;
+	req.cancel = input.cancel ? input.cancel : stop_flag();
 	std::string target = url;
 	for (int hops = 0;; ++hops) {
 		const long long remaining = left();

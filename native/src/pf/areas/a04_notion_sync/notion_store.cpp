@@ -4,9 +4,9 @@
 #include <stdexcept>
 
 #include "lapilli/text.hpp"
-#include "pf/areas/a07_anatomia/planning_requirements.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/routes/planning_requirements.hpp"
 #include "pf/routes/revision_task_submit.hpp"
 #include "pf/routes/route_util.hpp"
 
@@ -218,7 +218,7 @@ std::vector<Disposition> Store::dispositions(const std::string& project_id) {
 
 Json Store::requirements(const std::string& project_id) {
 	auto db = http::open_db(app_);
-	return areas::a07::read_planning_requirements(*db, project_id);
+	return routes::read_planning_requirements(*db, project_id);
 }
 
 std::vector<Sprint> Store::sprints(const std::string& project_id, int limit, int offset) {

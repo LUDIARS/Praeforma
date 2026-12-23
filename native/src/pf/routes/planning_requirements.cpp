@@ -1,4 +1,4 @@
-#include "pf/areas/a07_anatomia/planning_requirements.hpp"
+#include "pf/routes/planning_requirements.hpp"
 
 #include <algorithm>
 #include <initializer_list>
@@ -13,7 +13,7 @@
 #include "pf/routes/spec_schemas.hpp"
 #include "pf/zod/zod.hpp"
 
-namespace pf::areas::a07 {
+namespace pf::routes {
 
 using lapilli::Json;
 

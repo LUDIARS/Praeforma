@@ -8,10 +8,10 @@
 #include <vector>
 
 #include "lapilli/text.hpp"
-#include "pf/areas/a07_anatomia/planning_requirements.hpp"
 #include "pf/areas/a07_anatomia/routes.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/routes/planning_requirements.hpp"
 #include "pf/routes/route_util.hpp"
 #include "pf/zod/zod.hpp"
 
@@ -85,7 +85,7 @@ Reply read_scene(const AppContext& app, RequestContext& ctx) {
 	std::set<std::string> bound;
 	for (const Json& binding : bindings) bound.insert(binding.at("specId").get<std::string>());
 	Json specs = Json::array();
-	for (Json& spec : read_planning_requirements(*db, pid, guid))
+	for (Json& spec : routes::read_planning_requirements(*db, pid, guid))
 		if (bound.count(spec.at("id").get<std::string>())) specs.push_back(std::move(spec));
 
 	Json fragments = Json::array();
@@ -123,7 +123,7 @@ Reply bind_spec(const AppContext& app, RequestContext& ctx) {
 	if (!input.success()) throw AppError::bad_request("invalid_scene_path");
 	const std::string guid = scene_guid(path_param(ctx, "guid")), spec = path_param(ctx, "specId");
 	auto find = db->prepare("SELECT id FROM specs WHERE project_id=? AND id=? AND deleted_at IS NULL");
-	find.bind_all(pid, bindable(spec));
+	find.bind_all(pid, spec);
 	if (!find.first([](const db::Row&) { return true; })) throw AppError::not_found("spec_not_found");
 	routes::in_transaction(*db, [&] {
 		std::size_t affected = 0;
@@ -143,7 +143,7 @@ Reply unbind_spec(const AppContext& app, RequestContext& ctx) {
 	routes::require_edit(authorize(*db, ctx, pid), edit_roles());
 	const std::string guid = scene_guid(path_param(ctx, "guid")), spec = path_param(ctx, "specId");
 	auto remove = db->prepare("DELETE FROM unity_scene_specs WHERE project_id=? AND scene_guid=? AND spec_id=?");
-	remove.bind_all(pid, guid, bindable(spec));
+	remove.bind_all(pid, guid, spec);
 	remove.run();
 	return json_reply(Json{ { "ok", true } });
 }

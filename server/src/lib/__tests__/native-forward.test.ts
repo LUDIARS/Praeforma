@@ -254,9 +254,9 @@ test('仕様修正タスクの画像は、C++ が付けた nosniff と CSP を�
 
 test('sceneWritesForwarded: "シーンに反映" is refused only while scene writes go to the C++ server (live-review §6)', async () => {
   const { sceneWritesForwarded } = await import('../native-forward.ts');
-  assert.equal(sceneWritesForwarded(true, false), true);
+  assert.equal(sceneWritesForwarded(true), true);
   // without forwarding (SQLite / no PRAEFORMA_NATIVE_URL) Node writes the scene
-  assert.equal(sceneWritesForwarded(false, false), false);
+  assert.equal(sceneWritesForwarded(false), false);
   // the C++ server sends management events too, so they do not keep scene writes on Node
-  assert.equal(sceneWritesForwarded(true, true), true);
+  assert.equal(sceneWritesForwarded(true), true);
 });

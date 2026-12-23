@@ -144,12 +144,13 @@ const liveReview = (layoutId) => ({
  * 受けたイベントを、構成によらない形にする。event_key は DB の行 (監査・断片・再構成) から計算し直して名前に置き換え、
  * observed_at はその行の時刻と同じかを見る。計算し直せないものはそのまま残るので差になる。
  */
-async function describeEvents(kit, requests) {
+export async function describeEvents(kit, requests, extra = []) {
   const rows = async (sql) => (await kit.db.query(sql)).rows;
   const sources = [
     ...(await rows('SELECT id, project_id, action, target_id, created_at FROM audit_log')).map((r) => ({ label: `audit ${r.action}`, change: `audit:${r.id}`, ...r })),
     ...(await rows('SELECT id AS target_id, project_id, created_at FROM spec_fragments')).map((r) => ({ label: 'fragment', change: 'fragment:created', ...r })),
     ...(await rows('SELECT id AS target_id, project_id FROM spec_reconstructions')).map((r) => ({ label: 'reconstruction', change: 'reconstruction:confirmed', ...r })),
+    ...extra,
   ];
   const known = new Map(sources.flatMap((s) => ['spec', 'scene', 'domain'].map((entity) =>
     [`pf:${entity}:${createHash('sha256').update(JSON.stringify([s.project_id, s.target_id, s.change])).digest('hex')}`, s])));

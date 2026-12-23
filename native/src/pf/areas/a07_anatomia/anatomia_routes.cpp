@@ -2,7 +2,6 @@
 //  Anatomia を待つ間は DB の接続を持たない (Node 版も問い合わせごとに借りて返す)
 #include <map>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -22,11 +21,6 @@ using namespace pf::http;
 const std::vector<std::string>& edit_roles() {
 	static const std::vector<std::string> roles = { "owner", "planner" };
 	return roles;
-}
-
-const std::string& bindable(const std::string& value) {
-	if (value.find('\0') != std::string::npos) throw std::runtime_error("invalid byte sequence for encoding \"UTF8\": 0x00");
-	return value;
 }
 
 namespace {
@@ -117,7 +111,7 @@ Reply match_domains(const AppContext& app, RequestContext& ctx) {
 		const auto match = anatomia::match_domain(d.name, catalog);
 		if (!match.exact) continue;
 		auto update = db->prepare("UPDATE \"domains\" SET \"anatomia_domain\" = ?, \"updated_at\" = ? WHERE \"domains\".\"id\" = ?");
-		update.bind_all(bindable(*match.exact), now_timestamp(), d.id);
+		update.bind_all(*match.exact, now_timestamp(), d.id);
 		update.run();
 		linked.push_back(Json{ { "domain_id", d.id }, { "anatomia_domain", *match.exact } });
 	}

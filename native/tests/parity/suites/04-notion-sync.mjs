@@ -12,7 +12,7 @@ const plain = (content) => ({ type: 'text', plain_text: content, text: { content
 const paragraph = (content, extra = {}) => ({ type: 'paragraph', paragraph: { rich_text: [text(content)] }, ...extra });
 
 /** ページ・ブロック・コメントを持つ Notion の代役。faults に入れたものは、当たった最初の要求で 1 回だけ使う。 */
-async function fakeNotion() {
+export async function fakeNotion() {
   const pages = new Map();
   const blocks = new Map();
   const comments = new Map();
@@ -438,8 +438,7 @@ async function failures(kit) {
     const before = notion.calls();
     const res = await p.run(label, 429);
     assert.equal(notion.calls() - before, calls);
-    // 見出しは、直接つないだ 2 つの構成で確かめる (本文の retryAt は 3 つとも比べている)
-    if (kit.mode !== 'fwd') assert.match(res.headers['retry-after'], /^[12]$/);
+    assert.match(res.headers['retry-after'], /^[12]$/);
   };
   notion.fail('POST', QUERY, { status: 429, headers: { 'retry-after': '2' } });
   await limited('rate limited', 1);

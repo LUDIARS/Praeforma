@@ -51,7 +51,7 @@ void require_live_scenes(db::Connection& db, const std::string& pid, const Json&
 		"AND \"layouts\".\"id\" IN (" + marks + "))");
 	stmt.bind_text(1, pid);
 	int index = 2;
-	for (const Json& id : scene_ids) stmt.bind_text(index++, bindable(id.get_ref<const std::string&>()));
+	for (const Json& id : scene_ids) stmt.bind_text(index++, id.get_ref<const std::string&>());
 	std::size_t live = 0;
 	stmt.for_each([&](const db::Row&) { ++live; });
 	if (live != scene_ids.size()) throw AppError::bad_request("scene_not_available");
@@ -60,7 +60,7 @@ void require_live_scenes(db::Connection& db, const std::string& pid, const Json&
 //saveDomainDefinition: project を錠で押さえ、版と場面が確かめたときのままなら書く
 void save(db::Connection& db, const std::string& pid, const std::string& did, const Json& input, double revision) {
 	std::size_t changed = 0;
-	const std::string& value = bindable(input.at("value").get_ref<const std::string&>());
+	const std::string& value = input.at("value").get_ref<const std::string&>();
 	const std::string scene_ids = lapilli::json::stringify(input.at("sceneIds"));
 	const Json& link = input.at("anatomiaDomain");
 	routes::in_transaction(db, [&] {
@@ -74,7 +74,7 @@ void save(db::Connection& db, const std::string& pid, const std::string& did, co
 		update.bind_text(1, input.at("kind").get<std::string>());
 		update.bind_text(2, value);
 		update.bind_text(3, scene_ids);
-		if (link.is_null()) update.bind_null(4); else update.bind_text(4, bindable(link.get_ref<const std::string&>()));
+		if (link.is_null()) update.bind_null(4); else update.bind_text(4, link.get_ref<const std::string&>());
 		update.bind_number(5, revision + 1);
 		update.bind_text(6, now_timestamp());
 		update.bind_text(7, did);
@@ -103,7 +103,7 @@ Reply save_definition(const AppContext& app, RequestContext& ctx) {
 		revision = input.at("expectedRevision").get<double>();
 		auto stmt = db->prepare("SELECT \"definition_revision\", \"definition_kind\", \"anatomia_domain\" FROM \"domains\" "
 			"WHERE (\"domains\".\"id\" = ? AND \"domains\".\"project_id\" = ?) LIMIT ?");
-		stmt.bind_all(bindable(did), pid, 1);
+		stmt.bind_all(did, pid, 1);
 		const auto before = stmt.first([](const db::Row& row) {
 			return Before{ std::stod(std::string(row.text(0))), row.optional_text(1), row.optional_text(2) };
 		});

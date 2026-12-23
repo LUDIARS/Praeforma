@@ -52,7 +52,7 @@ import { makeStudioRouter } from './routes/studio.ts';
 import { makeTransitionRouter } from './routes/transitions.ts';
 import { makeSceneMapRouter } from './routes/scene-map.ts';
 import { makeProjectEventsRouter } from './routes/project-events.ts';
-import { isManagementEventsEnabled, startManagementEvents } from './lib/management-events.ts';
+import { startManagementEvents } from './lib/management-events.ts';
 import { makeExportRouter } from './routes/export.ts';
 import { makeBranchSnapshotRouter } from './routes/branch-snapshot.ts';
 import { makeConversationRouter } from './routes/conversations.ts';
@@ -211,12 +211,16 @@ app.route('/api/projects/:pid/spec-sprints', makeSpecSprintRouter());
 // ライブレビューの仕様修正タスク (spec/feature/live-review.md)。転送する構成では C++ 版が応え (NATIVE_ROUTES)、
 // ここは転送しない構成と C++ に繋がらないときの受け口。「シーンに反映」はシーンの書き込みを C++ へ転送している構成では断る (§6)
 app.route('/api/projects/:pid/revision-tasks', makeRevisionTaskRouter({
-  sceneWritesForwarded: () => sceneWritesForwarded(nativeForwarding, isManagementEventsEnabled()),
+  sceneWritesForwarded: () => sceneWritesForwarded(nativeForwarding),
 }));
 app.route('/api/projects/:pid/notion-sync', makeNotionSyncRouter(notionSync));
 app.route('/api/projects/:pid/unity-scene-specs', makeUnitySceneSpecRouter());
 app.route('/api/projects/:pid/manuals', makeManualRouter(config.claudeBin));
-app.route('/api/projects/:pid/concept-sheets', makeConceptSheetRouter(conceptSheetWriter, conceptSheetJobs, conceptSheetAutoUpdater));
+app.route('/api/projects/:pid/concept-sheets', makeConceptSheetRouter(conceptSheetWriter, conceptSheetJobs, {
+  scheduledAt: (projectId) => conceptSheetAutoUpdater.scheduledAt(projectId),
+  // C++ が自動更新を受け持つ構成では、C++ に繋がらず Node で答えたときも予約しない (二重に作らない)
+  notifyChange: onMaterialChange,
+}));
 app.route('/api/projects/:pid/constraints', makeProjectConstraintRouter(onMaterialChange));
 app.route('/api/projects/:pid/visuals', makeProjectVisualRouter(onMaterialChange));
 app.route('/api/projects/:pid/assets', makeAssetRouter(config.publicUrl));

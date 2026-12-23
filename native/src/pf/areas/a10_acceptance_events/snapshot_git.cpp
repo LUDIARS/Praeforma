@@ -8,6 +8,7 @@
 #include "lapilli/text.hpp"
 #include "pf/areas/a10_acceptance_events/snapshot_files.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/runtime/runtime.hpp"
 
 namespace pf::branch_snapshot {
 
@@ -27,7 +28,7 @@ std::optional<std::string> git(const std::filesystem::path& repo_dir, std::vecto
 	spec.timeout = std::chrono::seconds(30);
 	spec.max_stdout = kMaxOutput;
 	spec.max_stderr = kMaxOutput;
-	const auto result = lapilli::process::run(spec);
+	const auto result = lapilli::process::run(spec, stop_flag().get());
 	if (!result.ok()) return std::nullopt;
 	return lapilli::text::sanitize_utf8(result.out);
 }

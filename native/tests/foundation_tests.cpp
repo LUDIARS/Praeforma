@@ -169,6 +169,39 @@ TEST_CASE("runtime: 繰り返しは重ならず、停止は仕事の終わりを
 	CHECK_EQ(ticks.load(), at_stop);
 }
 
+TEST_CASE("runtime: ループが動く前に頼んだタイマーも、動き出してから 1 回ずつ動く") {
+	portus::EventLoop loop;
+	Runtime runtime(loop);
+	std::atomic<int> once{ 0 }, ticks{ 0 };
+	std::vector<std::thread> callers;
+	for (int i = 0; i < 8; ++i) callers.emplace_back([&] {
+		for (int n = 0; n < 50; ++n) runtime.after("once", 1ms, [&] { ++once; });
+	});
+	runtime.every("tick", 5ms, [&] { ++ticks; });
+	for (auto& caller : callers) caller.join();
+	CHECK_EQ(once.load(), 0);
+	std::thread runner([&] { loop.run(); });
+	std::this_thread::sleep_for(300ms);
+	loop.stop();
+	runner.join();
+	runtime.stop();
+	CHECK_EQ(once.load(), 400);
+	CHECK(ticks.load() >= 3);
+}
+
+TEST_CASE("runtime: 背景の待ち行列が満杯でも、時刻の来た仕事は後で動く") {
+	portus::LoopThread loop;
+	Runtime runtime(loop.loop(), 1);
+	std::atomic<bool> release{ false }, fired{ false };
+	while (runtime.submit("fill", [&] { while (!release) std::this_thread::sleep_for(1ms); })) {}
+	runtime.after("late", 1ms, [&] { fired = true; });
+	std::this_thread::sleep_for(50ms);
+	release = true;
+	for (int i = 0; i < 200 && !fired; ++i) std::this_thread::sleep_for(10ms);
+	CHECK(fired.load());
+	runtime.stop();
+}
+
 TEST_CASE("outbound: 転送の追い方と失敗の文言は Node の fetch と同じ") {
 	Upstream up;
 	net::Request with_token;
@@ -214,6 +247,21 @@ TEST_CASE("outbound: accept が無ければ fetch の既定を付ける") {
 	CHECK_EQ(net::request(up.base + "/accept", request).body, std::string("*/*"));
 	request.headers = { { "Accept", "text/plain" } };
 	CHECK_EQ(net::request(up.base + "/accept", request).body, std::string("text/plain"));
+}
+
+TEST_CASE("outbound: 停止の印が立つと、応答を待つ要求を打ち切る") {
+	Upstream up;
+	std::thread stopper([] {
+		std::this_thread::sleep_for(50ms);
+		*stop_flag() = true;
+	});
+	const auto started = std::chrono::steady_clock::now();
+	const std::string failure = outbound_failure(up.base + "/slow");
+	const auto took = std::chrono::steady_clock::now() - started;
+	stopper.join();
+	*stop_flag() = false;
+	CHECK_EQ(failure, std::string("AbortError: This operation was aborted"));
+	CHECK(took < 300ms);
 }
 
 TEST_CASE("anatomia: matchDomain") {
