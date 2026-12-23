@@ -85,7 +85,8 @@ const behavior = ${behavior.toString()};
   process.exit(code);
 })();
 `, { mode: 0o700 });
-  return { bin, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []) };
+  // 書いている途中で読むと最後の行が切れているので、改行まで書き終えた行だけを読む
+  return { bin, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line)) : []) };
 }
 
 /** 複数人モードの Cernere の代役: 公開鍵の配布と、PASETO v4.public の token の発行。鍵はその場で作って捨てる。 */
