@@ -84,22 +84,18 @@ zod::SchemaPtr layout_schema() {
 	return object({{"candidates", array(candidate, 1, 8)}})->strict();
 }
 Json vision_result(const std::string& raw) {
-	try {
-		auto record = lapilli::json::parse(raw);
-		if (!record.is_object())
-			throw AppError("llm_bad_json", 502);
-		if (record["is_error"] == true || record["subtype"] == "error")
-			throw AppError("llm_failed", 502,
-						   Json{{"result", record["result"].is_string() ? record["result"].get<std::string>() : ""}});
-		if (record.contains("structured_output"))
-			return record.at("structured_output");
-		if (record["result"].is_string())
-			return lapilli::json::parse(record["result"].get<std::string>());
-	} catch (const AppError&) {
-		throw;
-	} catch (const std::exception&) {
-	}
-	throw AppError("llm_bad_json", 502);
+	const auto record = parse_model_json(raw);
+	if (!record.is_object())
+		throw AppError("llm_bad_json", 502);
+	const auto field = [&](const char* key) { return record.contains(key) ? record.at(key) : Json(); };
+	const auto result = field("result");
+	if (field("is_error") == true || field("subtype") == "error")
+		throw AppError("llm_failed", 502, Json{{"result", result.is_string() ? result.get<std::string>() : ""}});
+	if (record.contains("structured_output"))
+		return record.at("structured_output");
+	if (!result.is_string())
+		throw AppError("llm_bad_json", 502);
+	return parse_model_json(result.get<std::string>());
 }
 } // namespace
 // Retain the last part of each name. File contents are never converted to UTF-8.
