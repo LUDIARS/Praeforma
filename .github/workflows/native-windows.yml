@@ -51,8 +51,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 突き合わせは Postgres だけを使う。better-sqlite3 はソースからのビルドになり、ランナーの Visual Studio を見つけられないので作らない
       - name: Node dependencies
-        run: npm ci --include=dev
+        run: npm ci --include=dev --ignore-scripts
       - name: Build web
         run: npm run build:web
       - name: CLI parity
