@@ -9,8 +9,8 @@ namespace pf::collab {
 
 namespace {
 
-//入れ子の上限 (json/js_parse と同じ値。V8 は事実上無制限で、これはスタックを守るため)
-constexpr std::size_t max_depth = 4096;
+//入れ子の上限 (Node 版の ws/collab.ts と同じ)
+constexpr std::size_t max_depth = 1000;
 
 std::optional<std::string> string_member(const portus::Json& value, std::string_view key) {
 	const portus::Json* member = value.find(key);
