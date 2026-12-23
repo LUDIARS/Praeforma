@@ -1055,6 +1055,12 @@ Reply create_widget(const AppContext& app, RequestContext& ctx) {
 
 }
 
+void check_transition_refs(Connection& db, const std::string& pid, const std::string& from, const std::optional<std::string>& source,
+	const std::string& to) {
+	validate_transition_refs(db, pid, from, source, to);
+}
+std::string require_ui_domain(Connection& db, const std::string& pid) { return ensure_ui_domain(db, pid); }
+
 std::vector<portus::RouteDef> write_core_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> r;
 	const std::string base = "/api/projects/{pid}";
