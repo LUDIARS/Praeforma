@@ -55,7 +55,7 @@ Node 版だけに残るのは、`server/scripts/` の道具 (migration、SQLite 
 
 - Portus を `19a7c02` へ上げた。残り全部を受けるルートと、末尾の `/` の区別・HEAD をルータの設定で受けられるので、静的配信の段数ごとの表をやめた。`portus::postgres` は使わない (新しい Lorica が要る)。
 - OPTIONS (CORS の preflight)・HEAD・表に無いパスの応答を Node 版と同じにした。Origin の無い書き込みは、表に無いパスでも 403。
-- 複数人モードで起動できるようにした。PASETO の検証は Portus にある実装 (npm `paseto` 3.x と同じ条件) を使う。§0 の 4 (D6) は「Lapilli へ移して共有」なので、このまま Portus でよいかは確認中。`TokenVerifier` の後ろにあり、差し替えられる。
+- 複数人モードで起動できるようにした。PASETO の検証は Portus にある実装 (npm `paseto` 3.x と同じ条件) を使う。Portus のまま使うと決めた (native-migration.md §0 の 9)。`TokenVerifier` の後ろにあり、差し替えられる。
 - `db/pg` は、値に NUL があれば Postgres が拒んだときと同じ失敗 (500) にする。
 - `net/outbound` は、fetch が必ず付ける `accept: */*`・`accept-language`・`sec-fetch-mode`・`user-agent: node` を、指定が無ければ付ける。`accept-encoding` は付けない (圧縮された本文を解かない)。
 - HTTP のワーカーを 48 本、背景用のスレッドを 16 本にした。Node 版は外の応答や CLI を待つ間もほかの要求に答えるが、C++ のハンドラは待つ間スレッドを塞ぐため。`suites/11-integration.mjs` で、16 件が待っていても答えることを確かめる。

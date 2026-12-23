@@ -10,7 +10,7 @@
 2. 画面 (`web/`) は移植しない。ビルド済み `web/dist` を C++ が配信する。
 3. Genius (Gn) 連携は使っていないので移植しない。Node 版からも削除する (#18、2026-12-14)。
 4. それ以外は §6 の推奨どおり: 個人用モードを先に移す (D2、保存先は 6. で Postgres に変えた)、Node 版の退役は全ルートの一致と実運用 1 週間の後 (D4)、
-   augur 契約は移した関数ごとに C++ の ctest へ移す (D5)、PASETO は Lapilli へ移して共有する (D6、Lapilli 側の PR は段5で)。
+   augur 契約は移した関数ごとに C++ の ctest へ移す (D5)、PASETO の検証の置き場 (D6) は 9. で Portus に決めた。
 5. D3 (移行中の振り分け) は「C++ を前段に置く」から**「Node 版を前段に置き、移したルートだけを C++ へ転送する」**に変えた。
    Portus のルータは段数の決まったパスしか一致させず (ワイルドカード無し)、ハンドラに生のクエリ文字列を渡さないので、
    移していない任意のルートをそのまま Node 版へ中継できない。Node 版 (Hono) なら転送の middleware を足すだけで済む。
@@ -39,6 +39,8 @@
    - 今の Node 版の挙動をそのまま写す (直すなら Node と C++ を同じ PR で、別に決めてから)。
    - 切り替え (catalog・README の起動口)、個人データの SQLite から Postgres への移し替え、Node 版の削除は含めない。D4 のとおり、全ルートの一致と実運用の後に決める。
    - SDK と同梱クライアント (`libraries/`・`Packages/jp.ludiars.praeforma`・Ergo の `ergo_live_review`) は移さない。C++ に直接つないでも同じに動くことを `native/tests/parity/suites/00-sdk.mjs` で確かめる。
+9. (2026-12-24) **PASETO の検証は Portus の実装を使う** (D6、K.M.「Portus のまま」)。当初の「Lapilli へ移して共有」はやめ、Lapilli 側の PR は出さない。
+   Portus に npm `paseto` 3.x と同じ条件の検証があり、段5 の土台がすでにそれを使っている (`native/src/pf/areas/a01_auth_projects/paseto.*`)。コードは変えない。
 
 段の状態:
 
@@ -168,7 +170,7 @@ npm 依存で置き換えが要るもの:
 | hono・@hono/node-server・hono/body-limit・hono/cors | 全ルート | Portus `HttpServer` / `RouteDef` / 本文上限 / ミドルウェア |
 | ws | `/ws/edit` (presence・op broadcast・ping) | Portus `http_websocket` (同一ポート) |
 | drizzle-orm・better-sqlite3・pg | 永続化 | libpq (§0 の 6。SQLite は移さない) |
-| paseto | Cernere トークン検証 (複数人モード) | Discutere の `cernere_service_token/paseto_v4_public` を Lapilli へ移して共有 |
+| paseto | Cernere トークン検証 (複数人モード) | Portus の PASETO の検証 (§0 の 9) |
 | zod | 入力検証 (39 ファイル) | 手書きの検証関数。エラー応答の JSON の形は今のまま |
 | ulid | ID 採番 | 自前 (Crockford base32 + 単調性)。既存 ID と同じ形式 |
 | @ludiars/one-shot・node:child_process | `claude -p` (scene-editor・spec-versions・manuals・domain-proposals・conversations・llm-vision)、git (branch-snapshot)、astra-cli | Lapilli native `one_shot` / `process`、または Portus 側の子プロセス (§6 D1 で決める) |
@@ -220,7 +222,7 @@ native/
 | D3 | 移行方式 | (決定は §0 の 5) 当初の推奨は C++ を前段にして未移植ルートを Node へ転送 | 全部移してから一度に切り替え |
 | D4 | Node 版の退役 | 全ルートの parity と 1 週間の実運用で問題が無ければ `server/` の TS を消す。`server/scripts` の migrate・sqlite-to-postgres は退役まで Node のまま | Postgres の複数人経路が移るまで `server/` を残し続ける |
 | D5 | augur 契約 (log-weaver observe 18 件) | 対象関数を C++ に移したら契約も C++ の ctest に移し、`augur.contracts.json` から外す | Augur に C++ 対応を入れる (Augur リポ側の作業) |
-| D6 | PASETO の置き場 | Discutere の実装を Lapilli へ移して Pf と Discutere で共有 (Lapilli 側の PR) | Pf にコピー |
+| D6 | PASETO の置き場 | (決定は §0 の 9) **Portus の実装を使う** | 当初の推奨は Discutere の実装を Lapilli へ移して Pf と Discutere で共有。ほかに Pf にコピー |
 
 ## 7. 段 (1 段 = 1 PR 以上。完了条件は Node 版との一致)
 
@@ -245,14 +247,14 @@ native/
 | リポ | 用途 | このセッションでの扱い |
 |---|---|---|
 | LUDIARS/Portus | HTTP/WS 基盤 (D1) | 読んだ (公開リポ)。採用時は `native/` から固定 commit で取り込む |
-| LUDIARS/Lapilli | sqlite・one-shot・process。Pf の `lib/lapilli` サブモジュール | 読んだ。PASETO を移すなら Lapilli 側に PR (D6) |
+| LUDIARS/Lapilli | sqlite・one-shot・process。Pf の `lib/lapilli` サブモジュール | 読んだ。PASETO は移さない (§0 の 9) |
 | LUDIARS/Lorica | 入力上限・hardening | 読んだ |
 | LUDIARS/Discutere | PORTING.md の規約、PASETO v4.public の実装 | 読んだ |
 | LUDIARS/Actio | Portus + libpq の前例。Pf API の利用者 | 読んだ |
 | LUDIARS/Excubitor | 段の切り方・parity の前例。catalog の起動側 | 読んだ |
 | LUDIARS/Concordia | Pf API の利用者 (gen5-flow の仕様同期など) | 読んだ。API を変えないので変更は不要の見込み |
 
-Lapilli / Discutere へ書き込むのは D6 を決めてから。
+D6 は Portus に決めたので (§0 の 9)、PASETO のために Lapilli / Discutere へ書き込むことはない。
 
 ## 9. 見積もりの目安
 
