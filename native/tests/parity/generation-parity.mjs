@@ -1,15 +1,16 @@
 // write-parity.mjs から実行。使い捨ての DB、偽 CLI、ループバックの Anatomia 代役だけを使う。
-import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
-import { freePort, start, waitHealthy, migrate, serverRequire, repoRoot } from './lib.mjs';
+import { cliFile, freePort, start, waitHealthy, migrate, serverRequire, repoRoot } from './lib.mjs';
 async function run(mode, pg, executable, normalize) {
   const transcript = { responses: {} };
   const work = mkdtempSync(join(tmpdir(), 'pf-node-golden-'));
-  const bin = join(work, 'mock CLI');
+  const bin = join(work, '模擬 CLI', 'claude'); // 日本語と空白を含む場所
+  mkdirSync(dirname(bin), { recursive: true });
   const fake = async () => {
     process.stdin.setEncoding('utf8');
     let text = '';
@@ -109,7 +110,7 @@ async function run(mode, pg, executable, normalize) {
     await new Promise((r) => setTimeout(r, 800));
     console.log(JSON.stringify({ parts: [item, { ...item, evidence: 'absent' }] }));
   };
-  writeFileSync(bin, '#!/usr/bin/env node\n(' + fake.toString() + ')();\n', { mode: 0o700 });
+  writeFileSync(cliFile(bin), '#!/usr/bin/env node\nprocess.argv[1] = ' + JSON.stringify(bin) + ';\n(' + fake.toString() + ')();\n', { mode: 0o700 });
   const mock = createServer((req, res) => {
     if (req.url !== '/api/projects/Fixture/domain-organization') return res.writeHead(404).end();
     res.end(

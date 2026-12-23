@@ -25,8 +25,8 @@ function claude(work) {
     started: () => existsSync(`${cli.bin}.started`),
     release: () => writeFileSync(`${cli.bin}.release`, ''),
     async missing(run) {
-      renameSync(cli.bin, `${cli.bin}.away`);
-      try { await run(); } finally { renameSync(`${cli.bin}.away`, cli.bin); }
+      renameSync(cli.file, `${cli.file}.away`);
+      try { await run(); } finally { renameSync(`${cli.file}.away`, cli.file); }
     },
   };
 }

@@ -18,7 +18,7 @@
 | 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 移植済み [記録](10-acceptance-events.md) |
 
 2026-12-23 に 10 の範囲がすべて `feat/cpp-native` に入った。Node 版の API のルートはすべて転送の表 (`server/src/lib/native-routes/`) にある (`/api/health` は両方が自分で答える)。
-Node 版だけに残るのは、`server/scripts/` の道具 (migration、SQLite から Postgres への写しなど) と `env-cli` (Infisical)。
+`server/scripts/` の道具のうち、migrate・db-init・写しの書き出しも C++ に移した ([11-tools.md](11-tools.md))。Node 版だけに残るのは、SQLite から Postgres への写しと `env-cli` (Infisical)、Node のビルド用の道具。
 
 ## 1 つの範囲が持つファイル
 

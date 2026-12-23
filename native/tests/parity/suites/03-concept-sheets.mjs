@@ -49,7 +49,7 @@ function setup({ work }, extra = {}, helperEnv = {}) {
   const tmp = join(work, 'tmp');
   mkdirSync(tmp, { recursive: true });
   const cli = fakeCli(work, 'codex', codex);
-  return { cli, tmp, helperEnv, env: { PRAEFORMA_CODEX_BIN: cli.bin, TMPDIR: tmp, LUDIARS_ONESHOT_MODEL_ASTRA: 'gpt-parity-astra', LUDIARS_MODEL_ROLES_FILE: join(work, 'no-roles.json'), OPENAI_API_KEY: 'must-not-reach-the-cli', ...extra } };
+  return { cli, tmp, helperEnv, env: { PRAEFORMA_CODEX_BIN: cli.bin, TMPDIR: tmp, TMP: tmp, TEMP: tmp, LUDIARS_ONESHOT_MODEL_ASTRA: 'gpt-parity-astra', LUDIARS_MODEL_ROLES_FILE: join(work, 'no-roles.json'), OPENAI_API_KEY: 'must-not-reach-the-cli', ...extra } };
 }
 
 /** 1 つの project に対する手順の道具。 */
@@ -57,7 +57,7 @@ function tools(kit, auth = {}) {
   const { cli, tmp } = kit.setup;
   const req = (label, method, path, status, body, extra = {}) => kit.request(label, { method, path, status, body, headers: auth, ...extra });
   const json = async (path) => { const res = await send(kit.targetPort, 'GET', path, { ...kit.defaultHeaders, ...auth }); assert.equal(res.status, 200, `${path}: ${res.body}`); return JSON.parse(res.body); };
-  const clean = (value) => JSON.stringify(value).replace(/pf-astra-\w{6}/g, 'pf-astra-<tmp>');
+  const clean = (value) => JSON.stringify(value).replace(/pf-astra-\w+/g, 'pf-astra-<tmp>');
   const idle = async (P, label) => {
     await kit.until(`${label} settles`, async () => (await json(`${P}/concept-sheets/generation`)).job?.state !== 'running', 20_000);
     await req(`${label}: status`, 'GET', `${P}/concept-sheets/generation`, 200);
@@ -175,11 +175,11 @@ async function local(kit) {
     await idle(P, name);
     t.calls(name);
   }
-  const { bin } = kit.setup.cli;
-  renameSync(bin, `${bin}.away`);
+  const { file } = kit.setup.cli;
+  renameSync(file, `${file}.away`);
   await generate('no cli', P, uuid(1), { expectedRevision: 3, visualIds: 'keep' });
   await idle(P, 'no cli');
-  renameSync(`${bin}.away`, bin);
+  renameSync(`${file}.away`, file);
   await saveUx(kit, Q, { catchcopy: '星を & 植える' });
   await generate('id used by another project', Q, uuid(1), { visualIds: [other.id] });
   await idle(Q, 'id used by another project');

@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "pf/areas/areas.hpp"
+#include "pf/cli/cli.hpp"
 #include "pf/config.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
@@ -21,7 +22,10 @@ namespace {
 portus::EventLoop* g_loop = nullptr;
 }
 
-int main() {
+int main(int argc, char** argv) {
+	//引数があれば一回限りのコマンド (migrate・db-init・snapshot)。無ければサーバ
+	if (argc > 1) return pf::cli::run(pf::cli::utf8_args(argc, argv));
+
 	portus::Logger log = portus::logger_from_env("praeforma");
 	portus::install_terminate_handler(log);
 

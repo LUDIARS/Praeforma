@@ -6,7 +6,7 @@ Node 版 `server/` の C++ 移植。計画と段の状態は [`spec/plan/native-
 (SQLite の構成では起動を止める。終了コード 2)。複数人モードは Cernere の PASETO を検証する (`CERNERE_BASE_URL`)。
 
 API のルートはすべて移した。表は `server/src/lib/native-routes/`、範囲ごとの記録と Node 版との差は [spec/plan/native-migration/00-foundation.md](../spec/plan/native-migration/00-foundation.md)。普段の起動口はまだ Node 版 (切り替えは段6)。
-DB の表を作るのは Node 版の migration (`npm run migrate -w server`、段6まで Node)。native は既にある Postgres を読む。
+DB の表は `praeforma-native migrate` か Node 版の `npm run migrate -w server` で作る (同じ SQL と記録を使うので、どちらでもよい)。
 
 ## 依存
 
@@ -32,13 +32,15 @@ ctest --test-dir build-native --output-on-failure
 # Node 版との応答突き合わせ (npm ci と npm run build:web の後)。使い捨ての Postgres クラスタを立てて migration を当てる
 node native/tests/parity/local-parity.mjs --native build-native/praeforma-native [--pg-bindir /usr/lib/postgresql/16/bin]
 node native/tests/parity/write-parity.mjs --native build-native/praeforma-native
+# 一回限りのコマンド (migrate・db-init・snapshot)
+node native/tests/parity/cli-parity.mjs --native build-native/praeforma-native
 # 範囲ごとの突き合わせ (SDK・複数人モードを含む)。--only 04 のように選べる
 node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
 ```
 
 ### Windows
 
-GitHub Actions (`.github/workflows/native-windows.yml`) の MSVC でビルドと ctest を流している。要るもの:
+GitHub Actions (`.github/workflows/native-windows.yml`) の MSVC で、ビルド・ctest・Node 版との突き合わせ (Linux と同じ 4 本) を流している。要るもの:
 
 - Visual Studio (C++) と CMake
 - OpenSSL 3 と PostgreSQL の配布物 (libpq)。`find_package` が標準の置き場所から見つける
@@ -50,6 +52,8 @@ cmake --build build-native --config Release --parallel
 ctest --test-dir build-native -C Release --output-on-failure
 ```
 
+突き合わせの道具には `--pg-bindir <PostgreSQL の bin>` を渡す (環境変数 `PGBIN` があれば要らない)。
+
 動かすときは、ICU の `bin64`・PostgreSQL の `bin`・OpenSSL の `bin` を `PATH` に入れるか、DLL を実行ファイルと同じフォルダに置く。
 PostgreSQL の include には別の版の ICU のヘッダが入っているので、CMake で上の ICU を先に見せている。
 
@@ -57,6 +61,14 @@ PostgreSQL の include には別の版の ICU のヘッダが入っているの�
 
 ```sh
 PRAEFORMA_LOCAL_MODE=1 PRAEFORMA_LOCAL_STORAGE=postgres PRAEFORMA_DATABASE_URL=postgres://… PRAEFORMA_PORT=8890 build-native/praeforma-native
+```
+
+一回限りのコマンド (引数を付けるとサーバは起動しない。[記録](../spec/plan/native-migration/11-tools.md)):
+
+```sh
+PRAEFORMA_DB_ADMIN_URL=postgres://… PRAEFORMA_DATABASE_URL=postgres://… praeforma-native db-init   # role と database を作る
+PRAEFORMA_DATABASE_URL=postgres://… praeforma-native migrate                                       # 表を作る・更新する
+praeforma-native snapshot --project <pid> --url <Praeforma の URL> [--dir <作業ツリー>]              # 設計データの写しを .praeforma/ へ
 ```
 
 環境変数は Node 版と同じ (`PRAEFORMA_PORT`・`PRAEFORMA_PUBLIC_URL`・`PRAEFORMA_ALLOWED_ORIGINS`・`PRAEFORMA_LOCAL_STORAGE`・

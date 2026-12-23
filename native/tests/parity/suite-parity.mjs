@@ -80,7 +80,9 @@ async function runMode(suite, mode, pg, base) {
     children.push(node);
     await waitHealthy(nodePort, node, `node(${mode})`);
     const targetPort = mode === 'native' ? nativePort : nodePort;
-    const replace = new Map([[`127.0.0.1:${targetPort}`, '<server>'], [`localhost:${targetPort}`, '<server>'], [work, '<work>'],
+    // Windows のパスは、JSON の中では \ が重なる (JSON の中の JSON ではさらに重なる)
+    const inJson = (text) => JSON.stringify(text).slice(1, -1);
+    const replace = new Map([[`127.0.0.1:${targetPort}`, '<server>'], [`localhost:${targetPort}`, '<server>'], [inJson(inJson(work)), '<work>'], [inJson(work), '<work>'], [work, '<work>'],
       ...(setup.replace ?? [])]);
     if (cernere) {
       // 公開鍵の取得は起動と並んで走る。届くまでは正しい token も 401 になるので待つ

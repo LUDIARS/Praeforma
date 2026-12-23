@@ -52,5 +52,5 @@ README、対応する feature 仕様、既存 routes を照合して変更する
 - `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` を使う
 - skippable error codes (42P07 / 42701 等) は runner が吸収する
 
-`npm run migrate -w server` で順次適用。 `schema_migrations` テーブルで
+`npm run migrate -w server` か `praeforma-native migrate` で順次適用。 `schema_migrations` テーブルで
 重複実行を防止。

@@ -11,6 +11,7 @@
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
+#include "pf/routes/acceptance_summary.hpp"
 #include "pf/routes/route_util.hpp"
 #include "pf/zod/zod.hpp"
 
@@ -190,11 +191,7 @@ Reply summary(const AppContext& app, RequestContext& ctx) {
 	Connection& db = *lease;
 	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, all_roles());
-	struct Run {
-		std::string id, status, started_at;
-		Json finished_at;
-	};
-	std::vector<Run> runs;
+	std::vector<AcceptanceRun> runs;
 	//Node 版は 4 列だけ読む。行と並びは同じなので全列を読んで使う
 	auto stmt = db.prepare(db::select_from(db::acceptance_runs()) +
 		" WHERE \"acceptance_runs\".\"project_id\" = ? ORDER BY \"acceptance_runs\".\"started_at\" asc");
@@ -203,60 +200,16 @@ Reply summary(const AppContext& app, RequestContext& ctx) {
 		const Json row = db::read_row(r, db::acceptance_runs());
 		runs.push_back({ row.at("id").get<std::string>(), row.at("status").get<std::string>(), row.at("startedAt").get<std::string>(), row.at("finishedAt") });
 	});
-	//pickLatestRun: started_at (ms。ISO の文字列の順と同じ) が新しいもの、同じなら id の大きいもの
-	const Run* latest = nullptr;
-	for (const Run& run : runs) {
-		if (!latest || run.started_at > latest->started_at ||
-			(run.started_at == latest->started_at && lapilli::text::js_compare(run.id, latest->id) > 0)) {
-			latest = &run;
-		}
-	}
-	Json by_status = Json::object();
-	for (const Run& run : runs) by_status[run.status] = Json(by_status.value(run.status, 0.0) + 1);
-	Json tally = Json::object();
-	double passed = 0, failed = 0, blocked = 0, pending = 0, total = 0;
-	if (latest) {
+	std::vector<std::string> statuses;
+	if (const AcceptanceRun* latest = pick_latest_run(runs)) {
 		auto res = db.prepare("SELECT \"status\" FROM \"acceptance_results\" WHERE \"acceptance_results\".\"run_id\" = ?");
 		res.bind_all(latest->id);
-		res.for_each([&](const db::Row& r) {
-			const std::string status(r.text(0));
-			++total;
-			if (status == "pass") ++passed;
-			else if (status == "fail") ++failed;
-			else if (status == "error") ++blocked;
-			else ++pending;
-		});
+		res.for_each([&](const db::Row& r) { statuses.emplace_back(r.text(0)); });
 	}
-	tally["total"] = Json(total);
-	tally["passed"] = Json(passed);
-	tally["failed"] = Json(failed);
-	tally["blocked"] = Json(blocked);
-	tally["pending"] = Json(pending);
-	//readSpecVersionHead: 版がまだ無ければ 0.0.0
-	std::string version = "0.0.0";
-	auto head = db.prepare("SELECT major::text, minor::text, patch::text FROM spec_version_heads WHERE project_id = ?");
-	head.bind_all(pid);
-	head.first([&](const db::Row& r) {
-		version = std::string(r.text(0)) + "." + std::string(r.text(1)) + "." + std::string(r.text(2));
-		return 0;
-	});
-	Json body = Json::object();
-	body["projectId"] = pid;
-	body["runs"] = Json{ { "total", Json(static_cast<double>(runs.size())) }, { "byStatus", std::move(by_status) } };
-	if (latest) {
-		Json run = Json::object();
-		run["id"] = latest->id;
-		run["status"] = latest->status;
-		run["startedAt"] = latest->started_at;
-		run["finishedAt"] = latest->finished_at;
-		run["version"] = nullptr;
-		body["latestRun"] = std::move(run);
-	} else {
-		body["latestRun"] = nullptr;
-	}
-	body["results"] = std::move(tally);
-	body["specVersion"] = version;
-	return json_reply(body);
+	auto version = db.prepare("SELECT major::text, minor::text, patch::text FROM spec_version_heads WHERE project_id = ?");
+	version.bind_all(pid);
+	const auto head = version.first([](const db::Row& r) { return std::array<std::string, 3>{ std::string(r.text(0)), std::string(r.text(1)), std::string(r.text(2)) }; });
+	return json_reply(summarize_acceptance(pid, runs, statuses, head));
 }
 
 }

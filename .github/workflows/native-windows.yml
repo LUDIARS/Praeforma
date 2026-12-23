@@ -1,10 +1,10 @@
-# Praeforma native (C++, native/): Windows (MSVC) でのビルドと単体テスト。Linux は native.yml。
+# Praeforma native (C++, native/): Windows (MSVC) でのビルド・単体テストと、Node 版との応答突き合わせ。Linux は native.yml。
 name: native-windows
 
 on:
   push:
     branches: [main]
-    paths: &native ['native/**', 'server/package.json', 'server/migrations/**', 'shared/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
+    paths: &native ['native/**', 'server/src/**', 'server/scripts/**', 'server/migrations/**', 'server/package.json', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
   pull_request:
     paths: *native
 
@@ -48,3 +48,20 @@ jobs:
         run: cmake --build build-native --config Release --parallel 4
       - name: Test
         run: ctest --test-dir build-native -C Release --output-on-failure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # 突き合わせは Postgres だけを使う。better-sqlite3 はソースからのビルドになり、ランナーの Visual Studio を見つけられないので作らない
+      - name: Node dependencies
+        run: npm ci --include=dev --ignore-scripts
+      - name: Build web
+        run: npm run build:web
+      # Node 版との突き合わせ (Linux の native.yml と同じもの)。使い捨ての Postgres はランナーの PostgreSQL (PGBIN) で立てる
+      - name: CLI parity with the Node scripts
+        run: node native/tests/parity/cli-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Parity with the Node server (personal mode + Postgres)
+        run: node native/tests/parity/local-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Write parity with the Node server
+        run: node native/tests/parity/write-parity.mjs --native build-native/Release/praeforma-native.exe
+      - name: Suite parity with the Node server
+        run: node native/tests/parity/suite-parity.mjs --native build-native/Release/praeforma-native.exe

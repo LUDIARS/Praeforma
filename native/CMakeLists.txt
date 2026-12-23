@@ -36,6 +36,10 @@ add_library(praeforma_native_core STATIC
 	src/pf/service_version.cpp
 	src/pf/anatomia/client.cpp
 	src/pf/areas/areas.cpp
+	src/pf/cli/cli.cpp
+	src/pf/cli/db_init.cpp
+	src/pf/cli/migrate.cpp
+	src/pf/cli/snapshot.cpp
 	src/pf/auth/identity.cpp
 	src/pf/events/management.cpp
 	src/pf/events/material.cpp
@@ -64,6 +68,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/routes/layout_analysis.cpp
 	src/pf/routes/manuals.cpp
 	src/pf/routes/acceptance.cpp
+	src/pf/routes/acceptance_summary.cpp
 	src/pf/routes/domain_schemas.cpp
 	src/pf/routes/layout_schemas.cpp
 	src/pf/routes/object_schemas.cpp
@@ -129,7 +134,7 @@ function(praeforma_native_sources)
 	endforeach()
 endfunction()
 
-foreach(name local_access config service_version db_rows text git input app live_review foundation)
+foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary)
 	praeforma_native_test(${name} ${name}_tests.cpp)
 endforeach()
 

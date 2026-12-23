@@ -37,4 +37,4 @@
 ## 確かめていないこと
 
 - 本物の Anatomia と、Unity エディタの実機。Unity は C# の要求の組み立てを読んで同じ形を送っただけ。
-- Windows でのビルドと実行。
+- 本社PC の Windows での実行 (CI の Windows では突き合わせまで一致)。
