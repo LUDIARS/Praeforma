@@ -64,7 +64,11 @@ void Statement::bind_number(int index, double value) { set(index, lapilli::json:
 void Statement::for_each(const std::function<void(const Row&)>& fn) {
 	std::vector<const char*> values;
 	values.reserve(params_.size());
-	for (const auto& p : params_) values.push_back(p ? p->c_str() : nullptr);
+	for (const auto& p : params_) {
+		//libpq へは C 文字列で渡る。NUL の後ろを黙って落とさず、Postgres が拒んだときと同じ失敗にする
+		if (p && p->find('\0') != std::string::npos) throw std::runtime_error("postgres: ERROR:  invalid byte sequence for encoding \"UTF8\": 0x00");
+		values.push_back(p ? p->c_str() : nullptr);
+	}
 	std::unique_ptr<PGresult, ResultDeleter> result(PQexecParams(conn_->conn_, sql_.c_str(), static_cast<int>(values.size()),
 		nullptr, values.data(), nullptr, nullptr, 0));
 	const auto status = PQresultStatus(result.get());

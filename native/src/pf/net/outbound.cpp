@@ -1,5 +1,6 @@
 #include "pf/net/outbound.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <stdexcept>
 #include <utility>
@@ -90,6 +91,8 @@ portus::FetchResponse request(const std::string& url, const Request& input) {
 	portus::FetchRequest req;
 	req.method = input.method;
 	req.headers = input.headers;
+	if (std::none_of(req.headers.begin(), req.headers.end(), [](const auto& h) { return lapilli::text::ascii_lower(h.first) == "accept"; }))
+		req.headers.emplace_back("accept", "*/*");	//fetch の既定
 	req.body = input.body;
 	req.max_response_bytes = input.max_response_bytes;
 	req.return_redirects = true;	//3xx の扱いはここで決める
