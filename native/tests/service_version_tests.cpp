@@ -3,6 +3,7 @@
 #include <map>
 
 #include "check.hpp"
+#include "lapilli/fs.hpp"
 #include "pf/repo_root.hpp"
 #include "pf/service_version.hpp"
 
@@ -47,6 +48,12 @@ TEST_CASE("version: 注入が無ければ server/package.json、読めなけれ�
 TEST_CASE("repo root: PRAEFORMA_REPO_ROOT は目印 (server/package.json と web/) がある時だけ使う") {
 	const fs::path root = make_repo("root1", "{}");
 	CHECK(resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", root.string() } })) == root);
+	//環境変数は UTF-8。Windows の既定の文字コードで読むと日本語のフォルダが見つからない
+	const fs::path japanese = root / u8"試験 空間";
+	fs::create_directories(japanese / "web");
+	fs::create_directories(japanese / "server");
+	std::ofstream(japanese / "server" / "package.json") << "{}";
+	CHECK(resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", lapilli::fs::to_utf8(japanese) } })) == japanese);
 	fs::remove_all(root / "web");
 	CHECK(!resolve_repo_root(env_of({ { "PRAEFORMA_REPO_ROOT", root.string() } })).has_value());
 	fs::remove_all(root);

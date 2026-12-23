@@ -64,6 +64,13 @@ TEST_CASE("git リポジトリだけを、大文字小文字を問わない名�
 	CHECK(pf::git::repo_dir_of({ "5", " GARDEN ", std::nullopt }, dirs) == root.path / "Garden");
 }
 
+TEST_CASE("日本語と空白を含むフォルダも UTF-8 の名前で引ける") {
+	TempDir root;
+	const auto repo = root.path / u8"光の塔 A";
+	fs::create_directories(repo / ".git");
+	CHECK(pf::git::repo_dir_of({ "1", "光の塔 a", std::nullopt }, pf::git::list_repo_dirs(root.path)) == repo);
+}
+
 TEST_CASE("置き場所が無ければ空") {
 	CHECK(pf::git::list_repo_dirs(fs::temp_directory_path() / "pf-git-activity-missing-root").empty());
 }

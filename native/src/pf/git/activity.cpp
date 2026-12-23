@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <system_error>
 
+#include "lapilli/fs.hpp"
 #include "lapilli/js_math.hpp"
 #include "lapilli/text.hpp"
 #include "pf/text/js_lower.hpp"
@@ -115,8 +116,6 @@ std::optional<std::u32string> match_gitdir(std::u32string_view text) {
 	return std::nullopt;
 }
 
-fs::path utf8_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
-
 //path.resolve: 絶対パスにし、. と .. を解き、末尾の区切りを落とす (シンボリックリンクは解かない)
 fs::path node_resolve(const fs::path& base, const fs::path& p) {
 	fs::path out = (p.is_absolute() ? p : base / p).lexically_normal();
@@ -134,7 +133,7 @@ fs::path git_dir_of(const fs::path& repo_dir) {
 	if (in.bad()) throw std::runtime_error("cannot read .git");
 	const auto pointer = match_gitdir(code_points(bytes));
 	if (!pointer) return dot_git;
-	return node_resolve(repo_dir, utf8_path(lapilli::text::js_trim(to_utf8(*pointer))));
+	return node_resolve(repo_dir, lapilli::fs::from_utf8(lapilli::text::js_trim(to_utf8(*pointer))));
 }
 
 }
@@ -190,12 +189,12 @@ std::map<std::string, fs::path> list_repo_dirs(const fs::path& root) {
 		if (ec) return {};
 		//Dirent.isDirectory(): シンボリックリンクはたどらない
 		std::error_code sec;
-		if (it->symlink_status(sec).type() == fs::file_type::directory) names.push_back(it->path().filename().string());
+		if (it->symlink_status(sec).type() == fs::file_type::directory) names.push_back(lapilli::fs::to_utf8(it->path().filename()));
 	}
 	//libuv の scandir と同じく名前のバイト順に読む (小文字で同じ名前なら後のものが勝つ)
 	std::sort(names.begin(), names.end());
 	for (const std::string& name : names) {
-		const fs::path dir = root / name;
+		const fs::path dir = root / lapilli::fs::from_utf8(name);
 		std::error_code xec;
 		if (fs::exists(dir / ".git", xec)) dirs[pf::text::js_to_lower(lapilli::text::sanitize_utf8(name))] = dir;
 	}
@@ -216,7 +215,7 @@ fs::path default_repos_root(const EnvLookup& env, const fs::path& repo_root) {
 	const std::string configured = lapilli::text::js_trim(env("PRAEFORMA_GIT_REPOS_ROOT").value_or(""));
 	std::error_code ec;
 	const fs::path cwd = fs::current_path(ec);
-	return configured.empty() ? node_resolve(repo_root, "..") : node_resolve(cwd, utf8_path(configured));
+	return configured.empty() ? node_resolve(repo_root, "..") : node_resolve(cwd, lapilli::fs::from_utf8(configured));
 }
 
 ProjectGitActivity::ProjectGitActivity(fs::path root, LastCommitReader reader, Clock::duration ttl, std::function<Clock::time_point()> now)
