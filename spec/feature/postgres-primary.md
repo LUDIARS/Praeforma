@@ -33,7 +33,7 @@
 ## 切り替え手順 (人の許可が要る操作)
 
 1. Postgres の用意と `PRAEFORMA_DATABASE_URL` の登録 (資格情報の扱いは人が Excubitor / Vault で行う)。
-2. `npm run migrate -w server` で migration を当てる。
+2. `npm run migrate -w server` (C++ 版は `praeforma-native migrate`) で migration を当てる。
 3. 下見 → `--apply` で SQLite の行を写す (実データの移行。実行は人の許可を得てから)。
 4. Excubitor catalog の環境に `PRAEFORMA_LOCAL_STORAGE: postgres` と接続先を足して再起動し、`/api/health` の `storage` と行数を確かめる。
 5. SQLite ファイルは消さずに残す (戻すときは `PRAEFORMA_LOCAL_STORAGE` を外せば SQLite で起動する)。

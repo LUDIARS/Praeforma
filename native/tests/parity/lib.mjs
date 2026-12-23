@@ -89,6 +89,10 @@ export function start(name, command, args, env) {
 let pgBindirOption;
 function pgBindir() {
   if (pgBindirOption) return pgBindirOption;
+  if (process.platform === 'win32') {
+    if (process.env.PGBIN) return process.env.PGBIN; // GitHub の Windows ランナーにある変数
+    throw new Error('--pg-bindir <PostgreSQL の bin フォルダ> を指定してください');
+  }
   const base = '/usr/lib/postgresql';
   if (existsSync(base)) {
     const versions = readdirSync(base).filter((v) => existsSync(join(base, v, 'bin', 'initdb'))).sort((a, b) => Number(b) - Number(a));
@@ -99,10 +103,10 @@ function pgBindir() {
 // PostgreSQL の道具 (pg_dump など) のパス。startPostgres の後に使う
 export const pgTool = (name) => join(pgBindir(), process.platform === 'win32' ? `${name}.exe` : name);
 const asRoot = process.getuid?.() === 0;
-function pgRun(bin, args) {
+function pgRun(bin, args, stdio = 'pipe') {
   const cmd = pgTool(bin);
-  return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio: 'pipe' })
-    : execFileSync(cmd, args, { stdio: 'pipe' });
+  return asRoot ? execFileSync('runuser', ['-u', 'postgres', '--', cmd, ...args], { stdio })
+    : execFileSync(cmd, args, { stdio });
 }
 export async function startPostgres(dir, bindir) {
   pgBindirOption = bindir;
@@ -114,10 +118,11 @@ export async function startPostgres(dir, bindir) {
     chmodSync(dirname(dir), 0o711); // mkdtemp は 0700 なので postgres ユーザが中へ入れない
     chownSync(dir, uid, gid);
   }
-  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', '--locale=C.UTF-8']);
+  pgRun('initdb', ['-D', data, '-U', 'pf', '--auth=trust', '-E', 'UTF8', process.platform === 'win32' ? '--locale=C' : '--locale=C.UTF-8']);
   const port = await freePort();
+  // 出力は log へ。Windows では起動した postgres が親のパイプを握り続けるので、つながない
   pgRun('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-w', 'start',
-    '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off`]);
+    '-o', `-p ${port} -c unix_socket_directories= -c listen_addresses=127.0.0.1 -c fsync=off`], 'ignore');
   const { Client } = serverRequire('pg');
   const admin = new Client({ connectionString: `postgres://pf@127.0.0.1:${port}/postgres` });
   await admin.connect();

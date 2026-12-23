@@ -392,7 +392,7 @@ MVP では **Web** (= editor + 3D/2D preview 兼用) と **Unity** (= editor 拡
 ### PostgreSQL bootstrap
 
 初回構築では `PRAEFORMA_DB_ADMIN_URL` に role / database を作成できる管理接続を明示し、
-`npm run db:init -w server` を実行する。作成対象は `PRAEFORMA_DATABASE_URL` から導出する。
+`npm run db:init -w server` (C++ 版は `praeforma-native db-init`) を実行する。作成対象は `PRAEFORMA_DATABASE_URL` から導出する。
 既存 role の password は変更せず、管理接続 URL や password は診断ログへ出力しない。
 既存 database には接続権と migration に必要な `public` schema の `USAGE/CREATE` だけを付与する。
 

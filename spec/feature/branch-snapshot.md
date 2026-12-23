@@ -42,7 +42,7 @@ DB の正本を Postgres にする切り替えは別の変更で扱う。
 | ID | 内容 |
 | --- | --- |
 | PF-SNAP-1 | `GET /api/projects/:pid/branch-snapshot` は最新の写し一式 `{ files: [{ path, content }] }` を返す。全ロール、読み取りのみ。 |
-| PF-SNAP-2 | 写しは作業中のセッションが `node <Praeforma>/server/scripts/pf-snapshot.ts --project <pid> --url <Pf の URL> [--dir <作業ツリー>]` で書き出す。`.praeforma/` の外には書かない。前回の manifest にあって今回生成しないファイルだけ消す。commit はしない。 |
+| PF-SNAP-2 | 写しは作業中のセッションが `node <Praeforma>/server/scripts/pf-snapshot.ts --project <pid> --url <Pf の URL> [--dir <作業ツリー>]` で書き出す (C++ 版は `praeforma-native snapshot` に同じ引数)。`.praeforma/` の外には書かない。前回の manifest にあって今回生成しないファイルだけ消す。commit はしない。 |
 | PF-SNAP-3 | 写しはコードと同じ変更単位で commit し、Revisor の審査を通す。Pf はブランチ・ref・作業ツリーを変更しない。 |
 | PF-SNAP-4 | `GET /api/projects/:pid/branch-snapshot/branches` はローカルブランチを新しい順に最大 50 件読み、各ブランチ先頭の `.praeforma/` を最新と比べる。状態は 写しなし / 写しが読めない / 一致 / 違う、ファイルごとに 一致 / 内容が違う / ブランチに無い / ブランチにだけある。 |
 | PF-SNAP-5 | 読むリポジトリはリポジトリ置き場の一覧にあるフォルダだけ。未設定ならプロジェクト名で探し、無ければ 409 `repo_dir_not_found`。`PUT /branch-snapshot/binding` (owner) でフォルダ名を設定する。 |
@@ -54,7 +54,7 @@ DB の正本を Postgres にする切り替えは別の変更で扱う。
 - `server/src/lib/branch-snapshot/snapshot-files.ts` — 書き出しモデルから写しを作る
 - `server/src/lib/branch-snapshot/compare.ts` — 最新とブランチの比較
 - `server/src/lib/branch-snapshot/snapshot-git.ts` — ブランチ一覧と写しの読み取り (git の読み取りコマンドのみ)
-- `server/src/routes/branch-snapshot.ts`、`server/scripts/pf-snapshot.ts`、`web/src/components/BranchSnapshotPanel.tsx`
+- `server/src/routes/branch-snapshot.ts`、`server/scripts/pf-snapshot.ts` (C++ は `native/src/pf/cli/snapshot.cpp`)、`web/src/components/BranchSnapshotPanel.tsx`
 
 ## 検証
 
