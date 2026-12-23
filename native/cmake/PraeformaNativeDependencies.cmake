@@ -29,10 +29,12 @@ endif()
 #--- Portus (cpp/) ---
 set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+#DB は自前の src/pf/db/ (libpq) を使う。portus::postgres は新しい Lorica が要るので作らない
+set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #6 の Linux ビルド修正と、PR #8 の ctx.raw_query を含む)
-	GIT_TAG 1ac5e4937011c871298113fe4038c07e3f83bc64
+	#main (PR #9。残り全部のルート {name:*}・strict_paths・PASETO の検証と鍵の定期取得を含む)
+	GIT_TAG 19a7c0296f0438aa464f672c4009bf8b78fa5049
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 

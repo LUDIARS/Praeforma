@@ -63,7 +63,7 @@ std::optional<std::string> blank_to_null(const Json& patch, const char* key, con
 Reply submit(Request& r) {
 	require_edit(r.role, kEditRoles);
 	enforce_body_limit(r.ctx, live_review::limits::body_bytes);
-	auto result = rt::submit(r.db, r.pid, r.ctx.body, http::local_identity().user_id, live_review::limits::project_image_bytes);
+	auto result = rt::submit(r.db, r.pid, r.ctx.body, http::current_identity().user_id, live_review::limits::project_image_bytes);
 	return http::json_reply(result.body, result.status);
 }
 
@@ -143,7 +143,7 @@ Reply patch(Request& r) {
 	fields.resolution_note = note == data.end() ? current->at("resolutionNote").get<std::string>() : note->get<std::string>();
 	fields.external_ref = blank_to_null(data, "externalRef", current->at("externalRef"));
 	//読んでから書くまでのあいだに別の要求が動かした
-	if (!rt::update_task(r.db, r.pid, tid, expected, fields, http::local_identity().user_id, now)) throw AppError::conflict("revision_task_revision_conflict");
+	if (!rt::update_task(r.db, r.pid, tid, expected, fields, http::current_identity().user_id, now)) throw AppError::conflict("revision_task_revision_conflict");
 	auto task = rt::read_task(r.db, r.pid, tid);
 	if (!task) throw AppError::not_found("revision_task_not_found");
 	return http::json_reply(Json{ { "task", std::move(*task) } });
@@ -157,7 +157,7 @@ Reply apply(Request& r) {
 	const std::string tid = http::path_param(r.ctx, "tid");
 	const std::string aid = http::path_param(r.ctx, "aid");
 	const rt::ApplyRequest request{ data.at("expectedRevision").get<double>(), data.at("expectedSceneRevision").get<double>() };
-	auto outcome = rt::apply_layout_to_scene(r.db, r.pid, tid, aid, request, http::local_identity().user_id);
+	auto outcome = rt::apply_layout_to_scene(r.db, r.pid, tid, aid, request, http::current_identity().user_id);
 	http::record_audit(r.db, { r.pid, "scene.save", "layout", outcome.layout_id,
 		Json{ { "revision", outcome.scene_revision }, { "source", "revision-task" }, { "taskId", tid }, { "annotationId", aid }, { "elementId", outcome.element_id } } });
 	Json body = Json::object();

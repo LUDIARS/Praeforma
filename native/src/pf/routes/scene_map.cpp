@@ -48,7 +48,7 @@ Reply save(Connection& db, const std::string& pid, const RequestContext& ctx) {
 		for (const auto& p : positions) {
 			auto stmt = db.prepare("INSERT INTO scene_map_positions(layout_id,project_id,x,y,updated_by,updated_at) VALUES(?,?,?,?,?,?) "
 				"ON CONFLICT(layout_id) DO UPDATE SET x=excluded.x,y=excluded.y,updated_by=excluded.updated_by,updated_at=excluded.updated_at");
-			stmt.bind_all(p.at("layoutId").get<std::string>(), pid, p.at("x").get<double>(), p.at("y").get<double>(), local_identity().user_id, at);
+			stmt.bind_all(p.at("layoutId").get<std::string>(), pid, p.at("x").get<double>(), p.at("y").get<double>(), current_identity().user_id, at);
 			stmt.run();
 		}
 	});

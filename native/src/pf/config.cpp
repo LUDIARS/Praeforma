@@ -55,7 +55,6 @@ AppConfig load_config(const EnvLookup& env) {
 }
 
 std::optional<std::string> unsupported_reason(const AppConfig& config) {
-	if (!config.local_mode) return "praeforma-native supports only the personal mode yet (set PRAEFORMA_LOCAL_MODE=1); use the Node server for the multi-user mode";
 	//C++ 版は Postgres だけを持つ (spec/plan/native-migration.md D2)。SQLite の個人用データは Node 版で Postgres へ写してから使う
 	if (config.local_storage != "postgres") return "praeforma-native supports only PRAEFORMA_LOCAL_STORAGE=postgres (SQLite is not ported; copy the data with `npm run migrate:sqlite-to-postgres -w server`)";
 	return std::nullopt;

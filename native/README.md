@@ -2,26 +2,20 @@
 
 Node 版 `server/` の C++ 移植。計画と段の状態は [`spec/plan/native-migration.md`](../spec/plan/native-migration.md)。
 
-個人用モード (`PRAEFORMA_LOCAL_MODE=1`) の、保存先が Postgres (`PRAEFORMA_LOCAL_STORAGE=postgres`) の構成だけを持つ
-(SQLite は移さない。spec/plan/native-migration.md §0 の 6)。今あるもの:
+保存先は Postgres だけ (SQLite は移さない。spec/plan/native-migration.md §0 の 6)。個人用モードは `PRAEFORMA_LOCAL_STORAGE=postgres` が要る
+(SQLite の構成では起動を止める。終了コード 2)。複数人モードは Cernere の PASETO を検証する (`CERNERE_BASE_URL`)。
 
-- `GET /api/health` (Node 版と同じ JSON・キー順)
-- ビルド済み `web/dist` の配信と SPA フォールバック
-- 個人用モードの Origin 検査 (`local_origin_rejected` / `local_origin_required`)・CORS・キャッシュ無効化ヘッダ
-
-- 読み取り API の一部 (段1): `/api/auth/me`、`/api/projects/{pid}` と members・domains・objects・layouts 一覧・transitions・specs (一覧・詳細)
-
+移したルートの表は `server/src/lib/native-routes/`。残りは範囲ごとに移している ([spec/plan/native-migration/00-foundation.md](../spec/plan/native-migration/00-foundation.md))。
 DB の表を作るのは Node 版の migration (`npm run migrate -w server`、段6まで Node)。native は既にある Postgres を読む。
-複数人モードと SQLite の構成では起動を止める (終了コード 2)。
 
 ## 依存
 
 | 依存 | 用途 | 入手 |
 |---|---|---|
-| Portus `1ac5e49` (`cpp/`) | HTTP サーバ | FetchContent (commit 固定、main) |
+| Portus `19a7c02` (`cpp/`) | HTTP サーバ・WebSocket・外向きの HTTP・PASETO の検証 | FetchContent (commit 固定、main) |
 | Lorica `cab4f12` | ハードニング・入力上限 | FetchContent (commit 固定、Lapilli native と同じ)。Portus の `find_package(Lorica)` も満たす |
-| Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。crypto・one_shot・net は OFF |
-| OpenSSL 3・libpq | — | システムのもの (`libssl-dev` / `libpq-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
+| Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。one_shot は ON、crypto・net は OFF |
+| OpenSSL 3・libpq・ICU | — | システムのもの (`libssl-dev` / `libpq-dev` / `libicu-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
 
 手元の checkout を使うときは `-DFETCHCONTENT_SOURCE_DIR_PORTUS=<Portus>` / `-DFETCHCONTENT_SOURCE_DIR_LORICA=<Lorica>`。
 
@@ -37,6 +31,9 @@ ctest --test-dir build-native --output-on-failure
 
 # Node 版との応答突き合わせ (npm ci と npm run build:web の後)。使い捨ての Postgres クラスタを立てて migration を当てる
 node native/tests/parity/local-parity.mjs --native build-native/praeforma-native [--pg-bindir /usr/lib/postgresql/16/bin]
+node native/tests/parity/write-parity.mjs --native build-native/praeforma-native
+# 範囲ごとの突き合わせ (SDK・複数人モードを含む)。--only 04 のように選べる
+node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
 ```
 
 Windows は未確認 (libpq の入手方法を決めていない)。
@@ -54,13 +51,13 @@ PRAEFORMA_LOCAL_MODE=1 PRAEFORMA_LOCAL_STORAGE=postgres PRAEFORMA_DATABASE_URL=p
 ### Node 版から転送する (移行中)
 
 個人用モード + `PRAEFORMA_LOCAL_STORAGE=postgres` の Node 版に `PRAEFORMA_NATIVE_URL=http://127.0.0.1:8890` を渡すと、
-移したルートの GET だけを C++ へ転送する (C++ は同じ Postgres を読む)。
-転送するルートの表は `server/src/lib/native-forward.ts` の `NATIVE_ROUTES` で、C++ 側にルートを足したら同じ PR で表も足す。
-URL は loopback の http (ポート必須・パス無し) だけ受ける。C++ が応えなければ Node 版が自分で応える。
+移したルートだけを C++ へ転送する (C++ は同じ Postgres を読み書きする)。
+転送するルートの表は `server/src/lib/native-routes/` で、C++ 側にルートを足したら同じ PR で表も足す。
+URL は loopback の http (ポート必須・パス無し) だけ受ける。C++ に繋がらなければ Node 版が自分で応える (届いたか分からない書き込みは 502)。
 
 ## Node 版との既知の差
 
-- 移していないルートは C++ では 404。Node 版は Origin 無しの状態変更を、ルートに当たる前に 403 にする。
-- OPTIONS (CORS の preflight) をまだ受けない。同一オリジン配信では使わない。
+- 移していないルートは C++ では 404 (個人用モードの GET は `web/dist` の配信)。
+- 知らないパスのうち、`use('*', …)` を持つルータの下 (例: `/api/projects/{pid}/scene-map/x`) は、Node 版では認証や `project_not_found` の検査が先に当たる。C++ は 404 を返す。
+- 接続先 (`PRAEFORMA_DATABASE_URL`) が無いとき、Node 版の複数人モードは既定の接続先へ繋ぐ。C++ は繋がず `db: "down"` で起動する。
 - `PRAEFORMA_PORT` が整数でないと起動しない (Node 版は NaN のまま起動して listen で落ちる)。
-- クエリの同じキーが複数あると、C++ 直では最後の値を使う (Node 版は最初の値)。Node 経由では最初の値だけを渡すので一致する。

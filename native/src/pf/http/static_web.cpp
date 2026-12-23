@@ -113,16 +113,4 @@ portus::Reply serve_web(const fs::path& web_dist_in, const std::string& path) {
 	return hono_text("web/dist 未ビルド — `npm run build:web` を実行してください", 503);
 }
 
-std::vector<portus::RouteDef> web_routes(const fs::path& web_dist, std::size_t max_depth) {
-	std::vector<portus::RouteDef> routes;
-	const auto handler = [web_dist](portus::RequestContext& ctx) -> portus::Reply { return serve_web(web_dist, ctx.path); };
-	routes.emplace_back("GET", "/", handler);
-	std::string pattern;
-	for (std::size_t depth = 1; depth <= max_depth; ++depth) {
-		pattern += "/{s" + std::to_string(depth) + "}";
-		routes.emplace_back("GET", pattern, handler);
-	}
-	return routes;
-}
-
 }

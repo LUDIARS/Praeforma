@@ -60,5 +60,20 @@ const Table& acceptance_runs();
 const Table& acceptance_results();
 const Table& spec_revision_tasks();
 const Table& spec_revision_task_images();
+const Table& concept_sheets();
+const Table& concept_sheet_versions();
+const Table& code_graph_nodes();
+const Table& code_graph_edges();
+const Table& code_graph_runs();
+const Table& spec_conversations();
+const Table& spec_messages();
+const Table& edit_sessions();
+const Table& edit_ops();
+const Table& audit_log();
+const Table& assets();
+const Table& object_assets();
+const Table& object_feedback();
+const Table& feedback_comments();
+const Table& external_references();
 
 }

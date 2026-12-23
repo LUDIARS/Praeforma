@@ -32,7 +32,13 @@
    移行の対象から外すもの (Node 版に残す): data-design・domain-definitions・domain-proposals・concept-sheets・studio・conversations・
    anatomia・cc (管理イベント)・notion-sync・references・feedback・acceptance (run・要約)・branch-snapshot・events・unity-scene-specs・assets。
    このうち data-design・domain-definitions・acceptance は方針の前に C++ へ移してある。C++ 側も消さずに置き、直さない (Node 版を変えたら転送の表から外す)。
-   段4 (外部連携) は、残す機能が使う `claude -p` (画像解析・マニュアルの生成・版の案) に小さくする。
+   段4 (外部連携) は、残す機能が使う `claude -p` (画像解析・マニュアルの生成・版の案) に小さくする。(対象の絞り込みは 8. で取り消した)
+8. (2026-12-23) **7. で対象から外した機能も含めて、全部 C++ へ移す** (K.M.「3つともおすすめどおり」。問いは「12/15 に Node に残すと決めた機能 (Studio、Notion 同期、企画概要書など) も移す」)。
+   - 作業は枝 `feat/cpp-native` で行い、範囲ごとの PR をこの枝へ入れる。main へのマージは K.M. が行う。
+   - 範囲は 10 に分ける。範囲ごとの状態と「分かったこと」は [native-migration/](native-migration/) の `NN-*.md` に書く (この文書を同時に書き換えない)。共通の土台は [native-migration/00-foundation.md](native-migration/00-foundation.md)。
+   - 今の Node 版の挙動をそのまま写す (直すなら Node と C++ を同じ PR で、別に決めてから)。
+   - 切り替え (catalog・README の起動口)、個人データの SQLite から Postgres への移し替え、Node 版の削除は含めない。D4 のとおり、全ルートの一致と実運用の後に決める。
+   - SDK と同梱クライアント (`libraries/`・`Packages/jp.ludiars.praeforma`・Ergo の `ergo_live_review`) は移さない。C++ に直接つないでも同じに動くことを `native/tests/parity/suites/00-sdk.mjs` で確かめる。
 
 段の状態:
 
@@ -49,14 +55,15 @@
 | 3 シーンエディタ・レビュー (T5) | 移植済み |
 | 3 仕様修正タスク (T7) | 移植済み (2026-12-22、Actio `actio:b866d2fa-fe5a-4c0a-a67b-4f2a231cabaa`)。`/revision-tasks` の 7 本 (提出・一覧・1 件・画像・状態の変更・画像の削除・「シーンに反映」)。検査・題名・断片の本文・状態の表・結び付きと位置の計算は `native/src/pf/live_review/`、Node 版で作った期待値 (`native/tools/gen-live-review-fixtures.mjs` → `native/tests/fixtures/live-review.json`) との一致を ctest で確かめる。「シーンに反映」はシーンの書き込みと同じトランザクションで行い、Node 版の 409 `revision_layout_apply_unavailable` は返さない。表は `spec_revision_tasks`・`spec_revision_task_images` を gen-pg-schema に足した。転送の middleware は画像の `x-content-type-options`・`content-security-policy` も返す |
 | 4 残す機能の候補生成 (T6) | シーンの部品提案・画像解析、UX の境界・画像解析、マニュアル生成、仕様案の生成・外部登録の POST 7 本を移植 |
-| 5〜6 | 未着手 |
+| 5 残り全部 | 着手 (2026-12-23)。10 の範囲に分けて並行に移す。状態は [native-migration/](native-migration/) |
+| 6 切り替え | 未着手 |
 
 T7 で分かったこと:
 
 - 提出の再送の判定 (PF-LR-1) は受け取った本文の生のバイト列の SHA-256 で行う。転送の middleware は本文を作り直さずに渡す (`native-forward.test.ts` で確かめる)。
 - `Buffer.from(value, 'base64')` は base64 以外の文字を飛ばし、`=` で止まる。C++ の `decode_base64` も同じ読み方にした (保存する前に zod で base64 の文字だけと確かめるので、応答には出ない)。
 - 詳細の `layoutLinks` は指摘の ID をキーにしたオブジェクトで、JS のキーの順 (配列の添字になるキーを数の昇順で先に) を写す。
-- 突き合わせ (`write-parity.mjs` の「revision」の手順と、2 表の写し) は足したが、使い捨ての Postgres と Node・C++ のサーバを起動するので、この PR の作業の中では流していない。
+- (2026-12-23 に実行済み。1135 件一致。`payload_sha256` は送った本文のハッシュと一致することを確かめてから比べる) 突き合わせ (`write-parity.mjs` の「revision」の手順と、2 表の写し) は足したが、使い捨ての Postgres と Node・C++ のサーバを起動するので、この PR の作業の中では流していない。
 
 段4で分かったこと:
 

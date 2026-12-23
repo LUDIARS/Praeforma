@@ -11,7 +11,8 @@ portus::Middleware no_store_responses();
 //個人用モード: 許可外の Origin は 403 local_origin_rejected、Origin 無しの状態変更は 403 local_origin_required
 portus::Middleware local_origin_guard(const AppConfig& config);
 
-//hono/cors (origin は関数指定)。許可した Origin だけ Access-Control-Allow-Origin を返し、応答に Vary: Origin を足す
+//hono/cors (origin は関数指定)。許可した Origin だけ Access-Control-Allow-Origin を返し、応答に Vary: Origin を足す。
+//OPTIONS はここで 204 を返す
 portus::Middleware local_cors(const AppConfig& config);
 
 //app.onError: AppError は { error, detail? } とその status、それ以外は 500 internal_error (いちばん内側に置く)

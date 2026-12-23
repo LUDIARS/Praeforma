@@ -1,0 +1,57 @@
+# C++ 移行 段5: 共通の土台
+
+決定は [../native-migration.md](../native-migration.md) §0 の 8。10 の範囲を同時に移すため、範囲ごとに置き場所を分け、共用の部品を先に置いた。
+
+## 範囲
+
+| 番号 | 範囲 | C++ (`native/src/pf/areas/`) | 状態と記録 |
+|---|---|---|---|
+| 01 | 複数人モードの認証、projects / members の書き込み | `a01_auth_projects` | 検証器 (PASETO) まで |
+| 02 | WebSocket `/ws/edit` | `a02_collab` | 未着手 |
+| 03 | 企画概要書 | `a03_concept_sheets` | 未着手 |
+| 04 | Notion 同期 | `a04_notion_sync` | 未着手 |
+| 05 | Studio | `a05_studio` | 未着手 |
+| 06 | 会話・ドメイン候補 | `a06_conversations` | 未着手 |
+| 07 | Anatomia 突合・ドメイン定義の保存・UX の根拠・Unity のシーン要件 | `a07_anatomia` | 未着手 |
+| 08 | Cc 連携・管理イベント・最近の出来事 | `a08_management` | 未着手 |
+| 09 | 参照資料・フィードバック・アセット | `a09_references` | 未着手 |
+| 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 未着手 |
+
+範囲の記録は `NN-<名前>.md` をこの階層に足す。上の表はまとめる側が直す。
+
+## 1 つの範囲が持つファイル
+
+- `native/src/pf/areas/aNN_*/` — 実装。`area.cpp` の `Area` に、使う口だけを入れて返す:
+  `prepare` (HTTP を組み立てる前に部品を差し込む)、`routes` (API のルート)、`configure` (WebSocket など `HttpServerOptions` の設定)、`start` (背景処理)
+- `native/cmake/areas/NN-*.cmake` — ソースとテストの一覧
+- `native/tests/areas/NN_*_tests.cpp` — ctest。期待値は `native/tests/fixtures/NN-*.json`
+- `native/tests/parity/suites/NN-*.mjs` — Node 版との突き合わせ
+- `server/src/lib/native-routes/NN-*.ts` — Node から C++ へ転送するルートと、C++ が受け持つ背景処理 (`background`)
+
+`app.cpp`・`main.cpp`・`native/CMakeLists.txt`・`areas.*`・`native-forward.ts`・CI は範囲の作業では触らない。
+
+## 共用の部品
+
+| 部品 | 役目 |
+|---|---|
+| `auth/identity` | `current_identity()` (Node の `getIdentity(c)`)。API のハンドラには認証済みの利用者が付く。別スレッドへは値を渡して `IdentityScope` を張る |
+| `runtime/runtime` | 背景用のスレッドとタイマー。`every` は前の回が終わるまで重ねない。停止時に `on_stop` を逆順に呼び、仕事の終わりを待つ |
+| `net/outbound` | 外向きの HTTP。失敗の文言は Node の `String(error)` と同じ (`detail.reason` に出る)。転送の追い方 (follow / manual / error) と 2 種類の時間切れを選ぶ |
+| `anatomia/client` | `domain-organization` と `domain-view`、名前の突合 |
+| `events/management` | 管理イベントの発火点と送信側の間の口。送信は 08 |
+| `events/material` | 企画概要書の材料が変わった通知。ルートの表で `app.cpp` が 1 か所で呼ぶ。受け手は 03 |
+| `db/schema` | 使う Drizzle の表はすべて生成済み |
+| `routes/generation` | `claude -p`。`Mode::plain` が `lib/llm.ts` の `runClaude` |
+
+## 突き合わせ (`suite-parity.mjs`)
+
+同じ手順を Node だけ・C++ 直・Node から転送の 3 構成 (複数人モードは前の 2 つ) に流し、応答・DB・代役が受けた要求を比べる。
+各要求の期待する status を必ず書く (両方が同じ 500 でも一致に見えるため)。外部サービスと Cernere はすべてプロセス内の代役。
+
+## この段で変えたこと
+
+- Portus を `19a7c02` へ上げた。残り全部を受けるルートと、末尾の `/` の区別・HEAD をルータの設定で受けられるので、静的配信の段数ごとの表をやめた。`portus::postgres` は使わない (新しい Lorica が要る)。
+- OPTIONS (CORS の preflight)・HEAD・表に無いパスの応答を Node 版と同じにした。Origin の無い書き込みは、表に無いパスでも 403。
+- 複数人モードで起動できるようにした。PASETO の検証は Portus にある実装 (npm `paseto` 3.x と同じ条件) を使う。§0 の 4 (D6) は「Lapilli へ移して共有」なので、このまま Portus でよいかは確認中。`TokenVerifier` の後ろにあり、差し替えられる。
+- `anatomia_unreachable` に `detail.reason` が付いていなかったので、Node 版と同じに付けた (UX の境界の解析)。
+- `write-parity.mjs` の仕様修正タスクが、構成ごとに違う本文のハッシュをそのまま比べて差になっていた。送った本文のハッシュと一致することを確かめる形にした。

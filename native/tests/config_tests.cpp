@@ -43,8 +43,8 @@ TEST_CASE("config: 知らない保存先・壊れたポート・不正な追加 
 	CHECK_THROWS(load_config(env_of({ { "PRAEFORMA_ALLOWED_ORIGINS", "http://evil.com" } })));
 }
 
-TEST_CASE("config: native は個人用モード + Postgres だけ。それ以外は理由を返す") {
-	CHECK(unsupported_reason(load_config(env_of({}))).has_value());
+TEST_CASE("config: native の保存先は Postgres だけ。SQLite なら理由を返す") {
+	CHECK(!unsupported_reason(load_config(env_of({}))));	//複数人モードは常に Postgres
 	CHECK(unsupported_reason(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" } }))).has_value());
 	CHECK(unsupported_reason(load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "sqlite" } }))).has_value());
 	const AppConfig pg = load_config(env_of({ { "PRAEFORMA_LOCAL_MODE", "1" }, { "PRAEFORMA_LOCAL_STORAGE", "postgres" },

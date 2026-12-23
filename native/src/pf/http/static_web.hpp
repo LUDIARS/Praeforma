@@ -3,7 +3,6 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include "portus/http.hpp"
 
@@ -17,8 +16,5 @@ std::string url_normalize_path(std::string_view raw);
 
 //path (要求の生のパス) に対する応答。web_dist は web/dist の絶対パス
 portus::Reply serve_web(const std::filesystem::path& web_dist, const std::string& path);
-
-//Portus のルータはワイルドカードを持たないので、段数ごとに GET の表を作る (/ と 1..max_depth 段)
-std::vector<portus::RouteDef> web_routes(const std::filesystem::path& web_dist, std::size_t max_depth = 16);
 
 }

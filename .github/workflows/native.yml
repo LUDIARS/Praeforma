@@ -37,3 +37,6 @@ jobs:
       # 書き込み (段 2): Node 直・C++ 直・Node 経由転送の 3 通りで、応答と書き込み後の DB 内容を突き合わせる
       - name: Write parity with the Node server
         run: node native/tests/parity/write-parity.mjs --native build-native/praeforma-native
+      # 担当ごとの突き合わせ (native/tests/parity/suites/)。SDK・Unity の直結と複数人モードを含む。相手はすべて代役
+      - name: Suite parity with the Node server
+        run: node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native

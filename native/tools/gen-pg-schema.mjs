@@ -37,6 +37,21 @@ const TABLES = [
   ['acceptance', 'acceptanceResults', 'acceptance_results'],
   ['spec-revision-task', 'specRevisionTasks', 'spec_revision_tasks'],
   ['spec-revision-task', 'specRevisionTaskImages', 'spec_revision_task_images'],
+  ['concept-sheet', 'conceptSheets', 'concept_sheets'],
+  ['concept-sheet', 'conceptSheetVersions', 'concept_sheet_versions'],
+  ['code-graph', 'codeGraphNodes', 'code_graph_nodes'],
+  ['code-graph', 'codeGraphEdges', 'code_graph_edges'],
+  ['code-graph', 'codeGraphRuns', 'code_graph_runs'],
+  ['screen-flow', 'specConversations', 'spec_conversations'],
+  ['screen-flow', 'specMessages', 'spec_messages'],
+  ['collab', 'editSessions', 'edit_sessions'],
+  ['collab', 'editOps', 'edit_ops'],
+  ['collab', 'auditLog', 'audit_log'],
+  ['asset', 'assets', 'assets'],
+  ['asset', 'objectAssets', 'object_assets'],
+  ['feedback', 'objectFeedback', 'object_feedback'],
+  ['feedback', 'feedbackComments', 'feedback_comments'],
+  ['reference', 'references', 'external_references'],
 ];
 
 const KIND = {

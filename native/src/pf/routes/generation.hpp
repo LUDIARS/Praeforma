@@ -20,7 +20,8 @@ class Guard {
 	Guard(const Guard&) = delete;
 	Guard& operator=(const Guard&) = delete;
 };
-enum class Mode { parts, boundary, vision, manual, reconstruction };
+// plain: lib/llm.ts の runClaude (`-p --model X` だけ)。parts はそれに textOnly を付けた形
+enum class Mode { parts, boundary, vision, manual, reconstruction, plain };
 std::string run(Mode mode, const std::string& input, const http::AppContext& app);
 lapilli::Json extract(std::string_view raw);
 std::string digest(std::string_view text);

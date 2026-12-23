@@ -7,11 +7,9 @@
 // 企画概要書の自動更新の予約は Node 版が持つので、材料が変わる書き込みが C++ で成功したらここで知らせる。
 
 import type { MiddlewareHandler } from 'hono';
-import { isNativeRoute, materialChangeProject, nativeQuery, shouldForward } from '../lib/native-forward.ts';
+import { isNativeRoute, materialChangeProject, nativeQuery, nativeTimeoutMs, shouldForward } from '../lib/native-forward.ts';
 import type { MaterialChangeListener } from '../lib/concept-sheet-auto-update.ts';
 import { isManagementEventsEnabled } from '../lib/management-events.ts';
-
-const FORWARD_TIMEOUT_MS = 30_000;
 
 function refused(e: unknown): boolean {
   const cause = e instanceof Error ? (e as Error & { cause?: { code?: string } }).cause : undefined;
@@ -41,7 +39,7 @@ export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialC
         headers,
         body,
         redirect: 'manual',
-        signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
+        signal: AbortSignal.timeout(nativeTimeoutMs(method, c.req.path)),
       });
     } catch (e) {
       if (write && !refused(e)) {

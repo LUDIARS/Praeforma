@@ -707,7 +707,7 @@ Reply create_spec(const AppContext& app, RequestContext& ctx) {
 	bind_value(insert, 10, value_or("measurements", Json::array()), true);
 	bind_value(insert, 11, value_or("contracts", Json::array()), true);
 	bind_value(insert, 12, value_or("status", "draft"));
-	insert.bind_text(13, local_identity().user_id);
+	insert.bind_text(13, current_identity().user_id);
 	insert.run();
 	if (targets && !targets->empty()) insert_spec_targets(db, sid, *targets);
 	if (const Json* acceptance = field(data, "acceptance"); acceptance && !acceptance->empty()) insert_spec_acceptance(db, sid, *acceptance, false);

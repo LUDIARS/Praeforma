@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Hono } from 'hono';
-import { isNativeRoute, materialChangeProject, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
+import { NATIVE_AREAS } from '../native-routes/index.ts';
+import { isNativeRoute, nativeOwnsBackground, nativeTimeoutMs, materialChangeProject, nativeQuery, parseNativeUrl, shouldForward } from '../native-forward.ts';
 import { nativeForward } from '../../middleware/native-forward.ts';
 
 test('native forward: 移したルートだけを転送する', () => {
@@ -118,6 +119,20 @@ test('native forward: 移したルートだけを転送する', () => {
   assert.equal(isNativeRoute('POST', '/api/projects/p1/layouts/l1/widgets'), true);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/'), false);
   assert.equal(isNativeRoute('GET', '/api/projects/p1/domains/d1/x'), false);
+});
+
+test('native forward: 担当の表は名前も経路も重ならない', () => {
+  assert.equal(new Set(NATIVE_AREAS.map((area) => area.area)).size, NATIVE_AREAS.length);
+  const keys = NATIVE_AREAS.flatMap((area) => area.routes.map((route) => `${route.method} ${route.path.source}`));
+  assert.equal(new Set(keys).size, keys.length);
+  for (const area of NATIVE_AREAS) for (const route of area.routes) {
+    assert.match(route.path.source, /^\^\\\/api\\\/.*\$$/, `${area.area}: ${route.path.source}`);
+  }
+});
+
+test('native forward: 打ち切りは既定 30 秒、転送しなければ背景処理は Node のまま', () => {
+  assert.equal(nativeTimeoutMs('GET', '/api/projects'), 30_000);
+  assert.equal(nativeOwnsBackground(false, 'notion-sync'), false);
 });
 
 test('native forward: 転送先は loopback の http だけ', () => {

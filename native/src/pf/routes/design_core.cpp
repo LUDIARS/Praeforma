@@ -135,7 +135,7 @@ Reply create_constraint(const AppContext& app, RequestContext& ctx) {
 		"\"created_by\", \"created_at\", \"updated_at\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
 	insert.bind_all(id, pid, data.at("kind").get<std::string>(), data.at("title").get<std::string>(), data.at("detail").get<std::string>());
 	insert.bind_int64(6, 1);
-	insert.bind_text(7, local_identity().user_id);
+	insert.bind_text(7, current_identity().user_id);
 	insert.bind_text(8, now);
 	insert.bind_text(9, now);
 	insert.run();
@@ -366,7 +366,7 @@ Reply put_data_design(const AppContext& app, RequestContext& ctx) {
 	//初回は作る (ON CONFLICT で 0 行なら競合)、2 回目からは版一致で置き換える
 	const std::string now = now_timestamp();
 	const std::string json = lapilli::json::stringify(definition);
-	const std::string actor = local_identity().user_id;
+	const std::string actor = current_identity().user_id;
 	std::size_t changes = 0;
 	if (expected == 0) {
 		auto insert = db.prepare("INSERT INTO data_designs (project_id, definition, revision, updated_by, created_at, updated_at) "
@@ -540,7 +540,7 @@ Reply create_visual(const AppContext& app, RequestContext& ctx) {
 	const SceneImage image = decode_scene_image(data.at("dataUrl").get<std::string>());
 	const std::string id = new_ulid();
 	const std::string now = now_timestamp();
-	const std::string actor = local_identity().user_id;
+	const std::string actor = current_identity().user_id;
 	//1 プロジェクトの上限 (削除済みの印の行は数えない) を 1 文の中で確かめて足す
 	std::size_t changes = 0;
 	db.exec("BEGIN");

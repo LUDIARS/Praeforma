@@ -25,7 +25,7 @@ import { cors } from 'hono/cors';
 import { serve, type ServerType } from '@hono/node-server';
 import { attachCollab } from './ws/collab.ts';
 import { nativeForward } from './middleware/native-forward.ts';
-import { parseNativeUrl, sceneWritesForwarded } from './lib/native-forward.ts';
+import { nativeOwnsBackground, parseNativeUrl, sceneWritesForwarded } from './lib/native-forward.ts';
 
 import { loadConfig } from './config.ts';
 import { initDb, initLocalDb, getDbState, markDbUnavailable } from './db/connection.ts';
@@ -192,7 +192,9 @@ const conceptSheetAutoUpdater = new ConceptSheetAutoUpdater({
   jobs: conceptSheetJobs, findTargets: findOutdatedAutoSheets, findOutdatedProjects: findProjectsWithOutdatedAutoSheets,
   regenerate: makeAutoRegenerate(conceptSheetWriter),
 });
-const onMaterialChange = conceptSheetAutoUpdater.notifyChange;
+// C++ が自動更新を受け持つ構成では、Node 版は予約しない (同じシートを二重に作らない)
+const conceptSheetAutoUpdateHere = !nativeOwnsBackground(nativeForwarding, 'concept-sheet-auto-update');
+const onMaterialChange = conceptSheetAutoUpdateHere ? conceptSheetAutoUpdater.notifyChange : () => {};
 
 app.route('/api/projects', makeProjectRouter());
 app.route('/api/projects/:pid/ux-goal', makeProjectUxGoalRouter(onMaterialChange));
@@ -255,7 +257,7 @@ app.route('/api/projects/:pid/ux-design', makeUxDesignRouter({
   anatomia: { baseUrl: config.anatomiaUrl, token: config.anatomiaToken },
 }));
 // Cc run 状態の取り込み (30s)。 未設定なら何もしない。
-if (config.ccUrl) {
+if (config.ccUrl && !nativeOwnsBackground(nativeForwarding, 'cc-sync')) {
   const CC_SYNC_MS = 30_000;
   setInterval(() => {
     syncAllCcLinks(ccOpts).catch((e) => console.warn(`[cc] sync tick failed: ${String(e)}`));
@@ -305,9 +307,11 @@ const httpServer: ServerType = serve({ fetch: app.fetch, port: config.port, ...(
 httpServer.on('close', () => conceptSheetAutoUpdater.stop());
 httpServer.on('close', stopManagementEvents);
 if (dbState.ok) {
-  httpServer.on('close', notionSync.start());
-  conceptSheetAutoUpdater.rescheduleOutdated()
-    .catch((e) => console.warn(`[concept-sheet] auto-update reschedule failed: ${String(e)}`));
+  if (!nativeOwnsBackground(nativeForwarding, 'notion-sync')) httpServer.on('close', notionSync.start());
+  if (conceptSheetAutoUpdateHere) {
+    conceptSheetAutoUpdater.rescheduleOutdated()
+      .catch((e) => console.warn(`[concept-sheet] auto-update reschedule failed: ${String(e)}`));
+  }
 }
 // WS collab は非サブセットのテーブルを使うのでローカルでは起動しない
 if (!config.localMode) {

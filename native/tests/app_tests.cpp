@@ -16,6 +16,7 @@ namespace {
 
 struct Fixture {
 	fs::path root;
+	http::AppContext app;	//ハンドラが参照で持つので、サーバより長く生かす
 	portus::LoopThread loop_thread;
 	std::unique_ptr<portus::HttpServer> server;
 	int port = 0;
@@ -34,7 +35,6 @@ struct Fixture {
 		}
 		std::ofstream(root / "secret.txt") << "outside";
 
-		http::AppContext app;
 		app.config.local_mode = true;
 		app.config.local_storage = "postgres";
 		app.config.port = 0;
@@ -136,9 +136,9 @@ TEST_CASE("static: web/dist が無ければ 503 で build を促す") {
 	CHECK_EQ(res.headers.get("content-type"), std::string("text/plain; charset=UTF-8"));
 }
 
-TEST_CASE("origin: 移していない状態変更は Origin 無しなら route より先に 404 (段0の既知の差。Node は 403)") {
+TEST_CASE("origin: 移していない状態変更も、Origin 無しなら route より先に 403 (Node 版と同じ)") {
 	Fixture f;
-	CHECK_EQ(f.request("POST", "/api/projects").status, 404);
+	CHECK_EQ(f.request("POST", "/api/not-ported-yet").status, 403);
 }
 
 PF_TEST_MAIN()

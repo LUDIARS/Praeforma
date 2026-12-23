@@ -34,6 +34,13 @@ add_library(praeforma_native_core STATIC
 	src/pf/origin.cpp
 	src/pf/repo_root.cpp
 	src/pf/service_version.cpp
+	src/pf/anatomia/client.cpp
+	src/pf/areas/areas.cpp
+	src/pf/auth/identity.cpp
+	src/pf/events/management.cpp
+	src/pf/events/material.cpp
+	src/pf/net/outbound.cpp
+	src/pf/runtime/runtime.cpp
 	src/pf/db/pg.cpp
 	src/pf/db/rows.cpp
 	src/pf/db/schema.cpp
@@ -92,14 +99,36 @@ add_executable(praeforma-native src/main.cpp)
 target_link_libraries(praeforma-native PRIVATE praeforma_native_core)
 praeforma_configure_target(praeforma-native)
 
+#--- テストと、担当ごとの範囲 (cmake/areas/NN-*.cmake) ---
 if(PRAEFORMA_NATIVE_TESTS)
 	enable_testing()
-	foreach(name local_access config service_version db_rows text git input app live_review)
-		add_executable(praeforma_native_test_${name} tests/${name}_tests.cpp)
-		target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
-		target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core)
-		target_compile_definitions(praeforma_native_test_${name} PRIVATE PF_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
-		praeforma_configure_target(praeforma_native_test_${name})
-		add_test(NAME praeforma_native_${name} COMMAND praeforma_native_test_${name})
-	endforeach()
 endif()
+
+#praeforma_native_test(<名前> <tests/ からの相対パス>)
+function(praeforma_native_test name source)
+	if(NOT PRAEFORMA_NATIVE_TESTS)
+		return()
+	endif()
+	add_executable(praeforma_native_test_${name} "${CMAKE_CURRENT_SOURCE_DIR}/tests/${source}")
+	target_include_directories(praeforma_native_test_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+	target_link_libraries(praeforma_native_test_${name} PRIVATE praeforma_native_core)
+	target_compile_definitions(praeforma_native_test_${name} PRIVATE PF_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+	praeforma_configure_target(praeforma_native_test_${name})
+	add_test(NAME praeforma_native_${name} COMMAND praeforma_native_test_${name})
+endfunction()
+
+#praeforma_native_sources(<native/ からの相対パス>...)
+function(praeforma_native_sources)
+	foreach(source IN LISTS ARGN)
+		target_sources(praeforma_native_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
+	endforeach()
+endfunction()
+
+foreach(name local_access config service_version db_rows text git input app live_review foundation)
+	praeforma_native_test(${name} ${name}_tests.cpp)
+endforeach()
+
+file(GLOB PRAEFORMA_NATIVE_AREAS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/areas/*.cmake")
+foreach(area IN LISTS PRAEFORMA_NATIVE_AREAS)
+	include("${area}")
+endforeach()

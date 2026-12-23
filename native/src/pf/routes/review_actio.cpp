@@ -1,6 +1,7 @@
 #include "pf/routes/review_overlay.hpp"
 #include "pf/config.hpp"
 #include "pf/http/api.hpp"
+#include "pf/net/outbound.hpp"
 #include "pf/zod/zod.hpp"
 #include "portus/net.hpp"
 #include <algorithm>
@@ -8,21 +9,7 @@
 namespace pf::routes {
 using lapilli::Json;
 
-std::string uri_component(std::string_view s) {
-	static constexpr char hex[] = "0123456789ABCDEF";
-	std::string out;
-	for (unsigned char c : s) {
-		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-			std::string_view("-_.!~*'()").find(c) != std::string_view::npos)
-			out += char(c);
-		else {
-			out += '%';
-			out += hex[c >> 4];
-			out += hex[c & 15];
-		}
-	}
-	return out;
-}
+std::string uri_component(std::string_view s) { return net::encode_uri_component(s); }
 
 Json actio_implementation(const std::string& pid, const std::string& team, const Json& specs, const Json& scenarios) {
 	using namespace zod;
@@ -47,7 +34,7 @@ Json actio_implementation(const std::string& pid, const std::string& team, const
 		portus::FetchRequest req;
 		req.timeout_ms = 15000;
 		req.headers = {
-			{"X-API-Client-ID", client}, {"X-API-Client-Secret", secret}, {"X-Decided-By", http::local_identity().user_id}};
+			{"X-API-Client-ID", client}, {"X-API-Client-Secret", secret}, {"X-Decided-By", http::current_identity().user_id}};
 		const auto res = portus::fetch(base + "/api/teams/" + uri_component(team) + "/planning/praeforma/projects/" +
 										   uri_component(pid) + "/implementation/service",
 									   req);

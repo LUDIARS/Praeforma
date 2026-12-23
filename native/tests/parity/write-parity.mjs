@@ -1205,12 +1205,19 @@ async function runMode(mode, pg, work) {
     }
 
     const transcript = [];
+    // 仕様修正タスクの payload_sha256 は受け取った本文の生のバイト列のハッシュ。本文に構成ごとの id が入って値が変わるので、
+    // 送った本文のハッシュと一致することを確かめてから「何番目に送った本文か」に置き換える (一致しなければそのまま残り、差になる)
+    const sentDigests = new Map();
     for (const step of steps) {
       // 一覧が作成時刻の順で、同じ ms の行は ULID (乱数) の順になるので、時刻をずらす
       if (step.delay) await new Promise((r) => setTimeout(r, step.delay));
       const body = step.raw !== undefined ? (typeof step.raw === 'function' ? step.raw(ctx) : step.raw)
         : step.body === undefined ? undefined
         : JSON.stringify(typeof step.body === 'function' ? step.body(ctx) : step.body);
+      if (step.method === 'POST' && body !== undefined && step.path(ctx).endsWith('/revision-tasks')) {
+        const digest = createHash('sha256').update(body).digest('hex');
+        if (!sentDigests.has(digest)) sentDigests.set(digest, `<body ${sentDigests.size + 1}>`);
+      }
       const res = await send(step.via === 'node' ? nodePort : target, step.method, step.path(ctx), step.headers ?? JSON_HEADERS, body).catch((e) => {
         throw new Error(`step "${step.label}" (${mode}): ${e.message}`);
       });
@@ -1240,7 +1247,8 @@ async function runMode(mode, pg, work) {
     const { Client } = serverRequire('pg');
     const db = new Client({ connectionString: url });
     await db.connect();
-    const dump = async (sql) => (await db.query(sql)).rows.map((r) => normalize(JSON.stringify(r.row)));
+    const dump = async (sql) => (await db.query(sql)).rows.map((r) => normalize(JSON.stringify(r.row))
+      .replace(/"payload_sha256":"([0-9a-f]{64})"/g, (all, digest) => (sentDigests.has(digest) ? `"payload_sha256":"${sentDigests.get(digest)}"` : all)));
     transcript.push('-- scenes', ...await dump('SELECT row_to_json(d) AS row FROM scene_documents d ORDER BY layout_id'));
     transcript.push('-- positions', ...await dump('SELECT row_to_json(p) AS row FROM scene_map_positions p JOIN layouts l ON p.layout_id=l.id ORDER BY l.name'));
     transcript.push('-- domains', ...await dump(`SELECT row_to_json(d) AS row FROM domains d JOIN projects p ON p.id = d.project_id ORDER BY p.name, d.name`));

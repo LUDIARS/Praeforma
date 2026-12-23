@@ -17,11 +17,6 @@
 
 namespace pf::http {
 
-const Identity& local_identity() {
-	static const Identity id{ "local-reviewer", "owner", "Local Reviewer" };
-	return id;
-}
-
 portus::Reply json_reply(const lapilli::Json& body, int status) {
 	return portus::Reply(status, lapilli::json::stringify(body), { { "content-type", "application/json" } });
 }
@@ -39,7 +34,7 @@ const std::vector<std::string>& all_roles() {
 std::string require_role(db::Connection& db, const std::string& project_id, const std::vector<std::string>& allowed) {
 	if (project_id.empty()) throw AppError::bad_request("project_id missing in path");
 	auto stmt = db.prepare("SELECT \"role\" FROM \"project_members\" WHERE \"project_id\" = ? AND \"user_id\" = ? LIMIT ?");
-	stmt.bind_all(project_id, local_identity().user_id, 1);
+	stmt.bind_all(project_id, current_identity().user_id, 1);
 	const auto role = stmt.first([](const db::Row& row) { return row.optional_text(0); });
 	if (!role || !*role || std::find(allowed.begin(), allowed.end(), **role) == allowed.end()) {
 		throw AppError::forbidden("role_required");
@@ -74,10 +69,10 @@ void record_audit(db::Connection& db, const AuditEntry& entry) {
 	try {
 		auto stmt = db.prepare("INSERT INTO \"audit_log\" (\"project_id\", \"actor_user_id\", \"actor_display_name\", \"action\", "
 			"\"target_kind\", \"target_id\", \"meta\", \"ip\", \"user_agent\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-		const Identity& actor = local_identity();
+		const Identity& actor = current_identity();
 		stmt.bind_text(1, entry.project_id);
 		stmt.bind_text(2, actor.user_id);
-		stmt.bind_text(3, actor.display_name);
+		if (actor.display_name) stmt.bind_text(3, *actor.display_name); else stmt.bind_null(3);
 		stmt.bind_text(4, entry.action);
 		if (entry.target_kind) stmt.bind_text(5, *entry.target_kind); else stmt.bind_null(5);
 		if (entry.target_id) stmt.bind_text(6, *entry.target_id); else stmt.bind_null(6);
