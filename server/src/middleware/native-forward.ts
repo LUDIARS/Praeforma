@@ -34,7 +34,8 @@ export function nativeForward(nativeOrigin: string, onMaterialChange?: MaterialC
     }
     let res: Response;
     try {
-      res = await fetch(`${nativeOrigin}${c.req.path}${nativeQuery(c.req.query())}`, {
+      // c.req.path は解いた後なので、末尾の %20 や %00 が落ちて別の id になる。元のパスのまま渡す
+      res = await fetch(`${nativeOrigin}${new URL(c.req.url).pathname}${nativeQuery(c.req.query())}`, {
         method,
         headers,
         body,

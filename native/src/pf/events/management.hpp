@@ -15,7 +15,8 @@ struct ManagementChange {
 	std::string project_id;
 	std::string target_id;
 	std::string change_id;
-	std::optional<std::string> observed_at;	//ISO 8601。無ければ送信側が今の時刻を入れる
+	std::optional<std::string> observed_at = std::nullopt;	//ISO 8601。無ければ送信側が今の時刻を入れる
+	std::optional<std::string> origin = std::nullopt;	//human | ai | system。無ければ送信側が human にする
 };
 
 using ManagementSink = std::function<void(const ManagementChange&)>;
