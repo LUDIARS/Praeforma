@@ -1,6 +1,7 @@
 #pragma once
 //JSON.parse が投げる SyntaxError の message (Node 22 の V8) を写す。JSON の値は作らない (値は json/js_parse.hpp で読む)。
 //  使う側: 受け入れの式の `bad_expression: <message>`、Studio・会話の llm_bad_json の detail.reason
+//  (reason は String(e) なので、頭に "SyntaxError: " を付ける)
 //
 //  if (const auto reason = pf::json::v8_json_error(text)) → 読めない。pf::json::utf16_to_utf8(*reason) を保存・表示に使う
 //
