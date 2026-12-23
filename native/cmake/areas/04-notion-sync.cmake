@@ -7,6 +7,5 @@ praeforma_native_sources(
 	src/pf/areas/a04_notion_sync/notion_content.cpp
 	src/pf/areas/a04_notion_sync/notion_http.cpp
 	src/pf/areas/a04_notion_sync/notion_store.cpp
-	src/pf/areas/a04_notion_sync/notion_sync.cpp
-	src/pf/areas/a04_notion_sync/planning_requirements.cpp)
+	src/pf/areas/a04_notion_sync/notion_sync.cpp)
 praeforma_native_test(notion_sync areas/04_notion_sync_tests.cpp)

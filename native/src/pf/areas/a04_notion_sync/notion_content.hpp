@@ -29,7 +29,7 @@ struct Sprint {
 	double total = 0, implemented = 0, unimplemented = 0, unverified = 0, reconstructed = 0, pending_not_implemented = 0;
 };
 
-//origin は PRAEFORMA_PUBLIC_URL の origin。spec は read_planning_requirements の 1 件
+//origin は PRAEFORMA_PUBLIC_URL の origin。spec は areas::a07::read_planning_requirements の 1 件
 Publication spec_publication(const std::string& origin, const std::string& project_id, const Json& spec);
 Publication sprint_publication(const std::string& origin, const Sprint& sprint);
 

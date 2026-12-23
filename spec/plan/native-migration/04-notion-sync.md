@@ -11,7 +11,7 @@
 | 設定・送信待ち・断片の版の表と、project ごとのロック | `notion_store.cpp` |
 | カードに書く内容、カードから読む内容、Pf 管理のブロック | `notion_content.cpp` |
 | Notion API の送り口、失敗の分類、データソース 1 つへの読み書き | `notion_http.cpp`・`notion_board.cpp` |
-| 仕様の要件 (`lib/planning-requirements.ts`) | `planning_requirements.cpp`。07 (PR #50) の実装と、名前空間と include の行のほかは同じ。両方が入るときに 1 つにそろえる |
+| 仕様の要件 (`lib/planning-requirements.ts`) | 07 の `a07_anatomia/planning_requirements.cpp` を使う |
 
 4 経路と背景処理 `notion-sync` を転送の表 (`server/src/lib/native-routes/04-notion-sync.ts`) に載せた。
 
