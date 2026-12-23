@@ -117,8 +117,8 @@ TEST_CASE("claude への指示文が Node と同じ") {
 TEST_CASE("claude の出力の取り出し方と整え方が Node と同じ") {
 	for (const Json& c : fixtures().at("normalized")) {
 		const std::string output = c.at("output").get<std::string>();
-		check_same(c, "suggest", dump(outcome([&] { return studio::suggested_requirements(studio::model_json(output)); })), dump(c.at("suggest")));
-		check_same(c, "ingest", dump(outcome([&] { return studio::ingest_proposal(studio::model_json(output)); })), dump(c.at("ingest")));
+		check_same(c, "suggest", dump(outcome([&] { return studio::suggested_requirements(routes::generation::extract(output)); })), dump(c.at("suggest")));
+		check_same(c, "ingest", dump(outcome([&] { return studio::ingest_proposal(routes::generation::extract(output)); })), dump(c.at("ingest")));
 	}
 }
 

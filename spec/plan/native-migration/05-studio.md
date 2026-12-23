@@ -25,7 +25,6 @@
 - `Object.fromEntries` の並びは、配列の添字になる名前 ("7" など) が先。名前の前後の空白と大文字小文字を除いて当たる最初のドメインを使うので、並びまで写した。
 - 根拠の `sourceRevision` は、選んだグラフの `JSON.stringify` の sha256。キーの順まで同じ文字列にしている。
 - `anatomia-link` は 1 行ずつ書く (トランザクションではない)。既にある辺も `edge_count` に数える。相手の失敗は `code_graph_runs` に残してから返す。
-- `llm_bad_json` の `reason` は担当10 の `v8_json_error` に `SyntaxError: ` を付けたもの。JSON の取り出しは仮に `suggest.cpp` の `model_json` に持つ (共用の `generation::extract` には `reason` が無く、数の読み方も `JSON.parse` と違う)。
 - claude と Anatomia を待つ間は、DB の接続を返しておく。
 
 ## 残した差
