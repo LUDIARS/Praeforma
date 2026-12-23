@@ -3,7 +3,7 @@ name: native-windows
 
 on:
   push:
-    branches: [main, native/windows]
+    branches: [main]
     paths: &native ['native/**', 'server/package.json', 'server/migrations/**', 'shared/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
   pull_request:
     paths: *native
