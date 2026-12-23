@@ -56,6 +56,12 @@ const steps = [
   { label: 'parent in other project', method: 'POST', path: (c) => `${c.P}/domains`, body: (c) => ({ name: 'Stray', parent_id: c.otherDomain }) },
   { label: 'empty parent is ignored', method: 'POST', path: (c) => `${c.P}/domains`, save: 'emptyParent', body: { name: 'Empty parent', parent_id: '' } },
   { label: 'not json', method: 'POST', path: (c) => `${c.P}/domains`, raw: 'name=x' },
+  // NUL は Postgres が text に受けない。途中で切って保存しないこと
+  { label: 'nul in name', method: 'POST', path: (c) => `${c.P}/domains`, body: { name: 'a\u0000b' } },
+  { label: 'nul after project id', method: 'GET', path: (c) => `${c.P}%00x/domains` },
+  { label: 'trailing nul in project id', method: 'POST', path: (c) => `${c.P}%00/domains`, body: { name: 'NUL' } },
+  { label: 'trailing space in id', method: 'PATCH', path: (c) => `${c.P}/domains/${c.root}%20`, body: { icon: 'x' } },
+  { label: 'trailing nul in id', method: 'DELETE', path: (c) => `${c.P}/domains/${c.root}%00` },
   { label: 'empty body', method: 'POST', path: (c) => `${c.P}/domains`, raw: '' },
   { label: 'array body', method: 'POST', path: (c) => `${c.P}/domains`, body: [] },
   { label: 'bad fields', method: 'POST', path: (c) => `${c.P}/domains`,
