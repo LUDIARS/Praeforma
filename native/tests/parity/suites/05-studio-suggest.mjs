@@ -9,7 +9,7 @@ async function suggestions(kit) {
 
   await post('ingest', '/ingest', 200, { material: '画面一覧\n- ホーム', kind: 'screen-list' });
   await post('ingest default kind', '/ingest', 200, { material: `${'長い資料。'.repeat(5000)}`, extra: 1 });
-  for (const [mode, status] of [['fenced', 200], ['prose', 200], ['array', 200], ['text', 502], ['empty', 502], ['wrong', 500], ['nullitem', 500], ['fail', 502]]) {
+  for (const [mode, status] of [['fenced', 200], ['prose', 200], ['array', 200], ['text', 502], ['broken', 502], ['empty', 502], ['wrong', 500], ['nullitem', 500], ['fail', 502]]) {
     await post(`ingest ${mode}`, '/ingest', status, { material: `出力=${mode}` });
     await post(`suggest ${mode}`, '/suggest', status, { target_kind: 'domain', target_id: p.domain.id, note: `出力=${mode}` });
   }

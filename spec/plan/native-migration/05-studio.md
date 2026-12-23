@@ -25,11 +25,11 @@
 - `Object.fromEntries` の並びは、配列の添字になる名前 ("7" など) が先。名前の前後の空白と大文字小文字を除いて当たる最初のドメインを使うので、並びまで写した。
 - 根拠の `sourceRevision` は、選んだグラフの `JSON.stringify` の sha256。キーの順まで同じ文字列にしている。
 - `anatomia-link` は 1 行ずつ書く (トランザクションではない)。既にある辺も `edge_count` に数える。相手の失敗は `code_graph_runs` に残してから返す。
+- `llm_bad_json` の `reason` は担当10 の `v8_json_error` に `SyntaxError: ` を付けたもの。JSON の取り出しは仮に `suggest.cpp` の `model_json` に持つ (共用の `generation::extract` には `reason` が無く、数の読み方も `JSON.parse` と違う)。
 - claude と Anatomia を待つ間は、DB の接続を返しておく。
 
 ## 残した差
 
-- **`llm_bad_json` の `reason`**: Node 版は V8 の `JSON.parse` の文言を入れる。C++ の `generation::extract` には無い (`excerpt` は同じ)。担当10 の `v8_json_error` が枝に入ったら付ける。
 - **Anatomia の応答が本文の途中で切れたとき**: Node 版は 502 `anatomia_bad_payload`、C++ は 502 `anatomia_unreachable`。`net::request` が頭の後の失敗を区別しないため。応答の前に切れたときは同じ。
 - **Anatomia の応答の時間切れ**: Node 版の 15 秒は応答の頭まで、C++ は本文の終わりまで。
 - **グラフの大きさ**: Node 版は上限なし、C++ は 128 MiB (超えると `anatomia_unreachable`)。
@@ -38,7 +38,7 @@
 
 ## 確かめ方
 
-- ctest `studio` (期待値は `native/tools/gen-05-studio-fixtures.mjs` → `native/tests/fixtures/05-studio.json`): 文字の種類を全コードポイント、グラフの選び方と形の違う本文 36 件、指示文 6 件、出力の整え方 18 件 × 2。
+- ctest `studio` (期待値は `native/tools/gen-05-studio-fixtures.mjs` → `native/tests/fixtures/05-studio.json`): 文字の種類を全コードポイント、グラフの選び方と形の違う本文 36 件、指示文 6 件、出力の取り出し方と整え方 36 件 × 2。
 - 突き合わせ `native/tests/parity/suites/05-studio-*.mjs` (下ごしらえと代役は `suites/05-studio/shared.mjs`): 提案・グラフ・根拠・接続先なし・複数人モードの role。
 
 ## 確かめていないこと

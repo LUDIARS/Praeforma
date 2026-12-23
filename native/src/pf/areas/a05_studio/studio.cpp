@@ -191,7 +191,7 @@ Reply ingest(const AppContext& app, RequestContext& ctx) {
 	}
 	//CLI を待つ間は DB の接続を返しておく
 	namespace generation = routes::generation;
-	return json_reply(Json{ { "proposal", ingest_proposal(generation::extract(generation::run(generation::Mode::plain, prompt, app))) } });
+	return json_reply(Json{ { "proposal", ingest_proposal(model_json(generation::run(generation::Mode::plain, prompt, app))) } });
 }
 
 Reply suggest(const AppContext& app, RequestContext& ctx) {
@@ -208,7 +208,7 @@ Reply suggest(const AppContext& app, RequestContext& ctx) {
 			text_or(data, "note", "") });
 	}
 	namespace generation = routes::generation;
-	return json_reply(Json{ { "requirements", suggested_requirements(generation::extract(generation::run(generation::Mode::plain, prompt, app))) } });
+	return json_reply(Json{ { "requirements", suggested_requirements(model_json(generation::run(generation::Mode::plain, prompt, app))) } });
 }
 
 struct Link {

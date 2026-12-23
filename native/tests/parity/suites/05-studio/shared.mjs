@@ -14,6 +14,7 @@ export function claude(_args, stdin) {
     case 'fenced': return `提案です。[1]\n\`\`\`json\n${answer}\n\`\`\`\n以上 {`;
     case 'prose': return `前置き ${answer} 後書き`;
     case 'text': return `  要件は${'ありません。'.repeat(120)}  `;
+    case 'broken': return answer.replace('],"scenes"', ',],"scenes"');
     case 'empty': return '';
     case 'array': return '[]';
     case 'wrong': return '{"requirements":"x","domains":1}';

@@ -3,8 +3,12 @@
 #include <initializer_list>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 #include "lapilli/text.hpp"
+#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/http/app_error.hpp"
+#include "pf/json/js_parse.hpp"
 
 namespace pf::studio {
 
@@ -139,6 +143,26 @@ std::string ingest_prompt(const std::string& project_name, const std::string& ma
 		R"({"domains":[{"name":"...","description":"..."}],"scenes":[{"name":"...","description":"..."}],"requirements":[{"targetKind":"domain","targetName":"...","title":"...","description":"...","priority":"should","category":"behavior","preconditions":[],"postconditions":[],"acceptance":[{"text":"...","level":"manual","kind":"positive"}]}]})",
 		"日本語で。",
 	}, "\n");
+}
+
+Json model_json(std::string_view output) {
+	const std::string trimmed = lapilli::text::js_trim(output);
+	std::string_view body = trimmed;
+	//```json ... ``` の囲みがあれば中だけを見る (json の字に括弧は無いので、除かなくても同じ)
+	if (const auto open = body.find("```"); open != body.npos)
+		if (const auto close = body.find("```", open + 3); close != body.npos) body = body.substr(open + 3, close - open - 3);
+	const auto start = body.find_first_of("[{");
+	const auto end = start == body.npos ? body.npos : body.rfind(body[start] == '{' ? '}' : ']');
+	if (end == body.npos || end <= start)
+		throw http::AppError("llm_no_json", 502, Json{ { "excerpt", lapilli::text::js_slice(trimmed, 0, 500) } });
+	const std::string_view slice = body.substr(start, end - start + 1);
+	if (const auto reason = json::v8_json_error(slice)) {
+		throw http::AppError("llm_bad_json", 502,
+			Json{ { "reason", "SyntaxError: " + json::utf16_to_utf8(*reason) }, { "excerpt", lapilli::text::js_slice(slice, 0, 500) } });
+	}
+	auto value = json::js_parse_body(slice);
+	if (!value) throw std::runtime_error("model output is nested too deeply");
+	return std::move(*value);
 }
 
 Json suggested_requirements(const Json& output) { return map_required(output, "requirements", normalize_requirement); }

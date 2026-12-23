@@ -17,7 +17,7 @@ const outcome = async (run) => {
   try {
     return { result: await run() };
   } catch (e) {
-    if (e instanceof AppError) return { error: { error: e.message, status: e.status } };
+    if (e instanceof AppError) return { error: { ...e.toJSON(), status: e.status } };
     if (e instanceof TypeError) return { error: { error: 'internal_error', status: 500 } };
     throw e;
   }
@@ -123,9 +123,17 @@ const outputs = {
   配列の中の文字列にできない: { requirements: [{ preconditions: [[{ toString: null }]] }] },
   ドメインが配列でない: { domains: 1 }, ドメインがnull: { domains: [null] }, シーンが配列でない: { scenes: 'x' }, シーンがnull: { scenes: [null] },
 };
+const title = (text) => `{"requirements":[{"title":${text}}]}`;
+const texts = {
+  囲みの中: `説明 [1]\n\`\`\`json\n${title('"a"')}\n\`\`\`\n以上 {}`, 閉じない囲み: `\`\`\`json\n${title('"b"')}`, 空の囲み: `\`\`\`\`\`\` ${title('"c"')}`, 前後の文: `前 ${title('"d"')} 後`,
+  無い: `ありません。${'長い'.repeat(300)}`, 空: ' \n', 閉じだけ: '} {', 途中で終わる: '{"requirements":[{"title":"x"}', 余計なカンマ: title('"x",'), 引用符が違う: "{'requirements':[]}",
+  改行入りの文字列: title('"1 行目\n2 行目"'), 長い誤り: `{"requirements":[${'"あ",'.repeat(300)}]}`, 二つの値: '{} 続き {}',
+  桁あふれ: title('1e400'), 大きな整数: title('12345678901234567890'), 同じキー: '{"requirements":[{"title":"x"}],"requirements":[{"title":"y"}]}',
+  数字のキー: '{"requirements":[{"acceptance":[{"text":"t","expression":{"b":1,"10":2,"2":3}}]}]}',
+  深い入れ子: `{"requirements":[{"acceptance":[{"expression":${'['.repeat(300)}${']'.repeat(300)}}]}]}`,
+};
 const normalized = [];
-for (const [label, value] of Object.entries(outputs)) {
-  const output = JSON.stringify(value);
+for (const [label, output] of [...Object.entries(outputs).map(([label, value]) => [label, JSON.stringify(value)]), ...Object.entries(texts)]) {
   const suggest = await withClaude(output, () => suggestRequirements(bin, { projectName: 'P', targetKind: 'domain', targetName: 'T' }));
   const ingest = await withClaude(output, () => ingestDocuments(bin, { projectName: 'P', material: 'm', kind: 'other' }));
   normalized.push({ label, output, suggest: suggest.error ?? suggest.result.requirements, ingest: ingest.error ?? ingest.result });

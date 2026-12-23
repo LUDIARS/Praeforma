@@ -25,7 +25,7 @@ const Json& fixtures() {
 		std::ifstream in(PF_TEST_FIXTURES "/05-studio.json", std::ios::binary);
 		std::stringstream ss;
 		ss << in.rdbuf();
-		return lapilli::json::parse(ss.str());
+		return json::js_parse_body(ss.str()).value();	//深い入れ子の期待値があるので、深さの上限が広い読み方を使う
 	}();
 	return all;
 }
@@ -42,7 +42,9 @@ Json outcome(F&& run) {
 	try {
 		return run();
 	} catch (const http::AppError& e) {
-		return Json{ { "error", e.error() }, { "status", e.status() } };
+		Json out = e.to_json();
+		out["status"] = e.status();
+		return out;
 	} catch (const std::runtime_error&) {
 		return Json{ { "error", "internal_error" }, { "status", 500 } };
 	}
@@ -112,11 +114,11 @@ TEST_CASE("claude への指示文が Node と同じ") {
 			c.at("prompt").get<std::string>());
 }
 
-TEST_CASE("claude の出力の整え方が Node と同じ") {
+TEST_CASE("claude の出力の取り出し方と整え方が Node と同じ") {
 	for (const Json& c : fixtures().at("normalized")) {
-		const Json output = lapilli::json::parse(c.at("output").get<std::string>());
-		check_same(c, "suggest", dump(outcome([&] { return studio::suggested_requirements(output); })), dump(c.at("suggest")));
-		check_same(c, "ingest", dump(outcome([&] { return studio::ingest_proposal(output); })), dump(c.at("ingest")));
+		const std::string output = c.at("output").get<std::string>();
+		check_same(c, "suggest", dump(outcome([&] { return studio::suggested_requirements(studio::model_json(output)); })), dump(c.at("suggest")));
+		check_same(c, "ingest", dump(outcome([&] { return studio::ingest_proposal(studio::model_json(output)); })), dump(c.at("ingest")));
 	}
 }
 
