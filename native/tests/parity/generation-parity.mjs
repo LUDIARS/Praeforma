@@ -24,6 +24,11 @@ async function run(mode, pg, executable, normalize) {
         console.log(JSON.stringify({ structured_output: { candidates: [] } }));
         return;
       }
+      if (JSON.parse(text).message.content[1].source.media_type === 'image/webp') {
+        // 画像の末尾 3 バイト 'out' (base64 で b3V0) なら出力そのものを、ほかは result の中を壊す
+        console.log(text.includes('b3V0') ? 'Error: 応答を作れませんでした' : JSON.stringify({ result: '{"candidates": [1 2]}' }));
+        return;
+      }
       const frame = {
         id: 'f',
         name: 'frame',
@@ -78,6 +83,7 @@ async function run(mode, pg, executable, normalize) {
     }
     const cases = text.split('\n').find((line) => line.startsWith('ユースケース: '));
     if (cases) {
+      if (text.includes('fixture-broken')) return console.log('結果:\n```json\n{\n  "candidates": [\n    { "name": "敵の出現", }\n  ]\n}\n```');
       const id = text.includes('fixture-mismatch') ? 'absent' : JSON.parse(cases.slice('ユースケース: '.length))[0].id;
       console.log(
         JSON.stringify({
@@ -279,6 +285,7 @@ async function run(mode, pg, executable, normalize) {
     );
     const revision = { expected_revision: 1 };
     await req(ux + '/analysis', { ...revision, note: 'fixture-mismatch' }, 502, 'boundary reference failure');
+    await req(ux + '/analysis', { ...revision, note: 'fixture-broken' }, 502, 'boundary broken JSON');
     image.set('runtime', '{}');
     await req(scene + '/analyze', image, 400, 'bad runtime');
     image.set(
@@ -306,6 +313,10 @@ async function run(mode, pg, executable, normalize) {
     await req(ux + '/canvas/image-analysis', image, 400, 'image signature failure');
     image.set('image', new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }), 'file.jpg');
     await req(ux + '/canvas/image-analysis', image, 502, 'invalid vision output');
+    for (const tail of ['bad', 'out']) {
+      image.set('image', new Blob(['RIFF0000WEBP' + tail], { type: 'image/webp' }), 'file.webp');
+      await req(scene + '/analyze', image, 502, 'vision broken JSON ' + tail);
+    }
     for (const [reference, status] of [
       ['fixture-refuse', 422],
       ['fixture-invalid', 422],
@@ -340,12 +351,14 @@ async function run(mode, pg, executable, normalize) {
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line));
-    assert.equal(Object.keys(transcript.responses).length, 36);
+    assert.equal(Object.keys(transcript.responses).length, 39);
+    for (const label of ['boundary broken JSON', 'vision broken JSON bad', 'vision broken JSON out'])
+      assert.match(transcript.responses[label][1].detail.reason, /^SyntaxError: /, label);
     assert.equal(transcript.spec_reconstructions.length, 2);
     assert.equal(transcript.ux_boundary_proposals.length, 1);
     assert.equal(transcript.feature_manuals[0].revision, 2);
     assert.equal(transcript.ux_image_analyses.filter((r) => r.status === 'error').length, 2);
-    assert.equal(transcript.ux_analysis_runs.filter((r) => r.status === 'error').length, 1);
+    assert.equal(transcript.ux_analysis_runs.filter((r) => r.status === 'error').length, 2);
     return JSON.parse(normalize(JSON.stringify(transcript)));
   } finally {
     native?.kill('SIGTERM');
