@@ -96,7 +96,7 @@ export async function fakeNotion() {
     } finally {
       state.inFlight -= 1;
     }
-  }, { headers: ['authorization', 'content-type', 'accept', 'notion-version'] });
+  }, { headers: ['authorization', 'content-type', 'accept', 'user-agent', 'notion-version'] });
   let recorded = 0;
   return {
     ...upstream, pages, blocks, comments, state, add,

@@ -6,18 +6,19 @@
 
 | 番号 | 範囲 | C++ (`native/src/pf/areas/`) | 状態と記録 |
 |---|---|---|---|
-| 01 | 複数人モードの認証、projects / members の書き込み | `a01_auth_projects` | 検証器 (PASETO) まで |
-| 02 | WebSocket `/ws/edit` | `a02_collab` | 未着手 |
-| 03 | 企画概要書 | `a03_concept_sheets` | 未着手 |
-| 04 | Notion 同期 | `a04_notion_sync` | 未着手 |
-| 05 | Studio と、UX の境界の候補に付ける Anatomia の根拠 | `a05_studio` | 未着手 |
-| 06 | 会話・ドメイン候補 | `a06_conversations` | 未着手 |
-| 07 | Anatomia 突合・ドメイン定義の保存・Unity のシーン要件 | `a07_anatomia` | 未着手 |
-| 08 | Cc 連携・管理イベント・最近の出来事 | `a08_management` | 未着手 |
-| 09 | 参照資料・フィードバック・アセット | `a09_references` | 未着手 |
-| 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 未着手 |
+| 01 | 複数人モードの認証、projects / members の書き込み | `a01_auth_projects` | 移植済み [記録](01-auth-projects.md) |
+| 02 | WebSocket `/ws/edit` | `a02_collab` | 移植済み [記録](02-collab.md) |
+| 03 | 企画概要書 | `a03_concept_sheets` | 移植済み [記録](03-concept-sheets.md) |
+| 04 | Notion 同期 | `a04_notion_sync` | 移植済み [記録](04-notion-sync.md) |
+| 05 | Studio と、UX の境界の候補に付ける Anatomia の根拠 | `a05_studio` | 移植済み [記録](05-studio.md) |
+| 06 | 会話・ドメイン候補 | `a06_conversations` | 移植済み [記録](06-conversations.md) |
+| 07 | Anatomia 突合・ドメイン定義の保存・Unity のシーン要件 | `a07_anatomia` | 移植済み [記録](07-anatomia.md) |
+| 08 | Cc 連携・管理イベント・最近の出来事 | `a08_management` | 移植済み [記録](08-management.md) |
+| 09 | 参照資料・フィードバック・アセット | `a09_references` | 移植済み [記録](09-references.md) |
+| 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 移植済み [記録](10-acceptance-events.md) |
 
-範囲の記録は `NN-<名前>.md` をこの階層に足す。上の表はまとめる側が直す。
+2026-12-23 に 10 の範囲がすべて `feat/cpp-native` に入った。Node 版の API のルートはすべて転送の表 (`server/src/lib/native-routes/`) にある (`/api/health` は両方が自分で答える)。
+Node 版だけに残るのは、`server/scripts/` の道具 (migration、SQLite から Postgres への写しなど) と `env-cli` (Infisical)。
 
 ## 1 つの範囲が持つファイル
 

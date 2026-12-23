@@ -5,7 +5,7 @@ Node 版 `server/` の C++ 移植。計画と段の状態は [`spec/plan/native-
 保存先は Postgres だけ (SQLite は移さない。spec/plan/native-migration.md §0 の 6)。個人用モードは `PRAEFORMA_LOCAL_STORAGE=postgres` が要る
 (SQLite の構成では起動を止める。終了コード 2)。複数人モードは Cernere の PASETO を検証する (`CERNERE_BASE_URL`)。
 
-移したルートの表は `server/src/lib/native-routes/`。残りは範囲ごとに移している ([spec/plan/native-migration/00-foundation.md](../spec/plan/native-migration/00-foundation.md))。
+API のルートはすべて移した。表は `server/src/lib/native-routes/`、範囲ごとの記録と Node 版との差は [spec/plan/native-migration/00-foundation.md](../spec/plan/native-migration/00-foundation.md)。普段の起動口はまだ Node 版 (切り替えは段6)。
 DB の表を作るのは Node 版の migration (`npm run migrate -w server`、段6まで Node)。native は既にある Postgres を読む。
 
 ## 依存
@@ -57,7 +57,7 @@ URL は loopback の http (ポート必須・パス無し) だけ受ける。C++
 
 ## Node 版との既知の差
 
-- 移していないルートは C++ では 404 (個人用モードの GET は `web/dist` の配信)。
+- API のルートはすべて C++ にある。知らないパスは 404 (個人用モードの GET は `web/dist` の配信)。
 - 知らないパスのうち、`use('*', …)` を持つルータの下 (例: `/api/projects/{pid}/scene-map/x`) は、Node 版では認証や `project_not_found` の検査が先に当たる。C++ は 404 を返す。
 - 接続先 (`PRAEFORMA_DATABASE_URL`) が無いとき、Node 版の複数人モードは既定の接続先へ繋ぐ。C++ は繋がず `db: "down"` で起動する。
 - `PRAEFORMA_PORT` が整数でないと起動しない (Node 版は NaN のまま起動して listen で落ちる)。

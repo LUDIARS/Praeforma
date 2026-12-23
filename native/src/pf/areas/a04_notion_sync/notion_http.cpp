@@ -33,7 +33,7 @@ Json Http::request(const std::string& method, const std::string& path, const std
 	net::Request request;
 	request.method = method;
 	request.headers = { { "authorization", "Bearer " + token_ }, { "notion-version", "2025-09-03" },
-		{ "content-type", "application/json" }, { "user-agent", "praeforma" } };
+		{ "content-type", "application/json" } };
 	if (body) request.body = lapilli::json::stringify(*body);
 	request.timeout_ms = 15000;
 	request.redirect = net::Redirect::error;

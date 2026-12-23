@@ -28,7 +28,7 @@
 - C++ の表定義 `native/src/pf/db/schema.cpp` は生成物。Drizzle の Postgres スキーマを変えたら `native/tools/gen-pg-schema.mjs` で作り直す。
 - C++ に移した部分の Node 側 (`server/src`・server が使う `shared/`) を変えたら、同じ PR で C++ 側か突き合わせ (`native/tests/parity/`) も直す。
 - C++ にルートを移したら、同じ PR で `server/src/lib/native-routes/` の範囲のファイル (Node から C++ へ転送する表) も足す。
-- 段5 は 10 の範囲に分けて並行に移す。範囲ごとの置き場所と、触らない共有ファイルは `spec/plan/native-migration/00-foundation.md`。
+- API はすべて C++ に移した (段5、10 の範囲)。範囲ごとの置き場所と、触らない共有ファイルは `spec/plan/native-migration/00-foundation.md`。
 - `web/` は移植しない (ビルド済み `web/dist` を C++ が配信する)。Genius 連携は移植の対象外。
 
 ## やらないこと (現フェーズ)

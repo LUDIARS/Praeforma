@@ -44,8 +44,9 @@ C++ が管理イベントを送れるようになったので、送信が有効�
 - ctest `management`: 期待値は Node 版のコードから作る (`native/tools/gen-08-management-fixtures.mjs`)。送り先・イベントの本文・操作の対応・応答の分類・状態の畳み方・対象の節・出来事の併合と、差し替えた時計での待ち行列 (順番・重複・1000 件・5 秒から 5 分・4xx・停止)。
 - 突き合わせ `suites/08-management.mjs`: Cc (送出・各状態・失敗・未設定・繋がらない・テンプレート無し・30 秒ごとの取り込み)、管理イベント (上の発火点、500 の後の再送、403、二重に送らないこと)、最近の出来事、複数人モードの各 role。
 
+`PUT /domain-definitions/:did` (07)・Notion 同期 (04)・会話の適用 (06) からの送信は `suites/11-integration.mjs` と `suites/04-notion-sync.mjs` で見る。
+
 ## 確かめていないこと
 
 - 本物の Concordia・Cernere との接続 (代役だけ)。https の送り先への送信。
-- `PUT /domain-definitions/:did` (07) と、Notion 同期 (04)・会話の適用 (06) からの送信。両方が入った後に突き合わせを足す。
 - Windows でのビルドと動作。
