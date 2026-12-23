@@ -214,7 +214,7 @@ async function actorsSetup({ work }) {
   const anatomia = await fakeUpstream((req, res) => (req.url === '/api/projects/Fixture/domain-organization'
     ? replyJson(res, 200, { knowledgeHead: 'fixture', domains: [{ id: 'known', name: 'Known', implementationStatus: 'implemented' }] })
     : replyJson(res, 404, { error: 'not_found' })));
-  const claude = fakeCli(work, 'fake-claude', (args, text) => {
+  const claude = fakeCli(work, 'claude', (args, text) => {
     if (args.includes('--json-schema')) return JSON.stringify({ structured_output: { candidates: [{ id: 'a', label: 'box', confidence: 1, elements: [], notes: [],
       frame: { id: 'f', name: 'frame', description: '', states: [], x: 0, y: 0, width: 10, height: 10, viewport: { width: 10, height: 10 } } }] } });
     const line = text.split('\n').find((l) => l.startsWith('ユースケース: '));

@@ -5,7 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { send, serverRequire } from './lib.mjs';
+import { cliFile, send, serverRequire } from './lib.mjs';
 
 export const PUBLIC_URL = 'https://pf.example.test';
 export const JSON_HEADERS = { origin: PUBLIC_URL, 'content-type': 'application/json' };
@@ -63,12 +63,15 @@ export function replyJson(res, status, value) {
 
 /**
  * 偽 CLI (claude / codex の代わり)。behavior(args, stdin) は別プロセスで動く自己完結の関数で、標準出力に出す文字列か
- * { out, err, code } を返す。引数と標準入力は calls() で読める。ANTHROPIC_API_KEY が渡っていたら終了コード 9 で落ちる。
+ * { out, err, code } を返す。引数と標準入力は calls() で読める。bin は設定に渡すパス、file は実体 (Windows では違う)。ANTHROPIC_API_KEY が渡っていたら終了コード 9 で落ちる。
  */
 export function fakeCli(work, name, behavior) {
   const bin = join(work, name);
   const log = `${bin}.calls`;
-  writeFileSync(bin, `#!/usr/bin/env node
+  const file = cliFile(bin);
+  // behavior は process.argv[1] の隣に合図のファイルを置くので、置き場所が違っても bin に見せる
+  writeFileSync(file, `#!/usr/bin/env node
+process.argv[1] = ${JSON.stringify(bin)};
 const behavior = ${behavior.toString()};
 (async () => {
   const fs = require('node:fs');
@@ -86,7 +89,7 @@ const behavior = ${behavior.toString()};
 })();
 `, { mode: 0o700 });
   // 書いている途中で読むと最後の行が切れているので、改行まで書き終えた行だけを読む
-  return { bin, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line)) : []) };
+  return { bin, file, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line)) : []) };
 }
 
 /** 複数人モードの Cernere の代役: 公開鍵の配布と、PASETO v4.public の token の発行。鍵はその場で作って捨てる。 */

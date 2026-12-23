@@ -6,7 +6,7 @@ import { chmodSync, chownSync, existsSync, mkdirSync, readdirSync, rmSync, statS
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -141,6 +141,19 @@ export async function startPostgres(dir, bindir) {
     },
     stop: () => pgRun('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']),
   };
+}
+
+/**
+ * 偽 CLI のファイルの置き場所。Linux は渡したパスそのもの。Windows は拡張子の無いスクリプトを起動できないので、
+ * claude・codex を npm で入れたときの入り口 (両方の版が、シェルを通さずに node で起動する) に置く。
+ */
+export function cliFile(bin) {
+  if (process.platform !== 'win32') return bin;
+  const entry = { claude: ['@anthropic-ai', 'claude-code', 'cli.js'], codex: ['@openai', 'codex', 'bin', 'codex.js'] }[basename(bin)];
+  if (!entry) throw new Error(`fake CLI must be named claude or codex: ${bin}`);
+  const file = join(dirname(bin), 'node_modules', ...entry);
+  mkdirSync(dirname(file), { recursive: true });
+  return file;
 }
 
 // npm run migrate -w server と同じ (server/ で migrations/ を読む)
