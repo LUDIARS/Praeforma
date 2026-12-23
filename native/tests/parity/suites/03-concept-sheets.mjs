@@ -175,11 +175,11 @@ async function local(kit) {
     await idle(P, name);
     t.calls(name);
   }
-  const { bin } = kit.setup.cli;
-  renameSync(bin, `${bin}.away`);
+  const { file } = kit.setup.cli;
+  renameSync(file, `${file}.away`);
   await generate('no cli', P, uuid(1), { expectedRevision: 3, visualIds: 'keep' });
   await idle(P, 'no cli');
-  renameSync(`${bin}.away`, bin);
+  renameSync(`${file}.away`, file);
   await saveUx(kit, Q, { catchcopy: '星を & 植える' });
   await generate('id used by another project', Q, uuid(1), { visualIds: [other.id] });
   await idle(Q, 'id used by another project');

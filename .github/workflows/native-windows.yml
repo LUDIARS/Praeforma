@@ -1,9 +1,9 @@
-# Praeforma native (C++, native/): Windows (MSVC) でのビルドと単体テスト。Linux は native.yml。
+# Praeforma native (C++, native/): Windows (MSVC) でのビルド・単体テストと、Node 版との応答突き合わせ。Linux は native.yml。
 name: native-windows
 
 on:
   push:
-    branches: [main, native/cli-tools]
+    branches: [main]
     paths: &native ['native/**', 'server/src/**', 'server/scripts/**', 'server/migrations/**', 'server/package.json', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native-windows.yml']
   pull_request:
     paths: *native
@@ -56,17 +56,12 @@ jobs:
         run: npm ci --include=dev --ignore-scripts
       - name: Build web
         run: npm run build:web
-      - name: CLI parity
-        if: always()
+      # Node 版との突き合わせ (Linux の native.yml と同じもの)。使い捨ての Postgres はランナーの PostgreSQL (PGBIN) で立てる
+      - name: CLI parity with the Node scripts
         run: node native/tests/parity/cli-parity.mjs --native build-native/Release/praeforma-native.exe
-      - name: Local parity
-        if: always()
+      - name: Parity with the Node server (personal mode + Postgres)
         run: node native/tests/parity/local-parity.mjs --native build-native/Release/praeforma-native.exe
-      - name: Write parity
-        if: always()
-        timeout-minutes: 15
+      - name: Write parity with the Node server
         run: node native/tests/parity/write-parity.mjs --native build-native/Release/praeforma-native.exe
-      - name: Suite parity
-        if: always()
-        timeout-minutes: 25
+      - name: Suite parity with the Node server
         run: node native/tests/parity/suite-parity.mjs --native build-native/Release/praeforma-native.exe

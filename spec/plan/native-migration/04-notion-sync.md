@@ -52,4 +52,4 @@
 - 本物の Notion (TLS を含む)。代役だけで確かめた。
 - 1 回 15 秒の時間切れ (共用の `net/outbound` の ctest に任せた)。
 - 11 件目の同期を断るところ。
-- Windows でのビルドと実行。
+- 本社PC の Windows での実行 (CI の Windows では突き合わせまで一致)。

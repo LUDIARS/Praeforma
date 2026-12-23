@@ -40,7 +40,7 @@ node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
 
 ### Windows
 
-GitHub Actions (`.github/workflows/native-windows.yml`) の MSVC でビルドと ctest を流している。要るもの:
+GitHub Actions (`.github/workflows/native-windows.yml`) の MSVC で、ビルド・ctest・Node 版との突き合わせ (Linux と同じ 4 本) を流している。要るもの:
 
 - Visual Studio (C++) と CMake
 - OpenSSL 3 と PostgreSQL の配布物 (libpq)。`find_package` が標準の置き場所から見つける
@@ -51,6 +51,8 @@ cmake -S native -B build-native
 cmake --build build-native --config Release --parallel
 ctest --test-dir build-native -C Release --output-on-failure
 ```
+
+突き合わせの道具には `--pg-bindir <PostgreSQL の bin>` を渡す (環境変数 `PGBIN` があれば要らない)。
 
 動かすときは、ICU の `bin64`・PostgreSQL の `bin`・OpenSSL の `bin` を `PATH` に入れるか、DLL を実行ファイルと同じフォルダに置く。
 PostgreSQL の include には別の版の ICU のヘッダが入っているので、CMake で上の ICU を先に見せている。
