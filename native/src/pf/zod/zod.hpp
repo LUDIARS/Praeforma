@@ -84,7 +84,7 @@ public:
 
 private:
 	struct Check {
-		enum Kind { integer, min, max, finite } kind;
+		enum Kind { integer, min, max, finite } kind = integer;
 		double value = 0;
 		bool inclusive = true;
 	};

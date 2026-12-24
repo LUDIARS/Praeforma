@@ -17,7 +17,7 @@
       "pathPattern": "(^|/)native/src/pf/(?:cli|db|http|json|net|runtime|zod)/[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/pf/text/(?:collate|js_[a-z]+)\\.(?:cpp|hpp)$"
+      "pathPattern": "(^|/)native/src/pf/text/(?:code_points|collate|js_[a-z]+)\\.(?:cpp|hpp)$"
     },
     {
       "pathPattern": "(^|/)native/src/pf/(?:config|numeric|repo_root|service_version)\\.(?:cpp|hpp)$"

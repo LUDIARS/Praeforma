@@ -22,6 +22,7 @@
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
 #include "pf/routes/route_util.hpp"
+#include "pf/text/code_points.hpp"
 #include "pf/zod/zod.hpp"
 
 namespace pf::routes {
@@ -43,32 +44,11 @@ const std::vector<std::string>& edit_roles() {
 //--- shared/feature-manual.ts の manualLanguageIssues ---
 
 //UTF-8 を code point に (u フラグの正規表現は code point 単位で見る)
-std::vector<char32_t> code_points(const std::string& text) {
-	const std::u16string units = lapilli::text::to_utf16(text);
-	std::vector<char32_t> out;
-	for (std::size_t i = 0; i < units.size(); ++i) {
-		const char16_t u = units[i];
-		if (u >= 0xD800 && u <= 0xDBFF && i + 1 < units.size() && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF) {
-			out.push_back(0x10000 + ((static_cast<char32_t>(u) - 0xD800) << 10) + (units[i + 1] - 0xDC00));
-			++i;
-		} else {
-			out.push_back(u);
-		}
-	}
-	return out;
-}
+std::u32string code_points(const std::string& text) { return text::to_code_points(lapilli::text::to_utf16(text)); }
 
-std::string from_code_points(const std::vector<char32_t>& cps, std::size_t begin, std::size_t end) {
+std::string from_code_points(std::u32string_view cps) {
 	std::u16string units;
-	for (std::size_t i = begin; i < end; ++i) {
-		const char32_t c = cps[i];
-		if (c >= 0x10000) {
-			units.push_back(static_cast<char16_t>(0xD800 + ((c - 0x10000) >> 10)));
-			units.push_back(static_cast<char16_t>(0xDC00 + ((c - 0x10000) & 0x3FF)));
-		} else {
-			units.push_back(static_cast<char16_t>(c));
-		}
-	}
+	for (const char32_t cp : cps) text::append_utf16(units, cp);
 	return lapilli::text::to_utf8(units);
 }
 
@@ -89,8 +69,8 @@ std::vector<std::string> language_terms(const std::string& text) {
 	static const std::vector<std::string> ascii_terms = { "API", "DB", "SQL", "JSON", "HTML", "CSS", "HTTP", "UUID", "SDK", "CLI", "commit", "endpoint", "schema" };
 	static const std::vector<std::string> katakana = { "スキーマ", "エンドポイント", "コンポーネント", "トランザクション", "データベース", "リポジトリ",
 		"メソッド", "インスタンス", "バックエンド", "フロントエンド", "パラメータ", "```" };
-	static const std::vector<std::vector<char32_t>> katakana_cps = [] {
-		std::vector<std::vector<char32_t>> out;
+	static const std::vector<std::u32string> katakana_cps = [] {
+		std::vector<std::u32string> out;
 		for (const auto& k : katakana) out.push_back(code_points(k));
 		return out;
 	}();
@@ -138,7 +118,7 @@ std::vector<std::string> language_terms(const std::string& text) {
 			}
 		}
 		if (end) {
-			const std::string term = from_code_points(cps, i, end);
+			const std::string term = from_code_points(std::u32string_view(cps).substr(i, end - i));
 			if (seen.insert(term).second) found.push_back(term);
 			i = end;
 		} else {

@@ -69,6 +69,7 @@ Node 版 (`server/`) のファイルは、C++ の対応するファイルと同�
 | `net/outbound` | 外向きの HTTP。失敗の文言は Node の `String(error)` と同じ (`detail.reason` に出る)。転送の追い方 (follow / manual / error) と 2 種類の時間切れを選ぶ |
 | `net/whatwg_url` | `new URL(text)` と同じ URL の読み方 (09 と CLI が使う) |
 | `json/v8_json_error` | `JSON.parse` が投げる文言 (09・10 と `routes/generation` が使う)。[説明](10-acceptance-events.md) |
+| `text/code_points` | UTF-16 とコードポイントの変換 (JS の文字列の処理を写す所で使う) |
 | `anatomia/client` | `domain-organization` と `domain-view`、名前の突合 |
 | `events/management` | 管理イベントの発火点と送信側の間の口。送信は 08 |
 | `events/material` | 企画概要書の材料が変わった通知。ルートの表で `app.cpp` が 1 か所で呼ぶ。受け手は 03 |
