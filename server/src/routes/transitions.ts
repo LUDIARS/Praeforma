@@ -165,11 +165,18 @@ export function makeTransitionRouter(): Hono {
     if (d.condition !== undefined) patch.condition = d.condition;
     if (d.label !== undefined) patch.label = d.label;
     if (d.ordinal !== undefined) patch.ordinal = d.ordinal;
+    let written: { id: string }[];
     try {
-      await getDb().update(transitions).set(patch).where(eq(transitions.id, tid));
+      // 版を条件に入れて書く。 読んだ後に別の更新が入っていたら 1 行も当たらない
+      written = await getDb().update(transitions).set(patch)
+        .where(and(eq(transitions.id, tid), eq(transitions.version, before.version))).returning({ id: transitions.id });
     } catch (e) {
       if (/unique|duplicate/i.test(String(e))) throw AppError.conflict('transition_exists');
       throw e;
+    }
+    if (written.length === 0) {
+      const [now] = await getDb().select({ version: transitions.version }).from(transitions).where(eq(transitions.id, tid)).limit(1);
+      throw now ? AppError.conflict('version_mismatch', { current: now.version }) : AppError.notFound();
     }
     await recordAudit({
       projectId: pid,

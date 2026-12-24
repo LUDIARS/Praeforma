@@ -4,10 +4,11 @@
 // 作成・更新・削除は企画概要書の自動更新へ知らせる (見出し・分類・状態は材料。spec/feature/concept-sheet.md PF-CS-11)。
 
 import { Hono } from 'hono';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
+import { hasDuplicate, writeTogether } from '../db/write-together.ts';
 import { specs, specTargets, specAcceptance } from '../db/schema/spec.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
@@ -77,6 +78,33 @@ const acceptanceReplaceSchema = z.object({
   items: z.array(acceptanceItemSchema),
 });
 
+type Target = z.infer<typeof targetSchema>;
+type AcceptanceItem = z.infer<typeof acceptanceItemSchema>;
+
+const hasDuplicateTarget = (targets: readonly Target[]): boolean =>
+  hasDuplicate(targets.map((t) => JSON.stringify([t.kind, t.ref_id])));
+
+/** level が manual 以外なら expression が要る (= DB の CHECK にもあるが、 早めに弾く)。 */
+function requireExpressions(items: readonly AcceptanceItem[]): void {
+  if (items.some((item) => item.level && item.level !== 'manual' && !item.expression))
+    throw AppError.badRequest('expression_required_for_non_manual');
+}
+
+const targetRows = (sid: string, targets: readonly Target[]) =>
+  targets.map((t) => ({ specId: sid, kind: t.kind, refId: t.ref_id }));
+
+const acceptanceRows = (sid: string, items: readonly AcceptanceItem[], id: (item: AcceptanceItem) => string) =>
+  items.map((a, i) => ({
+    id: id(a),
+    specId: sid,
+    ordinal: a.ordinal ?? i,
+    text: a.text,
+    level: a.level ?? 'manual',
+    expression: a.expression ?? null,
+    kind: a.kind ?? 'positive',
+    enabled: a.enabled ?? true,
+  }));
+
 export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterialChange): Hono {
   const r = new Hono();
 
@@ -126,8 +154,13 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
 
+    const targets = parsed.data.targets ?? [];
+    const acceptance = parsed.data.acceptance ?? [];
+    if (hasDuplicateTarget(targets)) throw AppError.badRequest('target_duplicated');
+    requireExpressions(acceptance);
+
     // code unique check
-    await requireProjectDomains(pid, (parsed.data.targets ?? []).filter((target) => target.kind === 'domain').map((target) => target.ref_id));
+    await requireProjectDomains(pid, targets.filter((target) => target.kind === 'domain').map((target) => target.ref_id));
 
     const existing = await getDb()
       .select()
@@ -138,9 +171,8 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
 
     const sid = ulid();
     const id = getIdentity(c);
-    await getDb()
-      .insert(specs)
-      .values({
+    await writeTogether((db) => [
+      db.insert(specs).values({
         id: sid,
         projectId: pid,
         code: parsed.data.code,
@@ -154,29 +186,10 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
         contracts: parsed.data.contracts ?? [],
         status: parsed.data.status ?? 'draft',
         createdBy: id.userId,
-      });
-
-    if (parsed.data.targets && parsed.data.targets.length > 0) {
-      await getDb()
-        .insert(specTargets)
-        .values(parsed.data.targets.map((t) => ({ specId: sid, kind: t.kind, refId: t.ref_id })));
-    }
-    if (parsed.data.acceptance && parsed.data.acceptance.length > 0) {
-      await getDb()
-        .insert(specAcceptance)
-        .values(
-          parsed.data.acceptance.map((a, i) => ({
-            id: ulid(),
-            specId: sid,
-            ordinal: a.ordinal ?? i,
-            text: a.text,
-            level: a.level ?? 'manual',
-            expression: a.expression ?? null,
-            kind: a.kind ?? 'positive',
-            enabled: a.enabled ?? true,
-          })),
-        );
-    }
+      }),
+      ...(targets.length > 0 ? [db.insert(specTargets).values(targetRows(sid, targets))] : []),
+      ...(acceptance.length > 0 ? [db.insert(specAcceptance).values(acceptanceRows(sid, acceptance, () => ulid()))] : []),
+    ]);
 
     await recordAudit({
       projectId: pid,
@@ -204,12 +217,11 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
     // 楽観ロック CAS
     const [before] = await getDb().select().from(specs).where(scope).limit(1);
     if (!before) throw AppError.notFound();
-    if (before.version !== parsed.data.prev_version) {
-      throw AppError.conflict('version_conflict', {
-        server_version: before.version,
-        provided_version: parsed.data.prev_version,
-      });
-    }
+    const conflict = (version: number) => AppError.conflict('version_conflict', {
+      server_version: version,
+      provided_version: parsed.data.prev_version,
+    });
+    if (before.version !== parsed.data.prev_version) throw conflict(before.version);
 
     const patch: Record<string, unknown> = {
       version: before.version + 1,
@@ -225,7 +237,13 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
     if (parsed.data.contracts !== undefined) patch.contracts = parsed.data.contracts;
     if (parsed.data.status !== undefined) patch.status = parsed.data.status;
 
-    await getDb().update(specs).set(patch).where(scope);
+    // 版を条件に入れて書く。 読んだ後に別の更新が入っていたら 1 行も当たらない
+    const written = await getDb().update(specs).set(patch)
+      .where(and(scope, eq(specs.version, before.version))).returning({ id: specs.id });
+    if (written.length === 0) {
+      const [now] = await getDb().select({ version: specs.version }).from(specs).where(scope).limit(1);
+      throw now ? conflict(now.version) : AppError.notFound();
+    }
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -267,18 +285,17 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
     const body = await c.req.json().catch(() => null);
     const parsed = targetsReplaceSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    if (hasDuplicateTarget(parsed.data.targets)) throw AppError.badRequest('target_duplicated');
     // 対象 spec と domain target が :pid のものであることを確認する (他 project 参照防止)。
     const [target] = await getDb().select({ id: specs.id }).from(specs)
       .where(and(eq(specs.id, sid), eq(specs.projectId, pid), isNull(specs.deletedAt))).limit(1);
     if (!target) throw AppError.notFound();
     const domainRefs = parsed.data.targets.filter((t) => t.kind === 'domain').map((t) => t.ref_id);
     if (domainRefs.length > 0) await requireProjectDomains(pid, domainRefs);
-    await getDb().delete(specTargets).where(eq(specTargets.specId, sid));
-    if (parsed.data.targets.length > 0) {
-      await getDb()
-        .insert(specTargets)
-        .values(parsed.data.targets.map((t) => ({ specId: sid, kind: t.kind, refId: t.ref_id })));
-    }
+    await writeTogether((db) => [
+      db.delete(specTargets).where(eq(specTargets.specId, sid)),
+      ...(parsed.data.targets.length > 0 ? [db.insert(specTargets).values(targetRows(sid, parsed.data.targets))] : []),
+    ], { table: 'specs', id: sid });
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -301,35 +318,25 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
     const parsed = acceptanceReplaceSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
 
-    // level != manual のときは expression が必須 (= DB CHECK にもあるが、 早めに弾く)
-    for (const item of parsed.data.items) {
-      if ((item.level && item.level !== 'manual') && !item.expression) {
-        throw AppError.badRequest('expression_required_for_non_manual');
-      }
-    }
+    requireExpressions(parsed.data.items);
+    const ids = parsed.data.items.flatMap((item) => (item.id === undefined ? [] : [item.id]));
+    if (hasDuplicate(ids)) throw AppError.badRequest('acceptance_id_duplicated');
 
     // 対象 spec が :pid のものであることを確認する (他 project 参照防止)。
     const [target] = await getDb().select({ id: specs.id }).from(specs)
       .where(and(eq(specs.id, sid), eq(specs.projectId, pid), isNull(specs.deletedAt))).limit(1);
     if (!target) throw AppError.notFound();
 
-    await getDb().delete(specAcceptance).where(eq(specAcceptance.specId, sid));
-    if (parsed.data.items.length > 0) {
-      await getDb()
-        .insert(specAcceptance)
-        .values(
-          parsed.data.items.map((a, i) => ({
-            id: a.id ?? ulid(),
-            specId: sid,
-            ordinal: a.ordinal ?? i,
-            text: a.text,
-            level: a.level ?? 'manual',
-            expression: a.expression ?? null,
-            kind: a.kind ?? 'positive',
-            enabled: a.enabled ?? true,
-          })),
-        );
+    const { items } = parsed.data;
+    if (ids.length > 0) {
+      const [taken] = await getDb().select({ id: specAcceptance.id }).from(specAcceptance)
+        .where(and(inArray(specAcceptance.id, ids), ne(specAcceptance.specId, sid))).limit(1);
+      if (taken) throw AppError.conflict('acceptance_id_taken');
     }
+    await writeTogether((db) => [
+      db.delete(specAcceptance).where(eq(specAcceptance.specId, sid)),
+      ...(items.length > 0 ? [db.insert(specAcceptance).values(acceptanceRows(sid, items, (a) => a.id ?? ulid()))] : []),
+    ], { table: 'specs', id: sid });
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),

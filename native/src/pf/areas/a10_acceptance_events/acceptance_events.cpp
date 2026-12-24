@@ -110,25 +110,28 @@ Reply evaluate_events(const AppContext& app, const EventBuffers& buffers, Reques
 		results.push_back({ id, eval_pattern(events, expression.get_ref<const std::string&>()) });
 	}
 	if (!results.empty()) {
-		for (const Evaluated& e : results) {
-			auto del = db.prepare("DELETE FROM \"acceptance_results\" WHERE (\"acceptance_results\".\"run_id\" = ? AND \"acceptance_results\".\"acceptance_id\" = ?)");
-			del.bind_all(rid, e.acceptance_id);
-			del.run();
-		}
-		std::string sql = "INSERT INTO \"acceptance_results\" (\"run_id\", \"acceptance_id\", \"status\", \"observed\", \"error_message\", \"duration_ms\") VALUES ";
-		for (std::size_t i = 0; i < results.size(); ++i) sql += i ? ", (?, ?, ?, ?::jsonb, ?, 0)" : "(?, ?, ?, ?::jsonb, ?, 0)";
-		auto insert = db.prepare(sql);
-		int index = 1;
-		for (const Evaluated& e : results) {
-			insert.bind_text(index++, rid);
-			insert.bind_text(index++, e.acceptance_id);
-			insert.bind_text(index++, e.result.status);
-			if (e.result.observed) insert.bind_text(index++, lapilli::json::stringify(*e.result.observed));
-			else insert.bind_null(index++);
-			if (e.result.error_message) insert.bind_text(index++, json::utf16_to_utf8(*e.result.error_message));
-			else insert.bind_null(index++);
-		}
-		insert.run();
+		routes::in_transaction(db, [&] {
+			routes::lock_row(db, "acceptance_runs", rid);
+			for (const Evaluated& e : results) {
+				auto del = db.prepare("DELETE FROM \"acceptance_results\" WHERE (\"acceptance_results\".\"run_id\" = ? AND \"acceptance_results\".\"acceptance_id\" = ?)");
+				del.bind_all(rid, e.acceptance_id);
+				del.run();
+			}
+			std::string sql = "INSERT INTO \"acceptance_results\" (\"run_id\", \"acceptance_id\", \"status\", \"observed\", \"error_message\", \"duration_ms\") VALUES ";
+			for (std::size_t i = 0; i < results.size(); ++i) sql += i ? ", (?, ?, ?, ?::jsonb, ?, 0)" : "(?, ?, ?, ?::jsonb, ?, 0)";
+			auto insert = db.prepare(sql);
+			int index = 1;
+			for (const Evaluated& e : results) {
+				insert.bind_text(index++, rid);
+				insert.bind_text(index++, e.acceptance_id);
+				insert.bind_text(index++, e.result.status);
+				if (e.result.observed) insert.bind_text(index++, lapilli::json::stringify(*e.result.observed));
+				else insert.bind_null(index++);
+				if (e.result.error_message) insert.bind_text(index++, json::utf16_to_utf8(*e.result.error_message));
+				else insert.bind_null(index++);
+			}
+			insert.run();
+		});
 	}
 	Reply reply = json_reply(Json::object());
 	reply.body = "{\"evaluated\":" + std::to_string(results.size()) + ",\"results\":[";

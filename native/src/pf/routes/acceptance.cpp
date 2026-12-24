@@ -157,7 +157,7 @@ void require_acceptance_in_project(Connection& db, const std::string& pid, const
 	}
 }
 
-//結果の送信: (run, acceptance) ごとに消してから 1 文でまとめて入れる (トランザクションは無い。Node 版と同じ)
+//結果の送信: 同じ条件の前の結果を消してから 1 文でまとめて入れる。失敗すれば前の結果が残る
 Reply post_results(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -165,33 +165,39 @@ Reply post_results(const AppContext& app, RequestContext& ctx) {
 	require_role(db, pid, run_roles());
 	const std::string rid = path_param(ctx, "rid");
 	const Json input = parse_body(ctx, results_schema(), "bad_body");
-	if (!in_project(db, "acceptance_runs", pid, rid)) throw AppError::not_found();
 	const Json& results = input.at("results");
+	std::vector<std::string> ids;
+	for (const Json& r : results) ids.push_back(r.at("acceptance_id").get<std::string>());
+	if (has_duplicate(ids)) throw AppError::bad_request("acceptance_id_duplicated");
+	if (!in_project(db, "acceptance_runs", pid, rid)) throw AppError::not_found();
 	require_acceptance_in_project(db, pid, results);
 	if (!results.empty()) {
-		for (const Json& r : results) {
-			auto del = db.prepare("DELETE FROM \"acceptance_results\" WHERE (\"acceptance_results\".\"run_id\" = ? AND \"acceptance_results\".\"acceptance_id\" = ?)");
-			del.bind_all(rid, r.at("acceptance_id").get<std::string>());
-			del.run();
-		}
-		std::string sql = "INSERT INTO \"acceptance_results\" (\"run_id\", \"acceptance_id\", \"status\", \"observed\", \"error_message\", \"log_excerpt\", \"duration_ms\") VALUES ";
-		for (std::size_t i = 0; i < results.size(); ++i) sql += std::string(i ? ", " : "") + "(?, ?, ?, ?::jsonb, ?, ?, ?)";
-		auto insert = db.prepare(sql);
-		int index = 1;
-		for (const Json& r : results) {
-			insert.bind_text(index++, rid);
-			insert.bind_text(index++, r.at("acceptance_id").get<std::string>());
-			insert.bind_text(index++, r.at("status").get<std::string>());
-			for (const char* key : { "observed", "error_message", "log_excerpt" }) {
-				const Json* v = present(r, key);
-				if (!v) insert.bind_null(index++);
-				else if (std::string(key) == "observed") insert.bind_text(index++, lapilli::json::stringify(*v));
-				else insert.bind_text(index++, v->get<std::string>());
+		in_transaction(db, [&] {
+			lock_row(db, "acceptance_runs", rid);
+			for (const Json& r : results) {
+				auto del = db.prepare("DELETE FROM \"acceptance_results\" WHERE (\"acceptance_results\".\"run_id\" = ? AND \"acceptance_results\".\"acceptance_id\" = ?)");
+				del.bind_all(rid, r.at("acceptance_id").get<std::string>());
+				del.run();
 			}
-			const Json* duration = field(r, "duration_ms");
-			bind_number(insert, index++, duration ? duration->get<double>() : 0);
-		}
-		insert.run();
+			std::string sql = "INSERT INTO \"acceptance_results\" (\"run_id\", \"acceptance_id\", \"status\", \"observed\", \"error_message\", \"log_excerpt\", \"duration_ms\") VALUES ";
+			for (std::size_t i = 0; i < results.size(); ++i) sql += std::string(i ? ", " : "") + "(?, ?, ?, ?::jsonb, ?, ?, ?)";
+			auto insert = db.prepare(sql);
+			int index = 1;
+			for (const Json& r : results) {
+				insert.bind_text(index++, rid);
+				insert.bind_text(index++, r.at("acceptance_id").get<std::string>());
+				insert.bind_text(index++, r.at("status").get<std::string>());
+				for (const char* key : { "observed", "error_message", "log_excerpt" }) {
+					const Json* v = present(r, key);
+					if (!v) insert.bind_null(index++);
+					else if (std::string(key) == "observed") insert.bind_text(index++, lapilli::json::stringify(*v));
+					else insert.bind_text(index++, v->get<std::string>());
+				}
+				const Json* duration = field(r, "duration_ms");
+				bind_number(insert, index++, duration ? duration->get<double>() : 0);
+			}
+			insert.run();
+		});
 	}
 	Json body = Json::object();
 	body["results"] = results_of(db, rid);

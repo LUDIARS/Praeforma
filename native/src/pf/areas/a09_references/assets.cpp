@@ -157,7 +157,7 @@ Reply delete_asset(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "ok", true } });
 }
 
-//object と platform の組に 1 つ。消してから入れ、トランザクションにはしない (入れるのに失敗すると結び付けは消えたまま。Node 版と同じ)
+//object と platform の組に 1 つ。あれば書き換える
 Reply link_asset(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	const std::string pid = path_param(ctx, "pid");
@@ -166,11 +166,9 @@ Reply link_asset(const AppContext& app, RequestContext& ctx) {
 	const std::string object_id = data.at("object_id").get<std::string>(), platform = data.at("platform").get<std::string>();
 	if (!routes::in_project(*lease, "objects", pid, object_id)) throw AppError::bad_request("object_not_in_project");
 	if (!routes::in_project(*lease, "assets", pid, data.at("asset_id").get<std::string>())) throw AppError::bad_request("asset_not_in_project");
-	auto remove = lease->prepare("DELETE FROM \"object_assets\" WHERE (\"object_id\" = ? AND \"platform\" = ?)");
-	remove.bind_text(1, object_id);
-	remove.bind_text(2, platform);
-	remove.run();
-	auto insert = lease->prepare("INSERT INTO \"object_assets\" (\"object_id\", \"platform\", \"asset_id\", \"transform_override\") VALUES (?, ?, ?, ?)");
+	auto insert = lease->prepare("INSERT INTO \"object_assets\" (\"object_id\", \"platform\", \"asset_id\", \"transform_override\") VALUES (?, ?, ?, ?) "
+		"ON CONFLICT (\"object_id\", \"platform\") DO UPDATE SET \"asset_id\" = EXCLUDED.\"asset_id\", "
+		"\"transform_override\" = EXCLUDED.\"transform_override\", \"updated_at\" = now()");
 	insert.bind_text(1, object_id);
 	insert.bind_text(2, platform);
 	bind_prepared(insert, 3, data.at("asset_id"));

@@ -8,6 +8,7 @@
 #include "pf/areas/a06_conversations/js_value.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/routes/route_util.hpp"
 #include "pf/routes/transition_schemas.hpp"
 #include "pf/routes/write_core.hpp"
 
@@ -83,56 +84,57 @@ std::string apply_spec(Connection& db, const std::string& pid, const std::string
 	const Json* target_kind = target ? present(*target, "kind") : nullptr;
 	const bool targeted = truthy(target_id) && truthy(target_kind);
 	if (targeted) assert_target_in_project(db, pid, *target_kind, *target_id);
-	const std::string sid = new_ulid();
-	for (int attempt = 1;; ++attempt) {
-		try {
-			const std::string code = select_next_spec_code(db, pid);
-			auto insert = db.prepare("INSERT INTO \"specs\" (\"id\", \"project_id\", \"code\", \"title\", \"description\", \"priority\", \"category\", "
-				"\"preconditions\", \"postconditions\", \"status\", \"created_by\") VALUES (?, ?, ?, ?, ?, ?, ?, '[]', '[]', 'draft', ?)");
-			insert.bind_text(1, sid);
-			insert.bind_text(2, pid);
-			insert.bind_text(3, code);
-			insert.bind_text(4, lapilli::text::js_slice(title, 0, 200));
-			bind_param(insert, 5, value_or_null(p, "description"));
-			bind_param(insert, 6, pg_value(value_or(p, "priority", "should")));
-			bind_param(insert, 7, pg_value(value_or(p, "category", "behavior")));
-			insert.bind_text(8, user_id);
-			insert.run();
-			break;
-		} catch (const std::runtime_error& e) {
-			if (attempt >= kSpecCodeAttempts || !is_unique_violation(e)) throw;
-		}
-	}
-	if (targeted) {
-		auto insert = db.prepare("INSERT INTO \"spec_targets\" (\"spec_id\", \"kind\", \"ref_id\") VALUES (?, ?, ?)");
-		insert.bind_text(1, sid);
-		bind_param(insert, 2, pg_value(*target_kind));
-		bind_param(insert, 3, pg_value(*target_id));
-		insert.run();
-	}
-	//ここで投げても、保存した spec は残る (Node 版と同じ)
 	const Json* acceptance = present(p, "acceptance");
-	if (!acceptance) return sid;
-	if (!acceptance->is_array()) throw JsTypeError("(p.acceptance ?? []).filter");
+	if (acceptance && !acceptance->is_array()) throw JsTypeError("(p.acceptance ?? []).filter");
 	std::vector<std::string> texts;
-	for (const Json& a : *acceptance) {
+	for (const Json& a : acceptance ? *acceptance : Json::array()) {
 		if (!a.is_string()) continue;
 		const std::string text = lapilli::text::js_trim(a.get_ref<const std::string&>());
 		if (!text.empty()) texts.push_back(lapilli::text::js_slice(text, 0, 2000));
 	}
-	if (texts.empty()) return sid;
-	std::string sql = "INSERT INTO \"spec_acceptance\" (\"id\", \"spec_id\", \"ordinal\", \"text\", \"level\", \"expression\", \"kind\", \"enabled\") VALUES ";
-	for (std::size_t i = 0; i < texts.size(); ++i) sql += std::string(i ? ", " : "") + "(?, ?, ?, ?, 'manual', NULL, 'positive', true)";
-	auto insert = db.prepare(sql);
-	int column = 1;
-	for (std::size_t i = 0; i < texts.size(); ++i) {
-		insert.bind_text(column++, new_ulid());
-		insert.bind_text(column++, sid);
-		insert.bind_int64(column++, static_cast<std::int64_t>(i));
-		insert.bind_text(column++, texts[i]);
+	const std::string sid = new_ulid();
+	//仕様、紐づけ先、受け入れ条件を 1 つにまとめて書く
+	const auto write = [&](const std::string& code) {
+		auto spec = db.prepare("INSERT INTO \"specs\" (\"id\", \"project_id\", \"code\", \"title\", \"description\", \"priority\", \"category\", "
+			"\"preconditions\", \"postconditions\", \"status\", \"created_by\") VALUES (?, ?, ?, ?, ?, ?, ?, '[]', '[]', 'draft', ?)");
+		spec.bind_text(1, sid);
+		spec.bind_text(2, pid);
+		spec.bind_text(3, code);
+		spec.bind_text(4, lapilli::text::js_slice(title, 0, 200));
+		bind_param(spec, 5, value_or_null(p, "description"));
+		bind_param(spec, 6, pg_value(value_or(p, "priority", "should")));
+		bind_param(spec, 7, pg_value(value_or(p, "category", "behavior")));
+		spec.bind_text(8, user_id);
+		spec.run();
+		if (targeted) {
+			auto link = db.prepare("INSERT INTO \"spec_targets\" (\"spec_id\", \"kind\", \"ref_id\") VALUES (?, ?, ?)");
+			link.bind_text(1, sid);
+			bind_param(link, 2, pg_value(*target_kind));
+			bind_param(link, 3, pg_value(*target_id));
+			link.run();
+		}
+		if (texts.empty()) return;
+		std::string sql = "INSERT INTO \"spec_acceptance\" (\"id\", \"spec_id\", \"ordinal\", \"text\", \"level\", \"expression\", \"kind\", \"enabled\") VALUES ";
+		for (std::size_t i = 0; i < texts.size(); ++i) sql += std::string(i ? ", " : "") + "(?, ?, ?, ?, 'manual', NULL, 'positive', true)";
+		auto insert = db.prepare(sql);
+		int column = 1;
+		for (std::size_t i = 0; i < texts.size(); ++i) {
+			insert.bind_text(column++, new_ulid());
+			insert.bind_text(column++, sid);
+			insert.bind_int64(column++, static_cast<std::int64_t>(i));
+			insert.bind_text(column++, texts[i]);
+		}
+		insert.run();
+	};
+	for (int attempt = 1;; ++attempt) {
+		try {
+			const std::string code = select_next_spec_code(db, pid);
+			routes::in_transaction(db, [&] { write(code); });
+			return sid;
+		} catch (const std::runtime_error& e) {
+			if (attempt >= kSpecCodeAttempts || !is_unique_violation(e)) throw;
+		}
 	}
-	insert.run();
-	return sid;
 }
 
 std::string apply_transition(Connection& db, const std::string& pid, const Json& p) {
@@ -179,23 +181,25 @@ std::string apply_object(Connection& db, const std::string& pid, const Json& p) 
 	const Json* widget = present(p, "widget");
 	Json label = raw_label ? lapilli::text::js_trim(raw_label->get_ref<const std::string&>()) : std::string();
 	if (!truthy(&label)) label = truthy(widget) ? *widget : Json("widget");
-	auto object = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"placeholder_shape\", \"placeholder_color\") "
-		"VALUES (?, ?, ?, ?, 'plane', '#4f7cff')");
-	object.bind_all(oid, pid, domain_id);
-	bind_param(object, 4, pg_value(slice_head(&label, 200, "label.slice")));
-	object.run();
-	auto attrs = db.prepare("INSERT INTO \"object_attrs\" (\"object_id\", \"key\", \"value\") VALUES (?, 'widget', ?), (?, 'label', ?), (?, 'action', ?)");
-	attrs.bind_all(oid, lapilli::json::stringify(value_or(p, "widget", "custom")), oid, lapilli::json::stringify(label), oid,
-		lapilli::json::stringify(value_or(p, "action", "none")));
-	attrs.run();
 	auto last = db.prepare("SELECT \"ordinal\" FROM \"layout_objects\" WHERE \"layout_id\" = ? ORDER BY \"ordinal\" DESC LIMIT ?");
 	last.bind_all(lid, 1);
 	const double ordinal = last.first([](const db::Row& row) { return row.number(0); }).value_or(-1) + 1;
 	const std::string placement = new_ulid();
-	auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", \"ordinal\") "
-		"VALUES (?, ?, ?, '[0,0,0]', '[0,0,0]', '[1,1,1]', ?)");
-	insert.bind_all(placement, lid, oid, ordinal);
-	insert.run();
+	routes::in_transaction(db, [&] {
+		auto object = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"placeholder_shape\", \"placeholder_color\") "
+			"VALUES (?, ?, ?, ?, 'plane', '#4f7cff')");
+		object.bind_all(oid, pid, domain_id);
+		bind_param(object, 4, pg_value(slice_head(&label, 200, "label.slice")));
+		object.run();
+		auto attrs = db.prepare("INSERT INTO \"object_attrs\" (\"object_id\", \"key\", \"value\") VALUES (?, 'widget', ?), (?, 'label', ?), (?, 'action', ?)");
+		attrs.bind_all(oid, lapilli::json::stringify(value_or(p, "widget", "custom")), oid, lapilli::json::stringify(label), oid,
+			lapilli::json::stringify(value_or(p, "action", "none")));
+		attrs.run();
+		auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", \"ordinal\") "
+			"VALUES (?, ?, ?, '[0,0,0]', '[0,0,0]', '[1,1,1]', ?)");
+		insert.bind_all(placement, lid, oid, ordinal);
+		insert.run();
+	});
 	return placement;
 }
 

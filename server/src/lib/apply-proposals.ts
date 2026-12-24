@@ -6,6 +6,7 @@
 import { and, desc, eq, isNull, like } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { getDb } from '../db/connection.ts';
+import { writeTogether } from '../db/write-together.ts';
 import { domains } from '../db/schema/domain.ts';
 import { objects, objectAttrs } from '../db/schema/object.ts';
 import { layouts, layoutObjects } from '../db/schema/layout.ts';
@@ -119,46 +120,47 @@ const SPEC_CODE_ATTEMPTS = 5;
 async function applySpec(pid: string, userId: string, p: Extract<Proposal, { kind: 'spec' }>): Promise<string> {
   if (!p.title?.trim()) throw AppError.badRequest('proposal_spec_title_required');
   if (p.target?.id && p.target.kind) await assertTargetInProject(pid, p.target.kind, p.target.id);
+  const target = p.target?.id && p.target.kind ? p.target : null;
+  const acc = (p.acceptance ?? []).filter((a) => typeof a === 'string' && a.trim());
   const sid = ulid();
   for (let attempt = 1; ; attempt++) {
     try {
-      await getDb().insert(specs).values({
-        id: sid,
-        projectId: pid,
-        code: await nextSpecCode(pid),
-        title: p.title.trim().slice(0, 200),
-        description: p.description ?? null,
-        priority: p.priority ?? 'should',
-        category: p.category ?? 'behavior',
-        preconditions: [],
-        postconditions: [],
-        status: 'draft',
-        createdBy: userId,
-      });
-      break;
+      const code = await nextSpecCode(pid);
+      await writeTogether((db) => [
+        db.insert(specs).values({
+          id: sid,
+          projectId: pid,
+          code,
+          title: p.title.trim().slice(0, 200),
+          description: p.description ?? null,
+          priority: p.priority ?? 'should',
+          category: p.category ?? 'behavior',
+          preconditions: [],
+          postconditions: [],
+          status: 'draft',
+          createdBy: userId,
+        }),
+        ...(target ? [db.insert(specTargets).values({ specId: sid, kind: target.kind, refId: target.id })] : []),
+        ...(acc.length > 0
+          ? [db.insert(specAcceptance).values(
+              acc.map((text, i) => ({
+                id: ulid(),
+                specId: sid,
+                ordinal: i,
+                text: text.trim().slice(0, 2000),
+                level: 'manual',
+                expression: null,
+                kind: 'positive',
+                enabled: true,
+              })),
+            )]
+          : []),
+      ]);
+      return sid;
     } catch (e) {
       if (attempt >= SPEC_CODE_ATTEMPTS || !/unique|duplicate/i.test(String(e))) throw e;
     }
   }
-  if (p.target?.id && p.target.kind) {
-    await getDb().insert(specTargets).values({ specId: sid, kind: p.target.kind, refId: p.target.id });
-  }
-  const acc = (p.acceptance ?? []).filter((a) => typeof a === 'string' && a.trim());
-  if (acc.length > 0) {
-    await getDb().insert(specAcceptance).values(
-      acc.map((text, i) => ({
-        id: ulid(),
-        specId: sid,
-        ordinal: i,
-        text: text.trim().slice(0, 2000),
-        level: 'manual',
-        expression: null,
-        kind: 'positive',
-        enabled: true,
-      })),
-    );
-  }
-  return sid;
 }
 
 async function applyTransition(pid: string, p: Extract<Proposal, { kind: 'transition' }>): Promise<string> {
@@ -185,19 +187,6 @@ export async function applyObject(pid: string, p: Extract<Proposal, { kind: 'obj
   const domainId = await ensureUiDomain(pid);
   const oid = ulid();
   const label = (p.label ?? '').trim() || p.widget || 'widget';
-  await getDb().insert(objects).values({
-    id: oid,
-    projectId: pid,
-    domainId,
-    label: label.slice(0, 200),
-    placeholderShape: 'plane',
-    placeholderColor: '#4f7cff',
-  });
-  await getDb().insert(objectAttrs).values([
-    { objectId: oid, key: 'widget', value: p.widget ?? 'custom' },
-    { objectId: oid, key: 'label', value: label },
-    { objectId: oid, key: 'action', value: p.action ?? 'none' },
-  ]);
   const [last] = await getDb()
     .select({ ordinal: layoutObjects.ordinal })
     .from(layoutObjects)
@@ -205,15 +194,30 @@ export async function applyObject(pid: string, p: Extract<Proposal, { kind: 'obj
     .orderBy(desc(layoutObjects.ordinal))
     .limit(1);
   const placementId = ulid();
-  await getDb().insert(layoutObjects).values({
-    id: placementId,
-    layoutId: layout.id,
-    objectId: oid,
-    position: [0, 0, 0],
-    rotation: [0, 0, 0],
-    scale: [1, 1, 1],
-    ordinal: (last?.ordinal ?? -1) + 1,
-  });
+  await writeTogether((db) => [
+    db.insert(objects).values({
+      id: oid,
+      projectId: pid,
+      domainId,
+      label: label.slice(0, 200),
+      placeholderShape: 'plane',
+      placeholderColor: '#4f7cff',
+    }),
+    db.insert(objectAttrs).values([
+      { objectId: oid, key: 'widget', value: p.widget ?? 'custom' },
+      { objectId: oid, key: 'label', value: label },
+      { objectId: oid, key: 'action', value: p.action ?? 'none' },
+    ]),
+    db.insert(layoutObjects).values({
+      id: placementId,
+      layoutId: layout.id,
+      objectId: oid,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      ordinal: (last?.ordinal ?? -1) + 1,
+    }),
+  ]);
   return placementId;
 }
 

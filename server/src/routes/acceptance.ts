@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
+import { hasDuplicate, writeTogether } from '../db/write-together.ts';
 import { acceptanceRuns, acceptanceResults } from '../db/schema/acceptance.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
@@ -83,6 +84,15 @@ async function requireAcceptance(pid: string, ids: readonly string[]): Promise<v
       .limit(1);
     if (!row) throw AppError.badRequest('acceptance_not_in_project');
   }
+}
+
+/** 同じ条件の前の結果を消して入れ直す。 */
+async function replaceResults(rid: string, rows: (typeof acceptanceResults.$inferInsert)[]): Promise<void> {
+  await writeTogether((db) => [
+    db.delete(acceptanceResults)
+      .where(and(eq(acceptanceResults.runId, rid), inArray(acceptanceResults.acceptanceId, rows.map((r) => r.acceptanceId)))),
+    db.insert(acceptanceResults).values(rows),
+  ], { table: 'acceptance_runs', id: rid });
 }
 
 export function makeAcceptanceRouter(): Hono {
@@ -175,32 +185,21 @@ export function makeAcceptanceRouter(): Hono {
     const parsed = resultsBulkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
     const pid = c.req.param('pid')!;
+    if (hasDuplicate(parsed.data.results.map((r) => r.acceptance_id))) throw AppError.badRequest('acceptance_id_duplicated');
     await requireRun(pid, rid);
     await requireAcceptance(pid, parsed.data.results.map((r) => r.acceptance_id));
 
     if (parsed.data.results.length > 0) {
       // 既存 (run, acceptance) は上書きしたいので一度削除 → insert (= 単純に upsert)
-      for (const r of parsed.data.results) {
-        await getDb()
-          .delete(acceptanceResults)
-          .where(and(
-            eq(acceptanceResults.runId, rid),
-            eq(acceptanceResults.acceptanceId, r.acceptance_id),
-          ));
-      }
-      await getDb()
-        .insert(acceptanceResults)
-        .values(
-          parsed.data.results.map((r) => ({
-            runId: rid,
-            acceptanceId: r.acceptance_id,
-            status: r.status,
-            observed: (r.observed as Record<string, unknown>) ?? null,
-            errorMessage: r.error_message ?? null,
-            logExcerpt: r.log_excerpt ?? null,
-            durationMs: r.duration_ms ?? 0,
-          })),
-        );
+      await replaceResults(rid, parsed.data.results.map((r) => ({
+        runId: rid,
+        acceptanceId: r.acceptance_id,
+        status: r.status,
+        observed: (r.observed as Record<string, unknown>) ?? null,
+        errorMessage: r.error_message ?? null,
+        logExcerpt: r.log_excerpt ?? null,
+        durationMs: r.duration_ms ?? 0,
+      })));
     }
     const rows = await getDb()
       .select()
@@ -269,21 +268,14 @@ export function makeAcceptanceRouter(): Hono {
     }
     // 評価結果は acceptance_results に保存
     if (results.length > 0) {
-      for (const res of results) {
-        await getDb()
-          .delete(acceptanceResults)
-          .where(and(eq(acceptanceResults.runId, rid), eq(acceptanceResults.acceptanceId, res.acceptance_id)));
-      }
-      await getDb()
-        .insert(acceptanceResults)
-        .values(results.map((r) => ({
-          runId: rid,
-          acceptanceId: r.acceptance_id,
-          status: r.status,
-          observed: r.observed ?? null,
-          errorMessage: r.error_message ?? null,
-          durationMs: 0,
-        })));
+      await replaceResults(rid, results.map((r) => ({
+        runId: rid,
+        acceptanceId: r.acceptance_id,
+        status: r.status,
+        observed: r.observed ?? null,
+        errorMessage: r.error_message ?? null,
+        durationMs: 0,
+      })));
     }
     return c.json({ evaluated: results.length, results });
   });
