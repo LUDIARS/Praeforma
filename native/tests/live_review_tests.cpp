@@ -1,3 +1,4 @@
+// Domain: live-review
 //ライブレビュー (pf-live-review/1) の純粋な部分を、Node 版 (shared/live-review.ts と server/src/lib/revision-*.ts) で作った期待値と突き合わせる。
 //  期待値は native/tools/gen-live-review-fixtures.mjs が作る tests/fixtures/live-review.json
 #include <fstream>

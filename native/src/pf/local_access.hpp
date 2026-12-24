@@ -1,3 +1,4 @@
+// Domain: project-access
 #pragma once
 //個人用モードのアクセス判定 (server/src/lib/local-access.ts と同じ挙動)
 #include <optional>

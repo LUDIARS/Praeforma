@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //shared/spec-terms.ts の parseSpecTerms + specTermIssues。
 //保存値を zod と同じ規則で検査し (違反は例外)、未定義の箇所と食い違いを未解決事項として返す

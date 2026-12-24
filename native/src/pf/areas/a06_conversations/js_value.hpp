@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //LLM が返した JSON は型が保証されない。Node 版がそのまま JS の式と node-postgres に通していた値を、同じ結果にする部品
 #include <optional>

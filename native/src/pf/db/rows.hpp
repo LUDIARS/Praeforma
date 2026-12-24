@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Drizzle (node-postgres) の select() と同じ形の行オブジェクトを作る
 #include <cstdint>

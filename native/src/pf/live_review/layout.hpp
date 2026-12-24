@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //「シーンに反映」(§17.5) の純粋な部分: lib/revision-layout-link.ts と lib/revision-layout-applied.ts の写し
 #include <optional>

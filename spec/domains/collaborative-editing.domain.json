@@ -1,0 +1,17 @@
+{
+  "name": "collaborative-editing",
+  "description": "WebSocket /ws/edit による共同編集。 参加の検査、 メッセージの読み取り、 参加者への配信。",
+  "specRefs": [
+    "spec/plan/native-migration/02-collab.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a02_collab/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/02_[^/]+$"
+    }
+  ]
+}

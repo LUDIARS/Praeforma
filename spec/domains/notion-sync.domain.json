@@ -1,0 +1,18 @@
+{
+  "name": "notion-sync",
+  "description": "Notion のボードとの同期。 取り込み、 公開、 送信待ち、 行のロック。",
+  "specRefs": [
+    "spec/feature/notion-sync.md",
+    "spec/plan/native-migration/04-notion-sync.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a04_notion_sync/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/04_[^/]+$"
+    }
+  ]
+}

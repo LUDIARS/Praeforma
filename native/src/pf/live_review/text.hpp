@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //shared/live-review.ts のサーバーが作る文: 題名と断片の本文 (§8.3、§17.4)。入力は検査を通した提出 (zod の出力)
 #include <cstddef>

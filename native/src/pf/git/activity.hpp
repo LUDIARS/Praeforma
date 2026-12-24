@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //プロジェクトごとの最後の git 更新時刻 (server/src/lib/project-git-activity.ts の移植)。
 //リポジトリの置き場所 (root) の直下だけを見て、プロジェクト名 (または anatomiaRepo) と同じ名前のディレクトリを使う。

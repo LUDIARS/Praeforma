@@ -1,0 +1,22 @@
+{
+  "name": "concept-sheet",
+  "description": "企画概要書。 材料の収集、 生成と候補、 自動更新、 HTML への書き出し。 材料が変わったことを知らせる口も含む。",
+  "specRefs": [
+    "spec/feature/concept-sheet.md",
+    "spec/schema/concept-sheets.md",
+    "spec/plan/native-migration/03-concept-sheets.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a03_concept_sheets/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/events/material\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/03_[^/]+$"
+    }
+  ]
+}

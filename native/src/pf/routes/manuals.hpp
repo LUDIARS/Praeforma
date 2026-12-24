@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //段3・4: 機能マニュアル (routes/manuals.ts)。材料の一覧、文書の読み取り・生成・保存。
 #include <vector>

@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #pragma once
 //受入状態の要約 (server/src/lib/acceptance-summary.ts、spec/feature/acceptance-summary.md PF-ACC-SUM-2)。DB から読んだ行だけを受ける純関数。
 //個人情報 (triggered_by) と自由記述 (observed・error_message・log_excerpt) は入力にも出力にも持たない

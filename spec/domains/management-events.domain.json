@@ -1,0 +1,22 @@
+{
+  "name": "management-events",
+  "description": "Concordia への委託の送出と状態の取り込み、 管理イベントの送信待ちと再試行、 ダッシュボードの最近の出来事。",
+  "specRefs": [
+    "spec/feature/cc-management-events.md",
+    "spec/feature/project-dashboard.md",
+    "spec/plan/native-migration/08-management.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a08_management/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/events/management\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/08_[^/]+$"
+    }
+  ]
+}

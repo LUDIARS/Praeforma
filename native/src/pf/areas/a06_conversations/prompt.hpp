@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //lib/conversation-prompt.ts と lib/llm.ts の extractJson・chatOnce の写し。DB も通信も知らない
 #include <optional>

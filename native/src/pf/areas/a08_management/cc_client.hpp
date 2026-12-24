@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //Concordia (Cc) クライアント (server/src/lib/cc-client.ts)。確定仕様を delegation として送り、run の状態を読む
 #include <optional>

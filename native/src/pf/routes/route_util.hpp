@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //段3 以降のルートが共有する部品 (本文の検査、project の存在、役割、hono/body-limit)
 #include <string>

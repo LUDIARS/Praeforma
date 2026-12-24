@@ -1,3 +1,4 @@
+// Domain: notion-sync
 //担当04: Notion 同期 (server/src/routes/notion-sync.ts、lib/notion-*.ts)
 #include <algorithm>
 #include <cmath>

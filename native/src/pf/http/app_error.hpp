@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //server/src/lib/errors.ts の AppError。応答は { error, detail? } と status
 #include <optional>

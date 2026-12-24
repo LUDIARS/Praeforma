@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 // server/src/lib の各 writer と同じ固定文。資料は実行時に stdin にだけ渡す。
 namespace pf::routes::prompts {

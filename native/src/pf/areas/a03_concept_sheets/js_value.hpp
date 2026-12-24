@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //保存済みの payload (jsonb) を、TypeScript のコードと同じ読み方で読むための小さな部品
 #include <stdexcept>

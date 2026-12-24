@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //JS の \s (と String.prototype.trim) が空白とみなす文字
 #include <string>

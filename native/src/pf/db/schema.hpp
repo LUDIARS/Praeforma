@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Drizzle の Postgres スキーマ (server/src/db/schema/*.ts) のうち、native が読む表の列定義
 //  列の並びは Drizzle の定義順 (select() の結果オブジェクトのキー順になる)。schema.cpp は生成物

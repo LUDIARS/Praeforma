@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //routes/anatomia.ts: Anatomia (正本) のドメイン一覧との突合と、解析シーンからの登録候補
 //  Anatomia を待つ間は DB の接続を持たない (Node 版も問い合わせごとに借りて返す)
 #include <map>

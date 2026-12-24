@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 //受け入れの event の評価と、ブランチの写しの中身・比較を、Node で作った期待値と突き合わせる。
 //期待値は native/tools/gen-10-acceptance-events.mjs で作り直す
 #include <filesystem>

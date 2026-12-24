@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //ダッシュボードの「最近の出来事」 (server/src/lib/project-events.ts・routes/project-events.ts、spec/feature/project-dashboard.md)
 //  断片の登録・仕様の版・操作記録を、その都度読んで時刻順に 1 本へまとめる。保存はしない

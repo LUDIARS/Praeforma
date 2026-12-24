@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //起動時に始めて停止時に畳む背景処理の置き場 (index.ts の setInterval・httpServer.on('close') に当たる)
 #include <atomic>

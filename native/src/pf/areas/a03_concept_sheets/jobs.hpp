@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //企画概要書の生成の枠と状態 (lib/concept-sheet-jobs.ts)。プロセスのメモリだけに持つ。
 //全体で同時に 2 本、同じ project は 1 本。人の作り直し (manual) と自動更新 (auto) は同じ枠を使う

@@ -1,3 +1,4 @@
+// Domain: studio
 #include "pf/areas/a05_studio/suggest.hpp"
 
 #include <initializer_list>

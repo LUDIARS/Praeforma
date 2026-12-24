@@ -1,3 +1,4 @@
+// Domain: studio
 #include <algorithm>
 #include <initializer_list>
 #include <unordered_map>

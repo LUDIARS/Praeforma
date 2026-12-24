@@ -1,3 +1,4 @@
+// Domain: studio
 #pragma once
 //Anatomia の関連処理グラフの読み取りと選び方 (server/src/lib/anatomia-graph/)。Studio の anatomia-link と UX の根拠が使う
 #include <cstddef>

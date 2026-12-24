@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //zod v3 (server が使う 3.25) のうち、移したルートが使う部分の写し。
 //検査の順と既定の文言、safeParse の出力 (知らないキーは捨てる)、error.flatten() の形を zod と同じにする。

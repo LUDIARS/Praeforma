@@ -1,3 +1,4 @@
+// Domain: project-access
 #pragma once
 //projects / members の書き込み (server/src/routes/projects.ts)。読み取りは routes/read_core
 #include <vector>

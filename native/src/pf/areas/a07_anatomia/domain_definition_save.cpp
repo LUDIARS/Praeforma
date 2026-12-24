@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //PUT /domain-definitions/:did (routes/domain-definitions.ts、lib/domain-definition.ts、db/domain-definition-persistence.ts)
 //  版 → 場面 → ドメインの種類 → Anatomia の目録 の順に確かめ、保存の SQL でも版と場面をもう一度見る
 #include <algorithm>

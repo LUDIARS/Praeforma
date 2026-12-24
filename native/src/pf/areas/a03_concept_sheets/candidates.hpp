@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //画面の候補 (lib/concept-sheet-candidates.ts) と、画像 (data URL) の確認 (lib/concept-sheet-input.ts)
 #include <cstddef>

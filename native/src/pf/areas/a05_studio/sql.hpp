@@ -1,3 +1,4 @@
+// Domain: studio
 #pragma once
 //この範囲の SQL の部品
 #include <optional>

@@ -1,0 +1,23 @@
+{
+  "name": "live-review",
+  "description": "ライブレビュー。 動いている画面の上で指摘を付ける部品 (ブラウザ、 Windows) と、 提出された指摘を仕様修正タスクとして受け、 シーンに反映する処理。",
+  "specRefs": [
+    "spec/feature/live-review.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/live_review/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:review_(?:actio|overlay|tela)|revision_task[a-z_]*)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/live_review_tests\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)libraries/(?:browser-live-review|browser-overlay|native-overlay)/(?:.*/)?[^/]+$"
+    }
+  ]
+}

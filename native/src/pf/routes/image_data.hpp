@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 #include <optional>
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //Astra 役割で Codex CLI を 1 回呼ぶ (lib/astra-cli.ts)。読み取り専用の sandbox で、一時フォルダを作業場所にする
 #include <atomic>

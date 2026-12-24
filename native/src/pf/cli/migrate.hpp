@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //migration の SQL を 1 文ずつに割る (server/src/lib/sql-statements.ts)
 #include <string>

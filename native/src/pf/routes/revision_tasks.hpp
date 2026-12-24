@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //仕様修正タスク (ライブレビュー) のルート: /api/projects/{pid}/revision-tasks (routes/revision-tasks.ts の写し)
 #include <vector>

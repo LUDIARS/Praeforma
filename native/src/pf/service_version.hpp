@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //このプロセスが名乗る版 (server/src/service-version.ts と同じ優先順)
 //  EXCUBITOR_SERVICE_VERSION → PRAEFORMA_SERVICE_VERSION → npm_package_version → server/package.json → 0.0.0+unversioned

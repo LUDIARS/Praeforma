@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //起動時の環境変数 (server/src/config.ts と server/src/db/mode.ts のうち、native が今受け持つ分)
 #include <functional>

@@ -36,6 +36,18 @@
     },
     {
       "pathPattern": "(^|/)shared/spec-fragments\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:data_design|definition_todos|design_core|domain_definitions|domain_schemas|fragment_core|generation|generation_prompts|manuals|planning_requirements|project_rows|read_core|spec_schemas|ux_design|write_core)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/git/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/text/spec_terms\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/git_tests\\.cpp$"
     }
   ]
 }

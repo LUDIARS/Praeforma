@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //Anatomia の解析シーンをシーンの登録候補にする (lib/anatomia-scenes.ts)
 #include <map>

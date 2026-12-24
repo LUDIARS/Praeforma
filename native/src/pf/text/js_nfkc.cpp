@@ -1,3 +1,4 @@
+// Domain: native-server
 #include "pf/text/js_nfkc.hpp"
 
 #include <algorithm>

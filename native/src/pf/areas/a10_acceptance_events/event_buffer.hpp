@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #pragma once
 //server/src/lib/event-buffer.ts: run ごとに event をプロセスのメモリへ貯め、spec_acceptance.expression の式で合否を出す
 #include <cstddef>

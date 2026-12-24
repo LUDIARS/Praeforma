@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //段5・6 で Node から移す範囲を担当ごとに分けた口。app.cpp と main.cpp はこの一覧だけを見る
 //  1 つの範囲 = areas/aNN_<名前>/ + cmake/areas/NN-<名前>.cmake + server/src/lib/native-routes/NN-<名前>.ts

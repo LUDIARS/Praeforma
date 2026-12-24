@@ -1,3 +1,4 @@
+// Domain: native-server
 //JS の toLowerCase と shared/spec-terms.ts の移植を、Node で作った期待値 (tests/fixtures/text.json) と突き合わせる。
 //期待値は native/tools/gen-text-fixtures.mjs で作り直す
 #include <cstdint>

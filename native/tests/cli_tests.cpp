@@ -1,3 +1,4 @@
+// Domain: native-server
 //一回限りのコマンドのうち、DB も通信も使わない部分。期待値は Node 版のテスト (sql-statements・db-init-config・branch-snapshot) と同じ
 #include <filesystem>
 #include <optional>

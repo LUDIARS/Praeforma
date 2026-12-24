@@ -1,3 +1,4 @@
+// Domain: reference-materials
 #pragma once
 //担当09 のルートが共有する DB の部品
 #include <optional>

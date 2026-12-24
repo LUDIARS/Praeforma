@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //index.ts の app.use('*', ...) を同じ順で写したもの: no-store → 個人用 Origin 検査 → CORS
 #include "pf/config.hpp"

@@ -1,3 +1,4 @@
+// Domain: native-server
 //Drizzle (node-postgres) の行の出し方 (rows.cpp) を、Node 版で取った値と突き合わせる
 #include <fstream>
 #include <sstream>

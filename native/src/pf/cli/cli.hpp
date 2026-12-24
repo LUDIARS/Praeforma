@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //praeforma-native の一回限りのコマンド (server/scripts/ の migrate.ts・db-init.ts・pf-snapshot.ts)
 #include <string>

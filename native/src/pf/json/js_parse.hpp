@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Hono の c.req.json() と同じ読み方: 本文を UTF-8 として読み (壊れた並びは U+FFFD、先頭の BOM は捨てる)、JSON.parse する。
 //lapilli::json::parse (nlohmann) との違い:

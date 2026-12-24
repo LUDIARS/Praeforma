@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //PF-LR-3: 仕様修正タスクの状態の表 (shared/live-review.ts の canTransitionRevisionTask と lib/revision-task-status.ts)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #include "pf/areas/a03_concept_sheets/candidates.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: reference-materials
 //参照資料: /api/projects/{pid}/references (server/src/routes/references.ts、reference-content.ts、lib/reference-access.ts)
 #include "pf/areas/a09_references/routes.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //Cc 連携のルートと、run の状態の取り込み (server/src/routes/cc.ts、screen-flow.md §6)
 #include <optional>

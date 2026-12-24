@@ -1,3 +1,4 @@
+// Domain: scene-editing
 #include "pf/routes/object_schemas.hpp"
 
 #include "pf/routes/domain_schemas.hpp"

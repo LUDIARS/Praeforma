@@ -1,3 +1,4 @@
+// Domain: management-events
 #include "pf/areas/a08_management/spec_slice.hpp"
 
 #include <map>

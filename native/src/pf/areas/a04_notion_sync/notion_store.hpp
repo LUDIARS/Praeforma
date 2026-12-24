@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //db/notion-sync-settings.ts・notion-outbox.ts・notion-fragments.ts の Postgres 側。1 つの操作ごとに接続を借りる
 //  (Notion の応答を待つ間、接続を持ち続けない)

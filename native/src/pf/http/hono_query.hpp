@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Hono の c.req.query(key) と同じ読み方 (hono/utils/url の getQueryParam)。
 //  - 同じキーは最初の値

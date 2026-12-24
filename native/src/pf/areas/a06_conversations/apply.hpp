@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //lib/apply-proposals.ts: LLM の提案のうち、利用者が反映を押したものだけを既存の書き込みと同じ規則で保存する
 #include <optional>

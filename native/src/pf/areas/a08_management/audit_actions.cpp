@@ -1,3 +1,4 @@
+// Domain: management-events
 #include "pf/areas/a08_management/audit_actions.hpp"
 
 #include <array>

@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //企画概要書の自動更新の予約 (lib/concept-sheet-auto-update.ts、PF-CS-11)。
 //材料が変わったプロジェクトを予約し、最後の変更から静かな時間が過ぎたら、古くなったシートを 1 枚ずつ作り直す。

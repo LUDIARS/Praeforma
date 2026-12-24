@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Node 版の fetch に当たる外向きの HTTP。失敗したときの what() を Node の String(error) と同じ文言にする
 //  (AppError の detail.reason に入れて応答に出る値なので、ここで 1 回だけ対応を書く)

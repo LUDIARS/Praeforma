@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //LLM トークエリアの会話 (feature/screen-flow.md §5)。会話は対象 1 つにつき 1 本で、最初の発話で作る
 #include <algorithm>
 #include <cstdio>

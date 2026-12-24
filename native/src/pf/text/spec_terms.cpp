@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #include "pf/text/spec_terms.hpp"
 
 #include <algorithm>

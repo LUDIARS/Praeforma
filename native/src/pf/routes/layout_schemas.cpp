@@ -1,3 +1,4 @@
+// Domain: scene-editing
 #include "pf/routes/layout_schemas.hpp"
 
 namespace pf::routes {

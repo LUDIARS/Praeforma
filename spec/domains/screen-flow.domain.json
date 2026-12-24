@@ -30,6 +30,18 @@
     },
     {
       "pathPattern": "(^|/)web/src/(pages/ScreenFlowPage\\.tsx|lib/screen-flow-api\\.ts|styles/screen-flow\\.css)$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a0[67]_(?:conversations|anatomia)/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/anatomia/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:export|transition_schemas)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/0[67]_[^/]+$"
     }
   ]
 }

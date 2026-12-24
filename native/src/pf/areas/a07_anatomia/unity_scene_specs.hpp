@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //Unity のシーン要件の入力の検査 (routes/unity-scene-specs.ts)
 #include <string>

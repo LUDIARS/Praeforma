@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 //受入状態の要約。入力と期待値は Node 版のテスト (acceptance-summary.test.ts)、確かめる決まりは augur.contracts.json の C-1〜C-4 と同じ
 #include <algorithm>
 #include <array>

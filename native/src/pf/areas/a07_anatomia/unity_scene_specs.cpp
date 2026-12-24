@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //routes/unity-scene-specs.ts + lib/unity-scene-specs.ts。Unity パッケージ (SceneRequirementsApi.cs) が使う
 #include "pf/areas/a07_anatomia/unity_scene_specs.hpp"
 

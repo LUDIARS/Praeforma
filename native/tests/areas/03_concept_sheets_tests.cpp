@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 //企画概要書: Node 版の実装で作った期待値 (fixtures/03-concept-sheets.json) との一致と、
 //生成の枠・自動更新の予約 (server/src/lib/__tests__/concept-sheet-auto-update.test.ts と同じ筋)、Codex の起動
 #include <atomic>

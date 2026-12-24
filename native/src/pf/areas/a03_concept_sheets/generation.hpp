@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //企画概要書を 1 回作って版を 1 つ足す (lib/concept-sheet-generation.ts)
 #include <cstdint>

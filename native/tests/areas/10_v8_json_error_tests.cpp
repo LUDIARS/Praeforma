@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 //JSON.parse の誤りの文言 (V8) を、Node で作った期待値と突き合わせる。
 //期待値は native/tools/gen-10-v8-json-error.mjs で作り直す。PF_V8_JSON_CASES に別のファイルを渡すと、それも比べる
 #include <cstdlib>

@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //Anatomia の読み取りのうち、複数の担当が使うもの
 //  domain-organization (lib/anatomia-domain-organization.ts): UX の境界候補・UX の根拠

@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //API ハンドラの共通部品: DB の接続を借りる、要求の利用者、requireRole、pagination、JSON 応答
 #include <optional>
