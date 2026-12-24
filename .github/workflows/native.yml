@@ -43,3 +43,24 @@ jobs:
       # 担当ごとの突き合わせ (native/tests/parity/suites/)。SDK・Unity の直結と複数人モードを含む。相手はすべて代役
       - name: Suite parity with the Node server
         run: node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
+
+  # clang でもビルドと単体テストが通ることを確かめる (AIFormat §C4.11 の想定コンパイラは clang と MSVC)。
+  # Node 版との突き合わせは linux のほうだけで流す。
+  linux-clang:
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-19
+      CXX: clang++-19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-19 libssl-dev libpq-dev libicu-dev ninja-build
+      - name: Configure
+        run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-native --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native --output-on-failure

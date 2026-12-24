@@ -69,7 +69,7 @@ TEST_CASE("health: Node 版と同じ形 (キー順まで) で、DB に繋がれ�
 	const auto res = f.request("GET", "/api/health");
 	CHECK_EQ(res.status, 200);
 	CHECK_EQ(res.headers.get("content-type"), std::string("application/json"));
-	CHECK_EQ(res.body, std::string(R"({"ok":true,"service":"praeforma","version":"0.1.0","port":0,"db":"connected","storage":"postgres","db_error":null,"localMode":true})"));
+	CHECK_EQ(res.body, std::string(R"({"ok":true,"service":"praeforma","version":"0.1.0","port":0,"db":"connected","storage":"postgres","localMode":true})"));
 	CHECK_EQ(res.headers.get("cache-control"), std::string("no-store, max-age=0"));
 	CHECK_EQ(res.headers.get("pragma"), std::string("no-cache"));
 	CHECK_EQ(res.headers.get("expires"), std::string("0"));
@@ -77,13 +77,13 @@ TEST_CASE("health: Node 版と同じ形 (キー順まで) で、DB に繋がれ�
 	CHECK(!res.headers.find("access-control-allow-origin"));
 }
 
-TEST_CASE("health: DB に繋がらなくても 200 で db: down と理由を返す") {
+TEST_CASE("health: DB に繋がらなくても 200 で db: down を返し、理由は返さない") {
 	Fixture f(true, false);
 	const auto res = f.request("GET", "/api/health");
 	CHECK_EQ(res.status, 200);
 	const auto body = portus::Json::parse(res.body);
 	CHECK_EQ(body.at("db").as_string(), std::string("down"));
-	CHECK_EQ(body.at("db_error").as_string(), std::string("connection refused"));
+	CHECK(res.body.find("connection refused") == std::string::npos);
 }
 
 TEST_CASE("origin: 許可した Origin には ACAO を返し、許可外は 403 local_origin_rejected") {

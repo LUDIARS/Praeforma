@@ -24,7 +24,7 @@
 | ID | 内容 |
 | --- | --- |
 | PF-PG-1 | `PRAEFORMA_LOCAL_STORAGE` は `sqlite` / `postgres` (大小無視)。それ以外は起動を止める。 |
-| PF-PG-2 | 個人用モードで `postgres` を選んで `PRAEFORMA_DATABASE_URL` が無いときは既定の接続先へ繋がず、`/api/health` が `db: "down"` と理由を返す。 |
+| PF-PG-2 | 個人用モードで `postgres` を選んで `PRAEFORMA_DATABASE_URL` が無いときは既定の接続先へ繋がず、`/api/health` が `db: "down"` を返す。理由は起動時のログに出し、認証なしの応答には載せない (AIFormat RULE_SRE §2.1)。 |
 | PF-PG-3 | schema の方言選択は保存先 (`SQLITE_STORAGE`) で決める。認証・Origin 検査・127.0.0.1 待ち受け・web/dist 配信は個人用モードかどうか (`LOCAL_MODE`) で決める (保存先を変えても認証は増減しない)。 |
 | PF-PG-4 | SQLite サブセットに無い表を使うルート (参照・フィードバック・受入) は Postgres 保存なら個人用モードでも載せる。 |
 | PF-PG-5 | `/api/health` は `storage: "sqlite" \| "postgres"` を返す。 |
