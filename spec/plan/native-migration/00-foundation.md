@@ -52,6 +52,12 @@ C++ のファイルは、必ず 1 つの Anatomia のドメインに入れる。
 | `routes/` のその他・`git/`・`text/spec_terms` | `spec-authoring` |
 | 起動・HTTP・DB・背景処理・JSON・zod・文字列・CLI | `native-server` |
 
+番号の付いた `cmake/areas/`・`tests/parity/suites/`・`tests/fixtures/`・`tools/gen-NN-*` も、同じ番号の範囲のドメインに入れる。
+
+Node 版 (`server/`) のファイルは、C++ の対応するファイルと同じドメインに 1 つずつ入れる。対応するものが無い Node 版だけの土台
+(起動・SQLite との両対応・転送の表・ビルドの道具) は `node-server` に入れ、Node 版を消すときに一緒に消す。
+`server/` 全体を受けるドメインは無いので、ファイルを足すときは `membership` にも足す。
+
 ## 共用の部品
 
 | 部品 | 役目 |

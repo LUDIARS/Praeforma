@@ -2,7 +2,10 @@
   "name": "reference-materials",
   "description": "参照資料、 フィードバック、 アセット。 外部資料の本文の取得と URL の検査。",
   "specRefs": [
-    "spec/plan/native-migration/09-references.md"
+    "spec/plan/native-migration/09-references.md",
+    "spec/data/schema/asset.md",
+    "spec/data/schema/feedback.md",
+    "spec/data/schema/reference.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -12,6 +15,36 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/09_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/(?:confluence-request|reference-project)\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/(?:asset|feedback|reference)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:confluence-content|confluence-request|reference-access)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:confluence-security|reference-security)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:assets|feedback|reference-content|references)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/storage/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/09-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/09-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/09-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-09-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

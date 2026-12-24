@@ -18,7 +18,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)web/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)web/(?!src/(?:components/flow/|pages/ScreenFlowPage\\.tsx$|lib/screen-flow-api\\.ts$|styles/screen-flow\\.css$))(?:.*/)?[^/]+$"
     }
   ]
 }

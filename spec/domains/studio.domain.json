@@ -3,7 +3,8 @@
   "description": "Studio。 要件の提案と資料の取り込み、 Anatomia の関連処理グラフを根拠として付ける処理。",
   "specRefs": [
     "spec/feature/studio.md",
-    "spec/plan/native-migration/05-studio.md"
+    "spec/plan/native-migration/05-studio.md",
+    "spec/data/schema/code-graph.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -13,6 +14,30 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/05_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/code-graph\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/anatomia-graph/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:anatomia-graph-client|anatomia-graph-select)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/studio\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/05-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/(?:05-studio(?:-[a-z]+\\.mjs|/shared\\.mjs))$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/05-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-05-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

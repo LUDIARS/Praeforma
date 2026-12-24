@@ -1,6 +1,6 @@
 {
   "name": "spec-authoring",
-  "description": "仕様の作成。 プランナーが placeholder を配置し仕様を書くための表現とその保存。",
+  "description": "仕様の作成。 プランナーが仕様・断片・ドメイン・UX・データ設計・マニュアルを書くための表現と、その保存、版、体系化、 LLM による下書き。",
   "specRefs": [
     "spec/feature/shared-one-shot.md",
     "spec/feature/fragment-cleanup-todo.md",
@@ -12,31 +12,31 @@
     "spec/data/schema/deferred-planning.md",
     "spec/feature/feature-manual.md",
     "spec/data/schema/feature-manual.md",
-    "spec/feature/integrated-scene-editor.md",
-    "spec/data/schema/scene-editor.md",
-    "spec/feature/concept-sheet.md",
-    "spec/schema/concept-sheets.md",
     "spec/feature/project-visuals.md",
     "spec/schema/project-visuals.md",
     "spec/feature/project-constraints.md",
-    "spec/feature/acceptance-summary.md",
-    "spec/feature/branch-snapshot.md",
-    "spec/feature/postgres-primary.md",
-    "spec/feature/project-dashboard.md",
     "spec/feature/spec-review-home.md",
-    "spec/feature/scene-map.md",
     "spec/feature/ux-definition.md",
-    "spec/schema/scene-map-positions.md"
+    "spec/data/schema/data-design.md",
+    "spec/data/schema/domain.md",
+    "spec/data/schema/spec.md",
+    "spec/data/schema/ux-design.md",
+    "spec/feature/domain-relations.md",
+    "spec/feature/fragment-sprints.md",
+    "spec/feature/llm-model-roles.md",
+    "spec/feature/scenario-experience.md",
+    "spec/feature/spec-reconstruction.md",
+    "spec/feature/spec-visualization-view.md",
+    "spec/feature/ux-core-design.md",
+    "spec/feature/ux-definition-todos.md",
+    "spec/schema/project-constraints.md",
+    "spec/schema/scenario-experience.md",
+    "spec/schema/spec-sprints.md",
+    "spec/schema/spec-versioning.md"
   ],
   "presetRules": [],
   "templateRules": [],
   "membership": [
-    {
-      "pathPattern": "(^|/)server/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)shared/spec-fragments\\.ts$"
-    },
     {
       "pathPattern": "(^|/)native/src/pf/routes/(?:data_design|definition_todos|design_core|domain_definitions|domain_schemas|fragment_core|generation|generation_prompts|manuals|planning_requirements|project_rows|read_core|spec_schemas|ux_design|write_core)\\.(?:cpp|hpp)$"
     },
@@ -48,6 +48,24 @@
     },
     {
       "pathPattern": "(^|/)native/tests/git_tests\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/(?:data-design-persistence|domain-assignment|manual-persistence|manual-sqlite|project-constraint-sqlite|project-visual-persistence|project-visual-reads|project-visual-sqlite|spec-sprint-sqlite|spec-version-sqlite|spec-version-store|ux-design-persistence)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/(?:data-design|domain|feature-manual|project-constraint|project-visual|spec|spec-fragment|ux-design)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:data-design-input|fragment-cleanup-todo|fragment-disposition|fragment-disposition-param|fragment-filter|llm|llm-restricted-writer|manual-input|manual-limits|manual-response|manual-shape-issues|manual-sources|manual-writer|planning-requirements|project-domain-validation|project-git-activity|reconstruction-commit|reconstruction-decision|reconstruction-material|reconstruction-writer|scenario-scene-freshness|scenario-scene-references|spec-fragment-input|spec-sprint-input|spec-sprint-store|ux-boundary-analysis|ux-workspace-read)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:domain-graph|domain-link-todos|domain-relations|feature-manual|llm-model-roles|project-constraints|project-git-activity|project-registration|project-visuals|scenario-experience|spec-fragments|spec-fragments-filter|spec-sprint-decide|spec-sprints|spec-terms|spec-versioning|spec-view)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:data-design|domains|manuals|project-constraints|project-ux-goal|project-visuals|spec-fragments|spec-sprints|spec-versions|specs|ux-definition-todos|ux-design|ux-design-contracts|ux-design-workspace)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/generation-parity\\.mjs$"
     }
   ]
 }

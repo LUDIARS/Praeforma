@@ -1,6 +1,6 @@
 {
   "name": "native-server",
-  "description": "C++ 版サーバーの土台。 起動と設定、 HTTP、 Postgres の接続と表の定義、 背景処理、 外向きの HTTP、 一回限りのコマンド、 Node 版と同じ意味の JSON・zod・文字列処理、 範囲ごとの部品の登録。",
+  "description": "C++ 版サーバーの土台。 起動と設定、 HTTP、 Postgres の接続と表の定義、 背景処理、 外向きの HTTP、 一回限りのコマンド、 Node 版と同じ意味の JSON・zod・文字列処理、 範囲ごとの部品の登録。 migration の SQL (Node 版と共用) と、 Node 版との突き合わせの土台も含む。",
   "specRefs": [
     "spec/plan/native-migration.md",
     "spec/plan/native-migration/00-foundation.md",
@@ -33,6 +33,30 @@
     },
     {
       "pathPattern": "(^|/)native/tests/check\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)server/migrations/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/(?:CMakeLists\\.txt|README\\.md)$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/PraeformaNativeDependencies\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/(?:cli-parity|fetch-map|kit|lib|local-parity|suite-parity|write-parity)\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/11-integration\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/(?:collate|text)\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/text/js_[a-z]+_table\\.inc$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/(?:gen-(?:collate-fixtures|js-lower|js-nfkc|pg-schema|text-fixtures)\\.mjs)$"
     }
   ]
 }

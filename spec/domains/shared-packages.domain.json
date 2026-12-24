@@ -24,6 +24,9 @@
     },
     {
       "pathPattern": "^scripts/contracts/unity-package-meta-[^/]+\\.contract\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)scripts/compile-unity\\.ps1$"
     }
   ]
 }

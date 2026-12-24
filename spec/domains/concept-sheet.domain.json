@@ -17,6 +17,39 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/03_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/astra-model\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/(?:concept-sheet-persistence|concept-sheet-reads|concept-sheet-sqlite|project-catchcopy-persistence)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/concept-sheet\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:astra-cli|concept-sheet-auto-targets|concept-sheet-auto-update|concept-sheet-candidates|concept-sheet-design-check|concept-sheet-freshness|concept-sheet-generation|concept-sheet-input|concept-sheet-jobs|concept-sheet-prompt|concept-sheet-records|concept-sheet-sources|concept-sheet-writer)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:concept-sheet|concept-sheet-auto-update|concept-sheet-index|concept-sheet-versions)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/concept-sheet-fixtures\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/concept-sheets\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/03-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/03-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/03-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-03-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

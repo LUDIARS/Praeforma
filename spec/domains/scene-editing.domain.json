@@ -5,13 +5,32 @@
     "spec/feature/integrated-scene-editor.md",
     "spec/data/schema/scene-editor.md",
     "spec/feature/scene-map.md",
-    "spec/schema/scene-map-positions.md"
+    "spec/schema/scene-map-positions.md",
+    "spec/data/schema/layout.md",
+    "spec/data/schema/object.md",
+    "spec/feature/scene-suggestions-adjustment.md",
+    "spec/feature/web-scene-dom-css.md"
   ],
   "presetRules": [],
   "templateRules": [],
   "membership": [
     {
       "pathPattern": "(^|/)native/src/pf/routes/(?:layout_analysis|layout_schemas|object_schemas|scene_editor|scene_map)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/(?:scene-map-sqlite|scene-persistence|scene-sqlite)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/(?:layout|object|scene-editor)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:llm-vision|scene-capture|scene-layer-references|scene-map|scene-map-store|scene-required-parts|scene-seed|scene-text-parts|ux-image-analysis)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:layout-project-scope|object-project-scope|scene-devices|scene-editor|scene-layers|scene-map|scene-map-canvas|scene-map-positions|scene-roles|web-scene|web-scene-move)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:layouts|objects|scene-editor|scene-map)\\.ts$"
     }
   ]
 }
