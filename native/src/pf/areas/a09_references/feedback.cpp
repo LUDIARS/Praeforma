@@ -16,6 +16,45 @@ using portus::RequestContext;
 
 namespace {
 
+//書ける役割 (spec/data/schema/feedback.md の「権限」)
+const std::vector<std::string>& write_roles() {
+	static const std::vector<std::string> roles = { "owner", "planner", "designer", "programmer", "reviewer" };
+	return roles;
+}
+
+//pid の指摘。別の project の物は無いものとして 404 にする
+Json require_feedback(db::Connection& db, const std::string& pid, const std::string& fid) {
+	auto stmt = db.prepare(db::select_from(db::object_feedback()) + " WHERE (\"id\" = ? AND \"project_id\" = ?) LIMIT ?");
+	stmt.bind_all(fid, pid, 1);
+	auto row = stmt.first([](const db::Row& r) { return db::read_row(r, db::object_feedback()); });
+	if (!row) throw AppError::not_found();
+	return std::move(*row);
+}
+
+//指す先 (画面・物・配置) が同じ project にあるか
+void require_targets(db::Connection& db, const std::string& pid, const Json& data) {
+	for (const auto& [key, sql] : {
+			std::pair("layout_id", "SELECT 1 FROM \"layouts\" WHERE \"id\" = ? AND \"project_id\" = ?"),
+			std::pair("object_id", "SELECT 1 FROM \"objects\" WHERE \"id\" = ? AND \"project_id\" = ?"),
+			std::pair("layout_object_id", "SELECT 1 FROM \"layout_objects\" p JOIN \"layouts\" l ON l.\"id\" = p.\"layout_id\" WHERE p.\"id\" = ? AND l.\"project_id\" = ?") }) {
+		const Json* id = routes::field(data, key);
+		if (!id || id->is_null()) continue;
+		auto stmt = db.prepare(sql);
+		stmt.bind_all(id->get<std::string>(), pid);
+		if (!stmt.first([](const db::Row&) { return true; })) throw AppError::bad_request("feedback_target_not_in_project");
+	}
+}
+
+//owner と planner は全部、書いた人は閉じること以外、programmer は開いたままの状態の変更だけ
+void require_update(const std::string& role, const Json& feedback, const Json& data) {
+	if (role == "owner" || role == "planner") return;
+	const Json* state = routes::field(data, "state");
+	const bool closes = state && (*state == "resolved" || *state == "wont-fix");
+	const bool only_state = state && data.size() == 1;
+	const bool author = feedback.at("createdBy") == Json(current_identity().user_id);
+	if (closes || !(author || (role == "programmer" && only_state))) throw AppError::forbidden("role_required");
+}
+
 zod::SchemaPtr numbers(double length) { return zod::array(zod::number(), std::nullopt, std::nullopt, length); }
 zod::SchemaPtr priority_schema() { return zod::enum_({ "low", "medium", "high", "critical" }); }
 zod::SchemaPtr category_schema() { return zod::enum_({ "bug", "feature", "improvement", "question", "spec-clarification" }); }
@@ -60,6 +99,7 @@ const zod::Schema& comment_schema() {
 
 Reply list_feedback(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
+	require_role(*lease, path_param(ctx, "pid"), all_roles());
 	const Page page = parse_pagination(ctx);
 	std::string where = "\"project_id\" = ?";
 	std::vector<std::string> values = { path_param(ctx, "pid") };
@@ -82,25 +122,28 @@ Reply list_feedback(const AppContext& app, RequestContext& ctx) {
 
 Reply get_feedback(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
-	const std::string fid = path_param(ctx, "fid");
-	auto row = select_by_id(*lease, db::object_feedback(), fid);
-	if (!row) throw AppError::not_found();
+	const std::string pid = path_param(ctx, "pid"), fid = path_param(ctx, "fid");
+	require_role(*lease, pid, all_roles());
+	Json row = require_feedback(*lease, pid, fid);
 	auto stmt = lease->prepare(db::select_from(db::feedback_comments()) + " WHERE \"feedback_id\" = ? ORDER BY \"created_at\" ASC");
 	stmt.bind_all(fid);
 	Json comments = Json::array();
 	stmt.for_each([&](const db::Row& r) { comments.push_back(db::read_row(r, db::feedback_comments())); });
-	return json_reply(Json{ { "feedback", std::move(*row) }, { "comments", std::move(comments) } });
+	return json_reply(Json{ { "feedback", std::move(row) }, { "comments", std::move(comments) } });
 }
 
 Reply create_feedback(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
+	const std::string pid = path_param(ctx, "pid");
+	require_role(*lease, pid, write_roles());
 	const Json data = routes::parse_body(ctx, create_schema(), "bad_body");
+	require_targets(*lease, pid, data);
 	const std::string fid = new_ulid();
 	auto insert = lease->prepare("INSERT INTO \"object_feedback\" (\"id\", \"project_id\", \"layout_id\", \"object_id\", \"layout_object_id\", "
 		"\"scene_path\", \"world_position\", \"screen_position\", \"title\", \"body\", \"priority\", \"category\", \"labels\", \"created_by\") "
 		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 	insert.bind_text(1, fid);
-	insert.bind_text(2, path_param(ctx, "pid"));
+	insert.bind_text(2, pid);
 	bind_prepared(insert, 3, value_or(data, "layout_id", nullptr));
 	bind_prepared(insert, 4, value_or(data, "object_id", nullptr));
 	bind_prepared(insert, 5, value_or(data, "layout_object_id", nullptr));
@@ -119,8 +162,10 @@ Reply create_feedback(const AppContext& app, RequestContext& ctx) {
 
 Reply update_feedback(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
-	const std::string fid = path_param(ctx, "fid");
+	const std::string pid = path_param(ctx, "pid"), fid = path_param(ctx, "fid");
+	const std::string role = require_role(*lease, pid, write_roles());
 	const Json data = routes::parse_body(ctx, update_schema(), "bad_body");
+	require_update(role, require_feedback(*lease, pid, fid), data);
 	std::string set = "\"updated_at\" = ?";
 	std::vector<Json> values = { now_timestamp() };
 	for (const char* key : { "title", "body", "priority", "category", "assignee_user_id", "state" }) {
@@ -138,11 +183,11 @@ Reply update_feedback(const AppContext& app, RequestContext& ctx) {
 		set += ", \"resolved_at\" = ?";
 		values.push_back(state == "resolved" || state == "wont-fix" ? Json(now_timestamp()) : Json(nullptr));
 	}
-	//対象が無くても流し、読み直して無ければ 404 (Node 版と同じ順)
-	auto update = lease->prepare("UPDATE \"object_feedback\" SET " + set + " WHERE \"id\" = ?");
+	auto update = lease->prepare("UPDATE \"object_feedback\" SET " + set + " WHERE (\"id\" = ? AND \"project_id\" = ?)");
 	int i = 1;
 	for (const Json& value : values) bind_prepared(update, i++, value);
-	update.bind_text(i, fid);
+	update.bind_text(i++, fid);
+	update.bind_text(i, pid);
 	update.run();
 	auto row = select_by_id(*lease, db::object_feedback(), fid);
 	if (!row) throw AppError::not_found();
@@ -151,8 +196,10 @@ Reply update_feedback(const AppContext& app, RequestContext& ctx) {
 
 Reply add_comment(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
-	const std::string fid = path_param(ctx, "fid");
+	const std::string pid = path_param(ctx, "pid"), fid = path_param(ctx, "fid");
+	require_role(*lease, pid, write_roles());
 	const Json data = routes::parse_body(ctx, comment_schema(), "bad_body");
+	require_feedback(*lease, pid, fid);
 	const std::string id = new_ulid();
 	const Identity& actor = current_identity();
 	auto insert = lease->prepare("INSERT INTO \"feedback_comments\" (\"id\", \"feedback_id\", \"user_id\", \"display_name\", \"body\") VALUES (?, ?, ?, ?, ?)");

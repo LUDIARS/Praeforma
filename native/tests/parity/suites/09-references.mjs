@@ -95,13 +95,18 @@ async function feedback(kit, { a, b }) {
   await create('all fields', { layout_id: a.layout.id, object_id: a.object.id, layout_object_id: null, scene_path: '/Root/HP', world_position: [1.5, -0, 1e21], screen_position: [0.1, 2],
     title: '位置', body: '本文\n"引用"', priority: 'critical', category: 'bug', labels: ['ui', 'あ', ''], extra: true });
   await create('nulls', { title: 'null', layout_id: null, object_id: null, scene_path: null, world_position: null, screen_position: null, body: null });
-  await create('object of another project', { title: '他', object_id: b.object.id });
+  const placed = (await kit.seed('PUT', `${a.P}/layouts/${a.layout.id}/objects`, { items: [{ object_id: a.object.id }] })).layout_objects[0].id;
+  const foreign = (await kit.seed('PUT', `${b.P}/layouts/${b.layout.id}/objects`, { items: [{ object_id: b.object.id }] })).layout_objects[0].id;
+  await create('placement', { title: '配置', layout_object_id: placed });
+  for (const [label, target] of Object.entries({ layout: { layout_id: b.layout.id }, object: { object_id: b.object.id }, placement: { layout_object_id: foreign } }))
+    await create(`${label} of another project`, { title: '他', ...target }, 400);
   for (const [label, patch] of Object.entries({
     'no title': { title: undefined }, 'title empty': { title: '' }, 'title long': { title: 'x'.repeat(201) }, 'body long': { body: 'x'.repeat(20001) }, 'world short': { world_position: [1, 2] }, 'world text': { world_position: [1, '2', 3] },
     'screen long': { screen_position: [1, 2, 3] }, 'priority': { priority: 'urgent' }, 'category': { category: 'idea' }, 'labels': { labels: [1] }, 'labels null': { labels: null }, 'layout number': { layout_id: 1 },
   })) await create(`bad body: ${label}`, { title: 'x', ...patch }, 400);
   await send('bad body: not json', 'POST', F, 400, undefined, { raw: 'x' });
-  await create('missing layout', { title: 'x', layout_id: NONE }, 500);
+  await create('missing layout', { title: 'x', layout_id: NONE }, 400);
+  await create('empty layout', { title: 'x', layout_id: '' }, 400);
   await create('nul in the labels', { title: 'x', labels: ['\u0000'] }, 500);
 
   await send('list', 'GET', F, 200);
@@ -119,7 +124,11 @@ async function feedback(kit, { a, b }) {
   await send('comment empty', 'POST', `${one}/comments`, 400, { body: '' });
   await send('comment long', 'POST', `${one}/comments`, 400, { body: 'x'.repeat(20001) });
   await send('comment none', 'POST', `${one}/comments`, 400);
-  await send('comment on a missing one', 'POST', `${F}/${NONE}/comments`, 500, { body: 'x' });
+  await send('comment on a missing one', 'POST', `${F}/${NONE}/comments`, 404, { body: 'x' });
+  const elsewhere = `${b.P}/feedback/${first.id}`;
+  await send('get through another project', 'GET', elsewhere, 404);
+  await send('patch through another project', 'PATCH', elsewhere, 404, { title: '他から' });
+  await send('comment through another project', 'POST', `${elsewhere}/comments`, 404, { body: '他から' });
   await send('get with comments', 'GET', one, 200);
 
   const patch = (label, body, status = 200) => send(`patch ${label}`, 'PATCH', one, status, body);
@@ -156,7 +165,7 @@ async function assets(kit, { a, b }) {
   // 期限は 1 時間後 (時刻は記号になるので、差を別に確かめて記録する)
   const presigned = await send('presign', 'POST', `${A}/${image.id}/presign`, 200, { filename: "絵 (1)/a'b*.png", content_type: 'image/png' });
   kit.record('presign expires in an hour', Math.abs(Date.parse(presigned.expires_at) - Date.now() - 3_600_000) < 10_000);
-  await send('presign for a missing asset', 'POST', `${A}/${encodeURIComponent('無い/id')}/presign`, 200, { filename: 'a', content_type: 'x' });
+  await send('presign for a missing asset', 'POST', `${A}/${encodeURIComponent('無い/id')}/presign`, 404, { filename: 'a', content_type: 'x' });
   for (const body of [{}, { filename: '', content_type: '' }, { filename: 'x'.repeat(256), content_type: 'x'.repeat(201) }]) await send('presign bad body', 'POST', `${A}/${image.id}/presign`, 400, body);
   await send('upload stub', 'PUT', `${A}/${image.id}/upload-stub`, 501, undefined, { raw: 'bytes' });
 
@@ -172,7 +181,11 @@ async function assets(kit, { a, b }) {
   for (const value of [5, true, ['a', null, 'q"\\', [1, true], { x: 'y"' }], {}, []]) await finalize(`url ${JSON.stringify(value)}`, { storage_url: value, checksum_sha256: value });
   for (const body of [{}, { storage_url: '' }, { storage_url: 0 }, { storage_url: false }, { storage_url: null }, 'text', 7, true, null, []]) await finalize(`no url ${JSON.stringify(body)}`, body, 400);
   await send('finalize not json', 'PATCH', `${A}/${image.id}`, 400, undefined, { raw: '{' });
-  await finalize('missing asset', { storage_url: 's3://x' }, 200, NONE);
+  await finalize('missing asset', { storage_url: 's3://x' }, 404, NONE);
+  const foreign = (await kit.seed('POST', `${b.P}/assets`, { name: '他', kind: 'image' })).asset;
+  await finalize('asset of another project', { storage_url: 's3://x' }, 404, foreign.id);
+  await send('presign for another project', 'POST', `${A}/${foreign.id}/presign`, 404, { filename: 'a', content_type: 'x' });
+  await send('delete an asset of another project', 'DELETE', `${A}/${foreign.id}`, 404);
 
   const link = (label, body, status = 200) => send(`link ${label}`, 'PUT', `${A}/links`, status, body);
   const web = { object_id: a.object.id, platform: 'web', asset_id: image.id };
@@ -181,14 +194,16 @@ async function assets(kit, { a, b }) {
   await link('another platform', { ...web, platform: 'unity', transform_override: null });
   await link('empty transform', { ...web, platform: '2d-web', transform_override: {} });
   await kit.dump('links', LINKS);
-  await link('missing asset removes the old link', { ...web, asset_id: NONE }, 500);
-  await link('missing object', { ...web, object_id: NONE }, 500);
+  await link('missing asset', { ...web, asset_id: NONE }, 400);
+  await link('missing object', { ...web, object_id: NONE }, 400);
+  await link('asset of another project', { ...web, asset_id: foreign.id }, 400);
+  await link('object of another project', { ...web, object_id: b.object.id }, 400);
   for (const [label, body] of Object.entries({ 'empty': {}, 'empty ids': { object_id: '', platform: 'web', asset_id: '' }, 'platform': { ...web, platform: 'ios' }, 'transform array': { ...web, transform_override: [] } })) await link(`bad body: ${label}`, body, 400);
   await kit.dump('links after the failures', LINKS);
 
   await send('delete', 'DELETE', `${A}/${model.id}`, 200);
   await send('delete again', 'DELETE', `${A}/${model.id}`, 200);
-  await send('delete missing', 'DELETE', `${A}/${NONE}`, 200);
+  await send('delete missing', 'DELETE', `${A}/${NONE}`, 404);
   await send('list after the delete', 'GET', A, 200);
   await finalize('deleted asset', { storage_url: 's3://y' }, 200, model.id);
   await link('deleted asset', { ...web, asset_id: model.id });
@@ -355,7 +370,7 @@ async function unity(kit, { a }, auth = {}) {
   await get('list feedback filtered', `${F}?limit=10&offset=0&layout=${a.layout.id}&object=${a.object.id}&layout_object=x&state=open`);
   const feedbackBody = { layout_id: '', object_id: '', layout_object_id: '', scene_path: '', world_position: [], screen_position: [], title: 'HP', body: '本文', priority: 'medium', category: 'question', labels: [] };
   await send('unity create feedback as sent (no position)', 'POST', F, local ? 403 : 400, feedbackBody);
-  await send('unity create feedback as sent (empty ids)', 'POST', F, local ? 403 : 500, { ...feedbackBody, world_position: [1.25, 0, -3], screen_position: [0, 0] });
+  await send('unity create feedback as sent (empty ids)', 'POST', F, local ? 403 : 400, { ...feedbackBody, world_position: [1.25, 0, -3], screen_position: [0, 0] });
   const made = await send('unity create feedback with ids', 'POST', F, local ? 403 : 201, { title: 'HP', body: '本文', priority: 'medium', category: 'question', labels: [], object_id: a.object.id, scene_path: 'Root/HP', world_position: [1.25, 0, -3.5] });
   await get('get feedback', `${F}/${made?.feedback?.id ?? NONE}`, local ? 404 : 200);
   await kit.dump('references', REFERENCES);
@@ -411,15 +426,21 @@ export default [
         // 検査の順番: 本文が壊れていても認証と役割が先
         await step('bad body', 'POST', '/assets', gate(uploaders, 400), {});
         await step('bad reference body', 'POST', '/references', gate(['owner', 'planner'], 400), {});
-        if (member || who === 'nobody') {
-          const status = (ok) => (who === 'nobody' ? 401 : ok);
-          await step('bad feedback body', 'POST', '/feedback', status(400), {});
-          await step('list feedback', 'GET', '/feedback', status(200));
-          await step('create feedback', 'POST', '/feedback', status(201), { title: who });
-          await step('get feedback', 'GET', `/feedback/${fid}`, status(200));
-          await step('comment', 'POST', `/feedback/${fid}/comments`, status(201), { body: who });
-          await step('patch feedback', 'PATCH', `/feedback/${fid}`, status(200), { state: 'resolved' });
-        }
+        // 指摘 (spec/data/schema/feedback.md の「権限」)。fid は owner が書いた物
+        const writers = ['owner', 'planner', 'designer', 'programmer', 'reviewer'], closers = ['owner', 'planner'];
+        await step('bad feedback body', 'POST', '/feedback', gate(writers, 400), {});
+        await step('list feedback', 'GET', '/feedback', gate(all, 200));
+        const own = (await step('create feedback', 'POST', '/feedback', gate(writers, 201), { title: who }))?.feedback?.id ?? fid;
+        await step('get feedback', 'GET', `/feedback/${fid}`, gate(all, 200));
+        await step('comment', 'POST', `/feedback/${fid}/comments`, gate(writers, 201), { body: who });
+        await step('close feedback', 'PATCH', `/feedback/${fid}`, gate(closers, 200), { state: 'resolved' });
+        await step('start feedback', 'PATCH', `/feedback/${fid}`, gate([...closers, 'programmer'], 200), { state: 'in-progress' });
+        await step('start and assign feedback', 'PATCH', `/feedback/${fid}`, gate(closers, 200), { state: 'open', assignee_user_id: 'x' });
+        await step('edit feedback', 'PATCH', `/feedback/${fid}`, gate(closers, 200), { title: who });
+        await step('empty patch', 'PATCH', `/feedback/${fid}`, gate(closers, 200), {});
+        await step('edit own feedback', 'PATCH', `/feedback/${own}`, gate(writers, 200), { title: `${who} 2`, state: 'open' });
+        await step('close own feedback', 'PATCH', `/feedback/${own}`, gate(closers, 200), { state: 'wont-fix' });
+        await step('patch a missing feedback', 'PATCH', `/feedback/${NONE}`, gate(writers, 404), { title: who });
       }
       await unity(kit, places, owner);
       await kit.dump('comments', COMMENTS);

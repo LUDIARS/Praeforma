@@ -75,7 +75,8 @@ async function run(kit) {
   kit.seedHeaders = { authorization: `Bearer ${await kit.cernere.token('user-owner', { displayName: 'オーナー' })}` };
   const project = (await kit.seed('POST', '/api/projects', { name: 'Collab', org_id: 'org' })).project.id;
   const elsewhere = (await kit.seed('POST', '/api/projects', { name: 'Elsewhere', org_id: 'org' })).project.id;
-  await kit.seed('POST', `/api/projects/${project}/members`, { user_id: 'user-member', role: 'planner' });
+  for (const [user_id, role] of [['user-member', 'planner'], ['user-viewer', 'viewer'], ['user-reviewer', 'reviewer']])
+    await kit.seed('POST', `/api/projects/${project}/members`, { user_id, role });
   const ownerToken = await kit.cernere.token('user-owner', { displayName: 'オーナー "A"\n' });
   const memberToken = await kit.cernere.token('user-member');
 
@@ -116,6 +117,14 @@ async function run(kit) {
     peer.send(message);
     await peer.expect(`auth ${label}`, ['error']);
     await peer.expectClose(`auth ${label}`, code);
+  }
+
+  // project のメンバーでなければ受けない。無い project も同じ
+  for (const [label, target, token] of [['not a member', project, await kit.cernere.token('user-outsider')], ['member of another project', elsewhere, memberToken], ['missing project', 'none', ownerToken]]) {
+    const peer = await Peer.open(kit, 'refused', target);
+    peer.send({ type: 'auth', token });
+    await peer.expect(label, ['error']);
+    await peer.expectClose(label, 4003);
   }
 
   // 規約に合わないフレーム (マスクは 0)。番号を付けて閉じる
@@ -204,6 +213,22 @@ async function run(kit) {
   await a.expect('bad json after auth', ['error']);
   c.send({ ...base, target_id: 'elsewhere' });	// 1 人だけの project。誰にも届かず、記録だけ残る
 
+  // 読むだけの役割。参加とカーソルはでき、op は送った人だけに断りが返る
+  for (const role of ['viewer', 'reviewer']) {
+    const reader = await Peer.open(kit, role, project);
+    reader.send({ type: 'auth', token: await kit.cernere.token(`user-${role}`) });
+    await reader.expect(`${role} joins`, ['hello', 'presence']);
+    for (const peer of [a, b, a2]) await peer.expect(`${role} joins`, ['presence']);
+    reader.send({ type: 'cursor', payload: { x: 1 } });
+    for (const peer of [a, b, a2, reader]) await peer.expect(`${role} moves`, ['presence']);
+    reader.send({ ...base, target_id: role });
+    await reader.expect(`${role} op`, ['error']);
+    await op(`${role} still receives`, base);
+    await reader.expect(`${role} still receives`, ['op']);
+    await reader.leave();
+    for (const peer of [a, b, a2]) await peer.expect(`${role} leaves`, ['presence']);
+  }
+
   // 退出。順は参加した順のまま
   await a.leave();
   for (const peer of [b, a2]) await peer.expect('a leaves', ['presence']);
@@ -217,7 +242,7 @@ async function run(kit) {
   await kit.until('the op elsewhere is stored', async () => (await kit.db.query("SELECT 1 FROM edit_ops WHERE target_id = 'elsewhere'")).rowCount);
   for (const peer of [a2, c]) await peer.leave();
   await back.expect('a2 leaves', ['presence']);
-  await kit.until('disconnects are stored', async () => (await kit.db.query('SELECT 1 FROM edit_sessions WHERE disconnected_at IS NOT NULL')).rowCount === 4);
+  await kit.until('disconnects are stored', async () => (await kit.db.query('SELECT 1 FROM edit_sessions WHERE disconnected_at IS NOT NULL')).rowCount === 6);
   for (const peer of [a, b, c, a2, back]) assert.equal(peer.received.length, peer.read, `${peer.name} (${kit.mode}) received more: ${peer.received.slice(peer.read)}`);
 
   // 参加している間は disconnected_at が無い

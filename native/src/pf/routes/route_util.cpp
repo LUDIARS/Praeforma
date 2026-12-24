@@ -39,6 +39,12 @@ void require_live_project(db::Connection& db, const std::string& pid) {
 	if (!stmt.first([](const db::Row&) { return true; })) throw AppError::not_found("project_not_found");
 }
 
+bool in_project(db::Connection& db, const std::string& table, const std::string& pid, const std::string& id) {
+	auto stmt = db.prepare("SELECT 1 FROM \"" + table + "\" WHERE \"id\" = ? AND \"project_id\" = ? LIMIT ?");
+	stmt.bind_all(id, pid, 1);
+	return stmt.first([](const db::Row&) { return true; }).has_value();
+}
+
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size) {
 	if (ctx.body.size() > max_size) throw std::runtime_error("Payload Too Large");
 }

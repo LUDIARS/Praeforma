@@ -169,7 +169,7 @@ status: current
 | `object_id` | 文字列 | 必須 | 1 字以上。今ある配置では読み捨てる (差し替えられない) |
 | `id` | 文字列 | 任意 | このシーンの配置の Id なら変更、それ以外は新しい Id で追加 |
 | `position`、`rotation`、`scale` | 数の配列 | 任意 | 要素は 3 か 4。追加の既定は `[0,0,0]`、`[0,0,0]`、`[1,1,1]` |
-| `parent_layout_object_id` | 文字列か null | 任意 | 参照先は検査しない |
+| `parent_layout_object_id` | 文字列か null | 任意 | 同じシーンに今ある配置の Id |
 | `lock_transform` | 真偽 | 任意 | 既定は偽。`designer` が送っても無視する |
 | `ordinal` | 整数 | 任意 | 0 以上。追加の既定は 0 |
 
@@ -184,12 +184,13 @@ status: current
 | 403 | `placement_locked_for_designer` | `designer` が、鍵の付いた配置を送った | 不可 | `owner` か `planner` に頼む |
 | 403 | `insert_requires_planner` | `designer` が、新しい配置を送った | 不可 | 同上 |
 | 404 | `not_found` | シーンが無い、別の project のシーン | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | `object_id` が無い、同じ `object_id` を二つ置く、フィードバックが指す配置を消す | 不可 | [`layout.read`](#layoutread) で読み直し、要求を直す |
+| 400 | `object_not_in_project`、`parent_not_in_layout` | 新しく置く `object_id` が無いか消されている、親の配置がこのシーンに無い。何も変わらない | 不可 | 一覧を読み直す |
+| 500 | `internal_error` | 同じ `object_id` を二つ置く、フィードバックが指す配置を消す | 不可 | [`layout.read`](#layoutread) で読み直し、要求を直す |
 
 | 入力・状況 | 期待結果 |
 |---|---|
 | 二つある配置のうち一つだけを送る (`planner`) | もう一つと、それを起点にする遷移が消える |
-| 一つ目を動かし、二つ目に無い `object_id` を入れる | 500。一つ目の移動は残る |
+| 一つ目を動かし、二つ目に無い `object_id` を入れる | 400。一つ目も動かない |
 
 ## layout.camera.create
 

@@ -9,6 +9,7 @@ import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
 import { layouts, layoutObjects, cameras } from '../db/schema/layout.ts';
+import { objects } from '../db/schema/object.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
@@ -232,6 +233,19 @@ export function makeLayoutRouter(): Hono {
       .where(eq(layoutObjects.layoutId, lid));
     const existingById = new Map(existing.map((r) => [r.id, r]));
     const seenIds = new Set<string>();
+
+    // 新しく置く物は同じ project の、 親は同じ画面の物に限る。 書く前に全件を見る
+    for (const item of parsed.data.items) {
+      if (item.parent_layout_object_id != null && !existingById.has(item.parent_layout_object_id))
+        throw AppError.badRequest('parent_not_in_layout');
+      if (!isPlanner || (item.id && existingById.has(item.id))) continue;
+      const [object] = await getDb()
+        .select({ id: objects.id })
+        .from(objects)
+        .where(and(eq(objects.id, item.object_id), eq(objects.projectId, pid), isNull(objects.deletedAt)))
+        .limit(1);
+      if (!object) throw AppError.badRequest('object_not_in_project');
+    }
 
     for (const item of parsed.data.items) {
       if (item.id && existingById.has(item.id)) {

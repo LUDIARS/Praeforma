@@ -29,6 +29,9 @@ struct FakeVerifier : auth::TokenVerifier {
 	}
 };
 
+//DB を使わずに役割を決める
+std::optional<std::string> owner_role(const std::string&, const std::string&) { return "owner"; }
+
 struct Client {
 	portus::EventLoop& loop;
 	std::shared_ptr<portus::WebSocket> ws;
@@ -99,7 +102,7 @@ struct Server {
 	std::unique_ptr<portus::HttpServer> server;
 	int port = 0;
 
-	explicit Server(collab::Options options = {}) {
+	explicit Server(collab::Options options = { .role_of = owner_role }) {
 		app.token_verifier = std::make_shared<FakeVerifier>();
 		runtime = std::make_unique<Runtime>(loop.loop());
 		portus::HttpServerOptions http;
@@ -168,7 +171,29 @@ TEST_CASE("collab: 送った文字列の読み方は JSON.parse と typeof に�
 	CHECK_THROWS(collab::db_text(collab::parse_message(R"({"op":"a\u0000"})").op.value_or("-")));
 }
 
-TEST_CASE("collab: DB が使えなくても参加・配送・退出は続く") {
+TEST_CASE("collab: 役割を引けない間とメンバーでない人は受けない。編集の役割でなければ op だけを断る") {
+	const auto refused = [](Server& server, const std::string& code, int close_code) {
+		Client client(server.client_loop.loop(), server.port);
+		client.ws->send(R"({"type":"auth","token":"user:a"})");
+		CHECK(client.wait([&] { return client.closed.has_value(); }));
+		CHECK(client.at(0).starts_with(R"({"type":"error","code":")" + code + "\""));
+		CHECK_EQ(client.closed.value_or(0), close_code);
+	};
+	Server unavailable({});
+	refused(unavailable, "db_unavailable", 4013);
+	Server outsider({ .role_of = [](const std::string&, const std::string&) { return std::nullopt; } });
+	refused(outsider, "forbidden", 4003);
+
+	Server readers({ .role_of = [](const std::string& project, const std::string&) { return project == "p1" ? std::optional<std::string>("viewer") : std::nullopt; } });
+	Client viewer(readers.client_loop.loop(), readers.port);
+	viewer.join("v");
+	viewer.ws->send(R"({"type":"op","op":"set","target_kind":"spec","target_id":"s"})");
+	CHECK(viewer.wait_count(3));
+	CHECK_EQ(viewer.at(2), std::string(R"({"type":"error","code":"forbidden","message":"role not allowed to send ops"})"));
+	CHECK(!viewer.closed);
+}
+
+TEST_CASE("collab: 参加した後は、DB に書けなくても配送・退出は続く") {
 	Server server;
 	Client a(server.client_loop.loop(), server.port), b(server.client_loop.loop(), server.port);
 	a.join("a");
@@ -200,7 +225,7 @@ TEST_CASE("collab: 1 接続の中は届いた順に処理する (auth の検証�
 }
 
 TEST_CASE("collab: pong の無い相手だけを切る") {
-	Server server({ .ping_interval = 150ms });
+	Server server({ .ping_interval = 150ms, .role_of = owner_role });
 	Client alive(server.client_loop.loop(), server.port, "?project=p1", true), silent(server.client_loop.loop(), server.port);
 	alive.join("alive");
 	silent.join("silent");
@@ -216,7 +241,7 @@ TEST_CASE("collab: pong の無い相手だけを切る") {
 }
 
 TEST_CASE("collab: 認証していない相手には ping を送らない") {
-	Server server({ .ping_interval = 50ms });
+	Server server({ .ping_interval = 50ms, .role_of = owner_role });
 	Client idle(server.client_loop.loop(), server.port);
 	std::this_thread::sleep_for(250ms);
 	CHECK(!idle.closed);
@@ -239,7 +264,7 @@ TEST_CASE("collab: 規約に合わないフレームは番号を付けて閉じ�
 }
 
 TEST_CASE("collab: 待っているメッセージが上限を超えた接続は切る") {
-	Server server({ .max_queued = 1000 });
+	Server server({ .max_queued = 1000, .role_of = owner_role });
 	Client client(server.client_loop.loop(), server.port);
 	client.ws->send(R"({"type":"auth","token":"slow:s"})");
 	for (int i = 0; i < 4; ++i) client.ws->send(R"({"type":"cursor","payload":")" + std::string(400, 'x') + "\"}");
