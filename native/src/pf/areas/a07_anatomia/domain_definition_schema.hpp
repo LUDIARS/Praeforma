@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //lib/domain-definition.ts の domainDefinitionSchema
 #include "pf/zod/zod.hpp"

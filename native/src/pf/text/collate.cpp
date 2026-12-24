@@ -1,3 +1,4 @@
+// Domain: native-server
 #include "pf/text/collate.hpp"
 
 #include <memory>

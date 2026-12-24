@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 //担当10: 受け入れの event・評価・終了とブランチの写し (server/src/routes/acceptance.ts、branch-snapshot.ts)
 #include "pf/areas/a10_acceptance_events/acceptance_events.hpp"
 #include "pf/areas/a10_acceptance_events/branch_snapshot.hpp"

@@ -1,3 +1,4 @@
+// Domain: native-server
 //praeforma-native: Praeforma の C++ 版の起動口 (server/src/index.ts、保存先は Postgres)
 //  API の移植は spec/plan/native-migration.md の段に沿って足す
 #include <csignal>

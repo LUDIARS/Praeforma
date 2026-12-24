@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //リポジトリ root (web/dist と server/package.json の基点) を決める
 #include <filesystem>

@@ -1,3 +1,4 @@
+// Domain: reference-materials
 //参照資料の本文の取得に使う読み方を、Node で作った期待値 (tests/fixtures/09-references.json) と比べる
 #include <fstream>
 #include <sstream>

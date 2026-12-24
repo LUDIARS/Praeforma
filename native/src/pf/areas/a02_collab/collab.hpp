@@ -1,3 +1,4 @@
+// Domain: collaborative-editing
 #pragma once
 //同じ project を編集している人どうしの WebSocket (server/src/ws/collab.ts の attachCollab)
 #include <chrono>

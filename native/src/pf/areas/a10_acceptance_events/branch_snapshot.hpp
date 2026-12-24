@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #pragma once
 //各ブランチに置く設計データの写し (server/src/routes/branch-snapshot.ts、spec/feature/branch-snapshot.md)
 #include <vector>

@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //設計データの写しの書き出し (server/scripts/pf-snapshot.ts、branch-snapshot/snapshot-manifest.ts の planSnapshotWrite)
 #include <filesystem>

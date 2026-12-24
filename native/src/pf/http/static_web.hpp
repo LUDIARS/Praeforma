@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //ビルド済み web/dist の同一オリジン配信と SPA フォールバック (index.ts の app.get('/*') と同じ挙動)
 #include <filesystem>

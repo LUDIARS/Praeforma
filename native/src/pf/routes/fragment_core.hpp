@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //段3・4: 仕様の断片、スプリント、仕様の版と案の登録
 #include <string>

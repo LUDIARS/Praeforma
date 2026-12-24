@@ -1,3 +1,4 @@
+// Domain: management-events
 //担当08: Cc 連携・管理イベント・最近の出来事 (server/src/routes/cc.ts、project-events.ts、lib/management-*.ts)
 #include <atomic>
 #include <chrono>

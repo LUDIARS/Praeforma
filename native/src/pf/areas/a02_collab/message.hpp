@@ -1,3 +1,4 @@
+// Domain: collaborative-editing
 #pragma once
 //クライアントから届く 1 通を読む (server/src/ws/collab.ts の message ハンドラの、JSON.parse と型の確認)
 #include <optional>

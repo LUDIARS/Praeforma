@@ -1,3 +1,4 @@
+// Domain: native-server
 //担当ごとの範囲が共通で使う部品: 要求の利用者・背景処理・外向きの HTTP・Anatomia の突合・材料の通知・404 と OPTIONS
 #include <atomic>
 #include <chrono>

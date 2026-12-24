@@ -1,3 +1,4 @@
+// Domain: reference-materials
 #pragma once
 //担当09 のルート (群ごとに 1 つのファイル)。area.cpp が集める
 #include <vector>

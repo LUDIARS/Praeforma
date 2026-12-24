@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //shared/concept-sheet-html.ts のうち server が使うもの: 保存してよい HTML かの検査と、文言が紙面に載っているかの確認
 //  (finalizeConceptSheetHtml は web だけが使うので移さない)

@@ -1,3 +1,4 @@
+// Domain: project-access
 #pragma once
 //認証済みの利用者 (server/src/auth/paseto.ts の AuthIdentity) と、要求の間だけ有効な「今の利用者」
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: project-access
 #pragma once
 //WHATWG URL のうち、Origin の判定に要る部分 (scheme・host・port・origin) だけを読む
 //  正規化できない入力 (userinfo・非 ASCII・% を含むホスト・IPv6 の省略形の違いなど) は読めない扱いにする

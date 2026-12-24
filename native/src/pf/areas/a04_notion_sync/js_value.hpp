@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //上流 (Notion) の JSON を、Node 版の書き方 (a.b と a?.b) と同じ条件で読む。nullptr は undefined
 //  形の崩れた応答で「結果が分からない」(NotionRequestError) と「想定外」(TypeError → notion_sync_failed) が Node 版と同じに分かれるようにする

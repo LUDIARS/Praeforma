@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //Concordia への管理イベント (server/src/lib/management-events.ts) の発火点と送信側の間の口
 //  保存した側は publish を呼ぶだけで、送信 (待ち行列・再試行・URL の検査) は areas/a08_management が受け持つ

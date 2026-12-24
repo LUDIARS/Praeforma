@@ -1,0 +1,17 @@
+{
+  "name": "reference-materials",
+  "description": "参照資料、 フィードバック、 アセット。 外部資料の本文の取得と URL の検査。",
+  "specRefs": [
+    "spec/plan/native-migration/09-references.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a09_references/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/09_[^/]+$"
+    }
+  ]
+}

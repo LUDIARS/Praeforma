@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //仕様修正タスクの読み書き (lib/revision-task-reads.ts と lib/revision-task-store.ts の写し)。
 //  どれも URL の project で絞る (PF-LR-4)。時刻は ISO 文字列、JSON は文字列の列 (migration 031・032)

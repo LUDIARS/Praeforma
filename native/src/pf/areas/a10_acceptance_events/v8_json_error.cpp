@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 //V8 の src/json/json-parser.cc (JsonParser::ParseJsonValue・ReportUnexpectedToken) と同じ順に読み、最初の誤りの文言を作る。
 //期待値は native/tools/gen-10-v8-json-error.mjs で Node から作り、native/tests/areas/10_v8_json_error_tests.cpp で比べる
 #include "pf/areas/a10_acceptance_events/v8_json_error.hpp"

@@ -1,3 +1,4 @@
+// Domain: notion-sync
 //担当04 Notion 同期: 分類・検査・公開する内容が Node 版 (native/tools/gen-04-notion-sync-fixtures.mjs) と同じか
 #include <fstream>
 #include <iterator>

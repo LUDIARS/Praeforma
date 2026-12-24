@@ -1,3 +1,4 @@
+// Domain: scene-editing
 #include "pf/routes/generation.hpp"
 #include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/scene_editor.hpp"

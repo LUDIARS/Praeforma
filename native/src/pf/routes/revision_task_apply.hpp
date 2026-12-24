@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //ライブレビューの「シーンに反映」(PF-LR-6〜8、lib/revision-layout-apply.ts)。
 //  C++ 版はシーンの書き込みも自分で行うので、タスクの行のロック・シーンの読み書き・layout_applied の記録を

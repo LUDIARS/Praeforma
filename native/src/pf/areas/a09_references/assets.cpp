@@ -1,3 +1,4 @@
+// Domain: reference-materials
 //アセット: /api/projects/{pid}/assets (server/src/routes/assets.ts、storage/source.ts の仮の保存先)
 #include "pf/areas/a09_references/routes.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //仕様書の「対象の節だけ」を切り出す (server/src/lib/export/spec-slice.ts、screen-flow.md §6.2)
 #include <optional>

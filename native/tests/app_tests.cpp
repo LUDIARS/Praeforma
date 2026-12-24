@@ -1,3 +1,4 @@
+// Domain: native-server
 //HTTP の黒箱テスト: 一時ディレクトリの web/dist で個人用モードのサーバを立て、実際に要求を送る
 //  DB に繋ぐ経路は Postgres を使う突き合わせ (tests/parity) で確かめる。ここでは DB の状態だけを与える
 #include <filesystem>

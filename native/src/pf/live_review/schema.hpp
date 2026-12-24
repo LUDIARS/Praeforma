@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //shared/live-review.ts の写し: データ契約 pf-live-review/1 の上限と zod の検査、PATCH と「シーンに反映」の本文
 //  検査の順・文言・error.flatten() の形・出力のキー順を Node 版と同じにする (native/tests/fixtures/live-review.json)

@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //企画概要書と版の読み書き (server/src/db/concept-sheet-reads.ts、concept-sheet-persistence.ts)。
 //行は Drizzle の select() と同じ形の Json (キーは camelCase、時刻は ISO 文字列)

@@ -1,3 +1,4 @@
+// Domain: management-events
 #include "pf/areas/a08_management/project_events.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //会話とドメイン候補のうち、DB と CLI の要らない部分。期待値は native/tools/gen-06-conversations.mjs が Node 版の実装から作る
 #include <fstream>
 #include <sstream>

@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //最小のテスト枠。TEST_CASE で登録し、CHECK / CHECK_EQ は失敗を数えて続ける
 #include <cstdio>

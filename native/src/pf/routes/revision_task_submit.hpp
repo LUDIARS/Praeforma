@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //PF-LR-1/2: pf-live-review/1 の提出を仕様修正タスクとして登録する (lib/revision-task-submit.ts と revision-task-record.ts)
 #include <string>

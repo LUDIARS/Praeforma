@@ -1,0 +1,38 @@
+{
+  "name": "native-server",
+  "description": "C++ 版サーバーの土台。 起動と設定、 HTTP、 Postgres の接続と表の定義、 背景処理、 外向きの HTTP、 一回限りのコマンド、 Node 版と同じ意味の JSON・zod・文字列処理、 範囲ごとの部品の登録。",
+  "specRefs": [
+    "spec/plan/native-migration.md",
+    "spec/plan/native-migration/00-foundation.md",
+    "spec/plan/native-migration/11-tools.md",
+    "spec/feature/postgres-primary.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/main\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/(?:cli|db|http|json|net|runtime|zod)/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/text/(?:collate|js_[a-z]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/(?:config|repo_root|service_version)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/areas\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:route_util|image_data)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text)_tests\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/check\\.hpp$"
+    }
+  ]
+}

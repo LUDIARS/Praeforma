@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //lib/notion-board.ts: 1 つのデータソースへの読み書き
 #include <functional>

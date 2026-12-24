@@ -1,3 +1,4 @@
+// Domain: reference-materials
 #pragma once
 //参照資料の本文の取得 (server/src/routes/reference-content.ts と lib/confluence-*.ts)。DB は使わない
 #include <string>

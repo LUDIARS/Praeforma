@@ -1,3 +1,4 @@
+// Domain: management-events
 //Cc 連携・管理イベント・最近の出来事。期待値は Node 版のコードから作った tests/fixtures/08-management.json
 //  (tools/gen-08-management-fixtures.mjs)。待ち行列の時間の決まりは、時計とタイマーを差し替えて確かめる
 #include <algorithm>

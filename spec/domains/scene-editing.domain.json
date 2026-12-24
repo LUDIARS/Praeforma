@@ -1,0 +1,17 @@
+{
+  "name": "scene-editing",
+  "description": "シーンの配置と地図。 レイアウトとオブジェクトの検査、 シーンの保存と版の照合、 画像からの配置の解析。",
+  "specRefs": [
+    "spec/feature/integrated-scene-editor.md",
+    "spec/data/schema/scene-editor.md",
+    "spec/feature/scene-map.md",
+    "spec/schema/scene-map-positions.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:layout_analysis|layout_schemas|object_schemas|scene_editor|scene_map)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+// Domain: collaborative-editing
 #include "pf/areas/a02_collab/message.hpp"
 
 #include <stdexcept>

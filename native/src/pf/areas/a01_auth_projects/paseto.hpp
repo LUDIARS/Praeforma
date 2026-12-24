@@ -1,3 +1,4 @@
+// Domain: project-access
 #pragma once
 //Cernere が発行する PASETO v4.public の検証 (server/src/auth/paseto.ts)。署名と claim の検査は Portus を使う
 #include <memory>

@@ -1,3 +1,4 @@
+// Domain: collaborative-editing
 //WebSocket /ws/edit: 突き合わせ (suites/02-collab.mjs) にしにくい、時間・順番・壊れた入力を確かめる (DB なし。本物の接続先は使わない)
 #include <algorithm>
 #include <chrono>

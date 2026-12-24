@@ -1,3 +1,4 @@
+// Domain: project-access
 //担当01: 複数人モードの認証 (PASETO)、projects / members の書き込み (server/src/routes/projects.ts、auth/paseto.ts)
 #include "pf/areas/a01_auth_projects/paseto.hpp"
 #include "pf/areas/a01_auth_projects/projects.hpp"

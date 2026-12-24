@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //担当07: シーンの登録候補・ドメイン定義の検査・Unity のシーンの指定を、Node で作った期待値 (fixtures/07-anatomia.json) と突き合わせる。
 //期待値は native/tools/gen-07-anatomia-fixtures.mjs で作り直す。DB を使うものは tests/parity/suites/07-anatomia.mjs
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: project-access
 //server/src/lib/__tests__/local-access.test.ts と同じ観点
 #include "check.hpp"
 #include "pf/local_access.hpp"

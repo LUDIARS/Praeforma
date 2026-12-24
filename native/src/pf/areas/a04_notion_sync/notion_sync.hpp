@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //lib/notion-sync.ts・notion-sync-pass.ts・notion-outbox-delivery.ts・notion-delivery-plan.ts: 同期の本体
 #include <atomic>

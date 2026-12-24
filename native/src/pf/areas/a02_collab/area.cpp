@@ -1,3 +1,4 @@
+// Domain: collaborative-editing
 //担当02: WebSocket /ws/edit (server/src/ws/collab.ts)
 #include <cstdio>
 

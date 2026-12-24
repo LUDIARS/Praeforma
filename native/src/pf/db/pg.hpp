@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //libpq の薄い包み。Node 版 (node-postgres + Drizzle) と同じく、値は文字列で渡し文字列で受ける
 //  SQL の "?" は順に $1, $2, ... に置き換える (文字列・識別子の引用の中は除く)

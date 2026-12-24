@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //材料 (lib/concept-sheet-sources.ts) と鮮度 (lib/concept-sheet-freshness.ts)、自動更新の対象 (lib/concept-sheet-auto-targets.ts)
 #include <cstdint>

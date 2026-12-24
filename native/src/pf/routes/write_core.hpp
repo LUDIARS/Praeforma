@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //段2: 中核の書き込み API (今は domains の POST / PATCH / DELETE)
 #include <optional>

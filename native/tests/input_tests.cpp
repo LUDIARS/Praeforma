@@ -1,3 +1,4 @@
+// Domain: native-server
 //書き込みの入口: Hono のクエリ (getQueryParam)・本文の JSON (JSON.parse)・zod の検査を、Node で作った期待値と突き合わせる
 #include <fstream>
 #include <sstream>

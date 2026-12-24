@@ -1,3 +1,4 @@
+// Domain: screen-flow
 //ビジネスドメイン候補 (feature/business-domain-proposals.md)。保存はしない: 資料と、検査を通した候補を返すだけ
 #include <algorithm>
 #include <set>

@@ -1,3 +1,4 @@
+// Domain: native-server
 #include "pf/cli/snapshot.hpp"
 
 #include <algorithm>

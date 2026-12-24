@@ -31,6 +31,27 @@
 
 `app.cpp`・`main.cpp`・`native/CMakeLists.txt`・`areas.*`・`native-forward.ts`・CI は範囲の作業では触らない。
 
+## ドメイン
+
+C++ のファイルは、必ず 1 つの Anatomia のドメインに入れる。正本は `spec/domains/*.domain.json` の `membership` で、
+各ファイルの 1 行目の `// Domain: <name>` はその写し (AIFormat §C8.7)。ファイルを足すときは両方を同じ PR で書く。
+
+| 場所 | ドメイン |
+|---|---|
+| `a01`・`auth/`・`local_access`・`origin` | `project-access` |
+| `a02` | `collaborative-editing` |
+| `a03`・`events/material` | `concept-sheet` |
+| `a04` | `notion-sync` |
+| `a05` | `studio` |
+| `a06`・`a07`・`anatomia/`・`routes/export`・`routes/transition_schemas` | `screen-flow` |
+| `a08`・`events/management` | `management-events` |
+| `a09` | `reference-materials` |
+| `a10`・`routes/acceptance*` | `acceptance-tracking` |
+| `live_review/`・`routes/review_*`・`routes/revision_task*`・`libraries/` | `live-review` |
+| `routes/` の layout・object・scene | `scene-editing` |
+| `routes/` のその他・`git/`・`text/spec_terms` | `spec-authoring` |
+| 起動・HTTP・DB・背景処理・JSON・zod・文字列・CLI | `native-server` |
+
 ## 共用の部品
 
 | 部品 | 役目 |

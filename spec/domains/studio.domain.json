@@ -1,0 +1,18 @@
+{
+  "name": "studio",
+  "description": "Studio。 要件の提案と資料の取り込み、 Anatomia の関連処理グラフを根拠として付ける処理。",
+  "specRefs": [
+    "spec/feature/studio.md",
+    "spec/plan/native-migration/05-studio.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a05_studio/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/05_[^/]+$"
+    }
+  ]
+}

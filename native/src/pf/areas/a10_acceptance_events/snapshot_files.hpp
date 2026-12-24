@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #pragma once
 //各ブランチの .praeforma/ に置く写しの中身と比較 (server/src/lib/branch-snapshot/ の snapshot-manifest・stable-json・snapshot-files・compare)。
 //DB も git も読まない

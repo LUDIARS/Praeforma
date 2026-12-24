@@ -1,3 +1,4 @@
+// Domain: native-server
 #include "pf/areas/areas.hpp"
 
 namespace pf::areas {

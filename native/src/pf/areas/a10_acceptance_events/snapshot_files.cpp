@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #include "pf/areas/a10_acceptance_events/snapshot_files.hpp"
 
 #include <algorithm>

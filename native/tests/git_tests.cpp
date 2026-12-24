@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 //server/src/lib/__tests__/project-git-activity.test.ts の移植と、Node で作った reflog の期待値 (tests/fixtures/text.json の reflog)
 //題材は架空のプロジェクト。実在の非公開プロジェクト名を書かない
 #include <filesystem>

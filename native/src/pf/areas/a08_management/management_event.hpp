@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //Concordia へ送る管理イベントの内容と送り先 (server/src/lib/management-event-payload.ts・management-events-client.ts)
 //  自由記述・利用者・認証情報は入れない (spec/feature/cc-management-events.md)

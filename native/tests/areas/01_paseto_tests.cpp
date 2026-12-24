@@ -1,3 +1,4 @@
+// Domain: project-access
 //Cernere の token の検証: npm paseto で作った token (tests/fixtures/paseto.json。鍵は使い捨て) を、代役の鍵配布から検証する
 #include <atomic>
 #include <fstream>

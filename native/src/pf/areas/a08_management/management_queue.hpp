@@ -1,3 +1,4 @@
+// Domain: management-events
 #pragma once
 //管理イベントの送信待ち (server/src/lib/management-event-queue.ts)。メモリだけに持ち、停止で残りは捨てる
 //  1 件ずつ送る。同じ event_key は 1 件。最大 1000 件。失敗は 5 秒から倍々で 5 分まで待って同じ内容を送り直す

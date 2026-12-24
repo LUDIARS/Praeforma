@@ -1,3 +1,4 @@
+// Domain: screen-flow
 #pragma once
 //担当07 のルートと、その範囲で共有する小さな部品
 #include <string>

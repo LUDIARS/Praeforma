@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //画面 (Unity)・Notion 同期に見せる仕様の要件 (lib/planning-requirements.ts の readPlanningRequirements)
 #include <optional>

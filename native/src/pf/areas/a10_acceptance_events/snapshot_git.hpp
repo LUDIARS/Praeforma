@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #pragma once
 //ブランチの写しを git から読む (server/src/lib/branch-snapshot/snapshot-git.ts)。読み取りのコマンドだけで、作業ツリーも ref も変えない
 #include <filesystem>

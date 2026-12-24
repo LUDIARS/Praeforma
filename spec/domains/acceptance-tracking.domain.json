@@ -1,0 +1,25 @@
+{
+  "name": "acceptance-tracking",
+  "description": "受け入れの run。 開始、 event の受け取り、 評価、 終了、 受入状態の要約と、 各ブランチに置く設計データの写し。",
+  "specRefs": [
+    "spec/feature/acceptance-summary.md",
+    "spec/feature/branch-snapshot.md",
+    "spec/plan/native-migration/10-acceptance-events.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a10_acceptance_events/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/routes/(?:acceptance|acceptance_summary)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/10_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/acceptance_summary_tests\\.cpp$"
+    }
+  ]
+}

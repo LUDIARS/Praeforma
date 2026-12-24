@@ -65,6 +65,7 @@ const KIND = {
 };
 
 const out = [
+  '// Domain: native-server',
   '// 生成物。native/tools/gen-pg-schema.mjs で server/src/db/schema/*.ts から作る (手で直さない)',
   '#include "pf/db/schema.hpp"',
   '',

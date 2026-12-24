@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //データ設計 (lib/data-design-input.ts の入力の形と shared/data-design-validation.ts の意味の決まり)
 #include "lapilli/json.hpp"

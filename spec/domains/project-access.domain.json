@@ -1,0 +1,29 @@
+{
+  "name": "project-access",
+  "description": "プロジェクトと利用者の出入口。 個人用モードと複数人モードの認証、 Origin の判定、 プロジェクトとメンバーの書き込み。",
+  "specRefs": [
+    "spec/feature/local-mode.md",
+    "spec/feature/project-registration.md",
+    "spec/feature/security-pf-boundaries.md",
+    "spec/plan/native-migration/01-auth-projects.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a01_auth_projects/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/auth/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/pf/(?:local_access|origin)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/01_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/local_access_tests\\.cpp$"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //HTTP の組み立て (index.ts の app と同じ順: middleware → /api/health → API → 静的配信 → 404)
 #include <filesystem>

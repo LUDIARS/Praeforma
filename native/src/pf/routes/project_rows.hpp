@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 #include "pf/db/rows.hpp"
 

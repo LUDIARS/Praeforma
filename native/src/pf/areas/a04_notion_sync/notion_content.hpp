@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //lib/notion-publication-content.ts・notion-import-content.ts・notion-managed-blocks.ts: カードに書く内容と、カードから読む内容
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //Hono の c.json / c.text / c.html と同じ Content-Type の応答
 #include <string>

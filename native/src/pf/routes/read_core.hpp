@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 //段1: 中核の読み取り API (projects / members / domains / objects / layouts / transitions / specs の GET と /api/auth/me)
 #include <vector>

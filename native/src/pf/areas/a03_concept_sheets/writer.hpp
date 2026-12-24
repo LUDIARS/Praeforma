@@ -1,3 +1,4 @@
+// Domain: concept-sheet
 #pragma once
 //Astra への依頼文 (lib/concept-sheet-prompt.ts)、出力の確認 (lib/concept-sheet-design-check.ts)、
 //1 回だけ直させる流れ (lib/concept-sheet-writer.ts)

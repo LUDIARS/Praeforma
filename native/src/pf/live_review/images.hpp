@@ -1,3 +1,4 @@
+// Domain: live-review
 #pragma once
 //lib/revision-task-images.ts と revision-task-image-signature.ts: 提出の画像の復号・先頭バイト・大きさ、プロジェクトの保存量
 #include <string>

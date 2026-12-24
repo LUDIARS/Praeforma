@@ -1,3 +1,4 @@
+// Domain: native-server
 #pragma once
 //role と database を作るときの接続設定 (server/src/lib/db-init-config.ts)
 #include <optional>

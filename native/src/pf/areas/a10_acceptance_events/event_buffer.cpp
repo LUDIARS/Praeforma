@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #include "pf/areas/a10_acceptance_events/event_buffer.hpp"
 
 #include <limits>

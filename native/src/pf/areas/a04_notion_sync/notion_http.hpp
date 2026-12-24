@@ -1,3 +1,4 @@
+// Domain: notion-sync
 #pragma once
 //lib/notion-http.ts: Notion API の送り口と、失敗の分類
 #include <functional>

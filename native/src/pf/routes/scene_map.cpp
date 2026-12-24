@@ -1,3 +1,4 @@
+// Domain: scene-editing
 #include "pf/routes/scene_map.hpp"
 #include <algorithm>
 #include <map>

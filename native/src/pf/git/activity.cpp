@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #include "pf/git/activity.hpp"
 
 #include <algorithm>

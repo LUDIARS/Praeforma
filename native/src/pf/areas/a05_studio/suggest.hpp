@@ -1,3 +1,4 @@
+// Domain: studio
 #pragma once
 //要件の提案と資料の取り込み (server/src/lib/llm.ts の suggestRequirements / ingestDocuments)
 #include <optional>

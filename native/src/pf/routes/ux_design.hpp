@@ -1,3 +1,4 @@
+// Domain: spec-authoring
 #pragma once
 #include "pf/zod/zod.hpp"
 //段3・4: UX 設計 (routes/ux-design.ts)。解析の候補作成を含む。Anatomia の根拠の記録は areas/a05_studio。

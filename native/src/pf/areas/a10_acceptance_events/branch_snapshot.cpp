@@ -1,3 +1,4 @@
+// Domain: acceptance-tracking
 #include "pf/areas/a10_acceptance_events/branch_snapshot.hpp"
 
 #include <filesystem>
