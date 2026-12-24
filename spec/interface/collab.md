@@ -22,7 +22,7 @@ status: current
 | 目的 | 同じ project を編集している人に、互いの操作とカーソルをすぐ見せる |
 | 口 | WebSocket `/ws/edit?project={pid}` |
 | 認証 | つないだ後の最初の `auth` で証明を送る。`Authorization` は読まない |
-| 認可 | 参加の時に `auth` の証明を確かめる。project の役割の扱いは [PR #11](https://github.com/LUDIARS/Praeforma/pull/11) で決める |
+| 認可 | project のメンバー。`op` を送れるのは `owner`、`planner`、`designer` |
 | 副作用 | あり。`edit_sessions` に接続を、`edit_ops` に操作を足す。物やシーンは変えない |
 | 使う相手 | 見つからなかった (画面、Unity の拡張、ライブラリのどれも使っていない) |
 | 答え方 | 種別ごとに `単発`。`op` には、送った人への答えが無い |

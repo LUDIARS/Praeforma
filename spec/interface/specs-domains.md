@@ -154,7 +154,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 409 | `spec_code_exists` | 同じ `code` の仕様がある (消したものを含む) | 不可 | `code` を変える |
 | 500 | `internal_error` | `targets` に同じ `kind` と `ref_id` が二度ある、`manual` 以外の条件に `expression` が無い、同じ `code` を同時に登録した | 不可 | **仕様の行だけが残っていることがある。** 一覧を読み直してから直す |
 
-`domain` 以外の `ref_id` は、対象があるかを確かめない。
+`ref_id` には、同じ project の対象の番号を入れる。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -969,7 +969,7 @@ scene-proposals
 | `description` | 文字列か null | 任意 | 前後の空白を除いて 4000 字まで |
 | `placeholder_shape` | 文字列 | 任意 | 40 字まで。既定 `cube`。決めた値かどうかは確かめない |
 | `placeholder_color` | 文字列 | 任意 | `#` と 16 進の 6 文字。既定 `#888888` |
-| `placeholder_image_asset_id`、`parent_object_id` | 文字列か null | 任意 | 指す物があるかは確かめない |
+| `placeholder_image_asset_id`、`parent_object_id` | 文字列か null | 任意 | 同じ project の素材とオブジェクトの番号 |
 
 応答は 201 `{ object }`。同じ要求を二度送ると、二つできる。
 
