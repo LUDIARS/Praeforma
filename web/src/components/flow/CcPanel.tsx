@@ -59,6 +59,7 @@ export function CcPanel({ pid, selection }: Props): React.ReactElement {
           <div className="error">
             送出失敗: {errorText(sendM.error)}
             {errorText(sendM.error) === 'anatomia_domain_required' ? ' — 対象画面のドメインを Anatomia と突合してください' : ''}
+            {errorText(sendM.error) === 'cc_prompt_too_long' ? ' — 対象の説明と要件が長すぎます。画面か要件を分けてください' : ''}
           </div>
         ) : null}
         {sendM.data ? <div className="muted">run {sendM.data.link.ccId} を登録しました{sendM.data.prompt_file_path ? ` (prompt: ${sendM.data.prompt_file_path})` : ''}</div> : null}

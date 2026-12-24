@@ -84,6 +84,24 @@ test('invokeDelegation: bearer を付けて run_id を返す', async () => {
   assert.deepEqual(out, { runId: 'r1', promptFilePath: '/p.md' });
 });
 
+test('invokeDelegation: 今の Concordia の run.id を読み、 長すぎる文は送らない', async () => {
+  const opts = { ccUrl: 'http://cc', ccToken: null, ccTemplate: 'impl' };
+  let calls = 0;
+  const answer = (body: unknown) => (async () => {
+    calls += 1;
+    return new Response(JSON.stringify(body));
+  }) as unknown as typeof fetch;
+  const run = { id: 'r2', status: 'spawned' };
+  assert.deepEqual(await invokeDelegation(opts, { args: {}, extraPrompt: 'x'.repeat(20_000) }, answer({ ok: true, run, prompt_file_path: null })),
+    { runId: 'r2', promptFilePath: null });
+  for (const body of [{ ok: true }, { run: null }, { run: { id: 5 } }, null])
+    await assert.rejects(invokeDelegation(opts, { args: {}, extraPrompt: '' }, answer(body)), (e: unknown) => e instanceof AppError && e.message === 'cc_bad_payload');
+  calls = 0;
+  await assert.rejects(invokeDelegation(opts, { args: {}, extraPrompt: 'x'.repeat(20_001) }, answer({ run })),
+    (e: unknown) => e instanceof AppError && e.message === 'cc_prompt_too_long' && e.status === 400);
+  assert.equal(calls, 0);
+});
+
 test('prompt: 未連携なら推測禁止を明記、構造と履歴と出力形式を含む', () => {
   const p = buildConversationPrompt({
     model: {

@@ -21,7 +21,6 @@ import { AppError } from '../lib/errors.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { invokeDelegation, fetchRunStatus, type CcClientOptions } from '../lib/cc-client.ts';
 import { loadExportModel } from '../lib/export/load-model.ts';
-import { renderSpecMarkdown } from '../lib/export/spec-markdown.ts';
 import { sliceSpecForTarget } from '../lib/export/spec-slice.ts';
 
 const ALL_ROLES: readonly ProjectRole[] = ['owner', 'planner', 'designer', 'programmer', 'reviewer', 'viewer'];
@@ -75,7 +74,7 @@ export async function syncAllCcLinks(opts: CcClientOptions): Promise<number> {
   }
 }
 
-export function makeCcRouter(opts: CcClientOptions): Hono {
+export function makeCcRouter(opts: CcClientOptions, publicUrl: string): Hono {
   const r = new Hono();
 
   r.get('/status', requireAuth, requireRole(ALL_ROLES), async (c) => {
@@ -110,7 +109,7 @@ export function makeCcRouter(opts: CcClientOptions): Hono {
       '実装前に Anatomia supply → 実装 → verify を回すこと。 ドメインは上記 anatomia_domain に属させる。',
       '',
     ].filter((l) => l !== '');
-    const extraPrompt = `${header.join('\n')}\n\n${slice.markdown}\n\n---\n全体仕様書 (参考):\n\n${renderSpecMarkdown(model)}`;
+    const extraPrompt = `${header.join('\n')}\n\n${slice.markdown}\n\n---\n全体仕様書 (参考): ${publicUrl}/api/projects/${pid}/export/spec.md`;
 
     const res = await invokeDelegation(opts, {
       args: {

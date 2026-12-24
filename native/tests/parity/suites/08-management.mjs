@@ -25,12 +25,12 @@ async function screenFlow(kit, name = 'Cc') {
     { description: '1 行目\n2 行目', acceptance: [{ text: '押せる' }, { text: '遷移する' }] });
   await spec('S-2', [{ kind: 'domain', ref_id: linked.id }]);
   await spec('S-3', [{ kind: 'domain', ref_id: plain.id }]);
-  return { project, P, title, home, tap, back };
+  return { project, P, title, home, tap, back, linked };
 }
 
 async function ccFlow(kit) {
   const { cc, state } = kit.setup;
-  const { project, P, title, home, tap, back } = await screenFlow(kit);
+  const { project, P, title, home, tap, back, linked } = await screenFlow(kit);
   await kit.db.query("UPDATE projects SET anatomia_repo = 'LUDIARS/Game' WHERE id = $1", [project.id]);
   const other = (await kit.seed('POST', '/api/projects', { name: 'Other', org_id: 'org' })).project;
   const O = `/api/projects/${other.id}`;
@@ -66,7 +66,7 @@ async function ccFlow(kit) {
   await ccSend('layout', { target_kind: 'layout', target_id: title.id }, 201);
   await pause();
   await ccSend('transition', { target_kind: 'transition', target_id: tap.id }, 201);
-  // 2 回目は仕様書に Cc の節が付く。同じ run_id は一意制約で 500
+  // 前の版の Concordia の形も読む。同じ run は一意制約で 500
   state.invoke = (res) => replyJson(res, 200, { run_id: 'run-1' });
   await ccSend('duplicate run', { target_kind: 'spec', target_id: 'S-1' }, 500);
   // 相手の失敗
@@ -74,6 +74,8 @@ async function ccFlow(kit) {
     ['error json', 502, (res) => replyJson(res, 409, { error: 'busy', n: 1.50, deep: [null, true] })],
     ['error text', 502, (res) => { res.writeHead(500); res.end('oops'); }],
     ['no run id', 502, (res) => replyJson(res, 200, { run_id: 5 })],
+    ['no id in the run', 502, (res) => replyJson(res, 200, { ok: true, run: { status: 'spawned' } })],
+    ['run is null', 502, (res) => replyJson(res, 200, { ok: true, run: null })],
     ['not json', 502, (res) => { res.writeHead(200); res.end('<html>'); }],
     ['null', 502, (res) => replyJson(res, 200, null)],
     ['empty 204', 502, (res) => { res.writeHead(204); res.end(); }],
@@ -86,6 +88,11 @@ async function ccFlow(kit) {
   state.invoke = (res) => replyJson(res, 200, { run_id: 'run 特別/?', prompt_file_path: 7 });
   await pause();
   await ccSend('odd run id', { target_kind: 'spec', target_id: 'S-2' }, 201);
+  // 長すぎる依頼は送らずに断る。数えるのは JS の length (絵文字は 2)
+  const sent = cc.requests.length;
+  await kit.seed('POST', `${P}/specs`, { code: 'S-9', title: '長い', description: '😀'.repeat(9_990), targets: [{ kind: 'domain', ref_id: linked.id }] });
+  await ccSend('too long', { target_kind: 'spec', target_id: 'S-9' }, 400);
+  assert.equal(cc.requests.length, sent);
   await status('status after');
 
   // 取り込み。終わった run は二度と聞かない
@@ -110,7 +117,7 @@ async function ccFlow(kit) {
   kit.record('background requests', cc.requests.slice(before));
 }
 
-/** run_id を run-1 から順に返し、状態は state.runs で変えられる Concordia。 */
+/** 今の Concordia と同じ形で、run-1 から順に返し、状態は state.runs で変えられる Concordia。 */
 async function concordia() {
   const state = { invoke: null, runs: {}, count: 0 };
   const cc = await fakeUpstream((req, res) => {
@@ -118,7 +125,7 @@ async function concordia() {
       if (state.invoke) return state.invoke(res);
       state.count += 1;
       state.runs[`run-${state.count}`] = 'queued';
-      return replyJson(res, 200, { run_id: `run-${state.count}`, prompt_file_path: state.count === 2 ? null : `/prompts/${state.count}.md`, extra: 1 });
+      return replyJson(res, 200, { ok: true, run: { id: `run-${state.count}`, status: 'spawned' }, rendered_prompt: 'x', prompt_file_path: state.count === 2 ? null : `/prompts/${state.count}.md` });
     }
     const run = decodeURIComponent(req.url.match(/^\/base\/v1\/delegation\/runs\/([^/?]+)$/)?.[1] ?? '');
     if (req.method !== 'GET' || !run || state.runs[run] === null) return replyJson(res, 404, { error: 'not_found' });

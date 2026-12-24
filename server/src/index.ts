@@ -255,7 +255,7 @@ app.route('/api/projects/:pid/branch-snapshot', makeBranchSnapshotRouter());
 app.route('/api/projects/:pid/layouts/:lid/widgets', makeWidgetRouter());
 app.route('/api/projects/:pid/conversations', makeConversationRouter(config.claudeBin, anatomiaOpts));
 app.route('/api/projects/:pid/anatomia', makeAnatomiaRouter(anatomiaOpts));
-app.route('/api/projects/:pid/cc', makeCcRouter(ccOpts));
+app.route('/api/projects/:pid/cc', makeCcRouter(ccOpts, config.publicUrl));
 app.route('/api/projects/:pid/ux-design', makeUxDesignRouter({
   claudeBin: config.claudeBin,
   anatomia: { baseUrl: config.anatomiaUrl, token: config.anatomiaToken },

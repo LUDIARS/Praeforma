@@ -3,6 +3,7 @@
 
 #include <utility>
 
+#include "lapilli/text.hpp"
 #include "lapilli/url.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
@@ -16,6 +17,8 @@ using lapilli::Json;
 namespace {
 
 constexpr int kTimeoutMs = 30'000;
+//Concordia の extra_prompt の上限 (JS の length で数える)
+constexpr std::size_t kMaxPrompt = 20'000;
 
 Json request(const CcOptions& options, const std::string& path, net::Request input) {
 	if (!options.configured()) throw AppError("cc_unconfigured", 503);
@@ -62,12 +65,17 @@ std::string fold_cc_status(const std::optional<std::string>& raw) {
 
 CcInvocation invoke_delegation(const CcOptions& options, const Json& args, const std::string& extra_prompt) {
 	if (!options.call_template || options.call_template->empty()) throw AppError::bad_request("cc_template_required");
+	if (const std::size_t length = lapilli::text::js_length(extra_prompt); length > kMaxPrompt)
+		throw AppError::bad_request("cc_prompt_too_long", Json{ { "length", length }, { "max", kMaxPrompt } });
 	net::Request input;
 	input.method = "POST";
 	input.body = lapilli::json::stringify(Json{ { "call_name", *options.call_template }, { "args", args }, { "extra_prompt", extra_prompt },
 		{ "triggered_by", "praeforma" } });
 	const Json body = request(options, "/v1/delegation/invoke", std::move(input));
-	auto run_id = text_member(body, "run_id");
+	//今の Concordia は { run: { id } }、前の版は { run_id }
+	const auto run = body.is_object() ? body.find("run") : body.end();
+	auto run_id = run == body.end() ? std::nullopt : text_member(*run, "id");
+	if (!run_id) run_id = text_member(body, "run_id");
 	if (!run_id) throw AppError("cc_bad_payload", 502);
 	return { std::move(*run_id), text_member(body, "prompt_file_path") };
 }

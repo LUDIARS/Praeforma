@@ -260,6 +260,8 @@ LLM が直接 DB を書く経路は作らない。
 ### 6.2 送出ペイロード
 
 delegation の `instruction` は §7 の仕様書 Markdown の **対象節だけ** を切り出して渡す。
+全体の仕様書は文に入れず、読む URL (`GET /api/projects/:pid/export/spec.md`) を末尾に書く。
+合わせて 20000 字 (Concordia の上限) を超えたら、送らずに 400 `cc_prompt_too_long` を返す。
 先頭に `anatomia_domain` と対象リポを明記し、 委託先が Anatomia supply → verify を回せるようにする。
 `anatomia_domain` 未連携の spec は送出を **拒否** (400 `anatomia_domain_required`、 §4.1)。
 
