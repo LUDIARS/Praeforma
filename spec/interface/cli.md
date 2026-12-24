@@ -1,64 +1,81 @@
-# cli — `praeforma` CLI 仕様
+---
+title: コマンドの API
+type: interface
+service: praeforma
+domain: native-server
+status: current
+---
 
-ヘッドレス操作 (= CI / バッチ / Excubitor 連携) を可能にする CLI。
+# コマンドの API
 
-## ステータス
+`praeforma-native` に引数を付けると、サーバを起動せずに、一つの仕事だけをして終わる。使うのは人と配備の手順である。
+Node 版のコマンドとの対応は [11-tools.md](../plan/native-migration/11-tools.md) にある。実装は `native/src/pf/cli/`。
 
-**設計済 / 実装は v0.2** (= 旧 backlog S4)。 全コマンドが REST + WS を叩く
-だけなので、 Step 2 完了の現時点で実装着手可能。 ただし利用シーンが
-「CI で acceptance」 「Excubitor 経由の定期実行」 等であり、 これらは
-acceptance runner と Excubitor catalog が成熟してからのほうが手戻りが少ない。
+- 終了コードは、成功が 0、失敗が 1、知らないコマンドが 2。失敗の理由は標準エラーに出す。
+- 接続先と証明は環境変数で渡し、出力に出さない。知らない引数は失敗にする。
+- どれも応答の期限を持たない一回限りの仕事で、終わりは終了コードで分かる。答え方は `単発` とする。
+  `cli.snapshot.write` だけは、相手の応答を 30 秒まで待つ。
 
-## 想定コマンド
+## cli.database.initialize
 
-```
-praeforma login                                   # Cernere composite login (browser open + token を OS keychain)
-praeforma whoami                                  # /api/auth/me を叩いて role 表示
-praeforma projects list                           # /api/projects
-praeforma project create <name> --org <org_id>    # POST /api/projects
-praeforma project show <id>
-praeforma project export <id> --out ./snapshot/   # YAML/JSON snapshot 出力
-praeforma project import ./snapshot/              # snapshot から DB 復元
-praeforma domain list <project>
-praeforma object list <project>
-praeforma layout list <project>
-praeforma layout open <project> <layout>          # placements を YAML で stdout
-praeforma spec list <project>
-praeforma acceptance run <project> <layout> --platform web|unity
-                                                  # 1 回テスト実行 + 結果集計を stdout
-                                                  # exit code: passed=0 / failed=1 / error=2
-praeforma assets ls <project>
-praeforma assets upload <project> <file> --kind image|model-3d
-praeforma feedback list <project> [--layout <id>]
-praeforma feedback create <project> <title> [--world x,y,z]
-praeforma reference list <project> --target domain:<id>
-praeforma reference fetch <project> <ref_id>      # markdown を stdout
-praeforma export unity <project> --out ./Unity/Assets/_Praeforma/
-                                                  # Unity Editor 拡張なしで scene 生成
-praeforma validate <project>                      # spec / domain / object の整合性検証
-praeforma watch <project>                         # /ws/edit に接続して edit_ops を tail
-```
+| 項目 | 内容 |
+|---|---|
+| 目的 | 配備する人が、role と database を作る |
+| 口 | `praeforma-native db-init` |
+| 認可 | `PRAEFORMA_DB_ADMIN_URL` の接続が持つ、role と database を作る権限 |
+| 副作用 | 無ければ role と database を作り、権限を付ける。既にある role の password は変えない |
+| 使う相手 | `cli` |
 
-## 用途
+要求は環境変数だけで、`PRAEFORMA_DB_ADMIN_URL` (必須) と `PRAEFORMA_DATABASE_URL` (作る role、password、database を読む)。
+role と database の名前は `^[a-z_][a-z0-9_]*$` に限る。
 
-- **CI**: commit ごとに `praeforma acceptance run` を回し、 失敗で exit ≠ 0
-- **snapshot 管理**: export / import で git に push (= レビュー単位を git PR で扱える)
-- **Excubitor cron**: 深夜 `praeforma acceptance run` を自動実行 + Slack 通知
-- **dev loop**: 手元で `praeforma watch` を tail しながら他人の編集を観察
+| 入力・状況 | 期待結果 |
+|---|---|
+| 二度実行する | 二度目も 0。既にあると表示する |
+| 管理の接続先が無い | 1。何も作らない |
 
-## 実装方針
+## cli.database.migrate
 
-- TypeScript + commander.js or yargs (LUDIARS 既存パターン)
-- backend に対する `web/src/lib/api.ts` を packages/cli-api に切り出して共有
-- token は OS keychain (Cernere CLI 風) に保存、 fallback で `~/.praeforma/token`
-- 全コマンドは JSON 出力 mode (= `--json`) を持つ (= jq でパイプ可)
-- exit code 規約:
-  - 0: 成功
-  - 1: 期待された失敗 (acceptance fail / spec validation error 等)
-  - 2: システムエラー (network / auth / DB unreachable)
+| 項目 | 内容 |
+|---|---|
+| 目的 | 配備する人が、表を作るか、新しい形にする |
+| 口 | `praeforma-native migrate` |
+| 認可 | `PRAEFORMA_DATABASE_URL` の接続の権限 |
+| 副作用 | `server/migrations/*.sql` のうち、まだ当てていない物を名前の順に当て、`schema_migrations` に記録する |
+| 使う相手 | `cli` |
 
-## 関連
+`PRAEFORMA_DATABASE_URL` が無ければ、手元の開発用の接続先を使う。途中で失敗すると、そのファイルは記録されず、
+先に通った文は残る。原因を直して、もう一度実行する。
 
-- §4 データモデル (export snapshot 形式)
-- §11 acceptance test (CLI run trigger)
-- `spec/api/README.md` — 全 REST endpoint を CLI が呼ぶ
+| 入力・状況 | 期待結果 |
+|---|---|
+| すべて当ててある | 0。何も変わらない |
+| 途中の文が失敗する | 1。そのファイルは記録されない |
+
+## cli.snapshot.write
+
+| 項目 | 内容 |
+|---|---|
+| 目的 | 設計データの写しを、作業ツリーの `.praeforma/` へ書き出す |
+| 口 | `praeforma-native snapshot --project <pid> --url <Praeforma の URL> [--dir <作業ツリー>]` |
+| 認可 | [`branch-snapshot.read`](integrations.md#branch-snapshotread) と同じ。複数人モードでは `PRAEFORMA_TOKEN` で証明を渡す |
+| 副作用 | `.praeforma/` の下のファイルを書き、前の一覧にあって今は無い物を消す。それより外には触らない |
+| 使う相手 | `cli` |
+
+| 項目 | 型 | 必須 | 値域 |
+|---|---|---|---|
+| `--project` | 文字列 | 必須 | 英数字、`_`、`-` の 1〜64 字 |
+| `--url` | URL | 必須 | `http` か `https`。`?` と `#` は付けない |
+| `--dir` | path | 任意 | 既定は今のフォルダ |
+
+成功すると、`{ written: 文字列[], removed: 文字列[] }` を標準出力に一行で出す。
+
+| 入力・状況 | 期待結果 |
+|---|---|
+| 相手が 403 を返す | 1。ファイルは変わらない |
+| 応答の path が `.praeforma/` の外を指す | 1。書かない |
+
+## まだ無いコマンド
+
+`praeforma` という名前の CLI (project や仕様の一覧、受け入れの実行、写しの復元など) は、以前に設計したが実装していない。
+作るときは、この文書に一つずつ節を足す。呼ぶ先の API は [一覧](README.md) にある。
