@@ -139,7 +139,7 @@ TEST_CASE("イベント: 本文は Node 版と 1 バイトも違わない") {
 		CHECK_EQ(actual, c.contains("throws") ? std::string("(invalid)") : c.at("json").get<std::string>());
 	}
 	//時刻を渡さない発火点 (再構成の確定) は今の時刻
-	CHECK_EQ(build_management_event({ "spec", "updated", "p", "t", "reconstruction:confirmed" }, 123).observed_at, std::int64_t(123));
+	CHECK_EQ(build_management_event({ "spec", "updated", "p", "t", "reconstruction:confirmed" }, 123).observed_at, std::int64_t{123});
 }
 
 TEST_CASE("イベント: 通知する操作と、応答の分類") {
@@ -206,7 +206,7 @@ TEST_CASE("待ち行列: 4xx は捨てて警告し、1000 件を超えた分は�
 	CHECK_EQ(joined(time.warnings), std::string("queue is full; a management event was dropped"));
 	time.sent.clear();
 	time.advance(0ms);
-	CHECK_EQ(time.sent.size(), std::size_t(1000));
+	CHECK_EQ(time.sent.size(), std::size_t{1000});
 	CHECK_EQ(time.sent.back(), std::string("999"));
 }
 

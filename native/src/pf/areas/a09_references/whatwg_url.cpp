@@ -14,6 +14,7 @@
 
 #include "lapilli/text.hpp"
 #include "lapilli/url.hpp"
+#include "pf/numeric.hpp"
 
 namespace pf::references {
 
@@ -114,7 +115,7 @@ std::optional<std::string> domain_to_ascii(const std::string& domain) {
 	icu::IDNAInfo info;
 	std::string out;
 	icu::StringByteSink<std::string> sink(&out);
-	idna->nameToASCII_UTF8(icu::StringPiece(domain.data(), static_cast<std::int32_t>(domain.size())), sink, info, status);
+	idna->nameToASCII_UTF8(icu::StringPiece(domain.data(), checked_narrow<std::int32_t>(domain.size())), sink, info, status);
 	//CheckHyphens = false・VerifyDnsLength = false なので、この 6 つは誤りにしない
 	const std::uint32_t errors = info.getErrors() & ~static_cast<std::uint32_t>(UIDNA_ERROR_EMPTY_LABEL | UIDNA_ERROR_LABEL_TOO_LONG
 		| UIDNA_ERROR_DOMAIN_NAME_TOO_LONG | UIDNA_ERROR_LEADING_HYPHEN | UIDNA_ERROR_TRAILING_HYPHEN | UIDNA_ERROR_HYPHEN_3_4);

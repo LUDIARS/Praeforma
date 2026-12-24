@@ -206,13 +206,13 @@ TEST_CASE("collab: pong の無い相手だけを切る") {
 	silent.join("silent");
 	CHECK(silent.wait([&] { return silent.closed.has_value(); }));
 	CHECK_EQ(silent.closed.value_or(0), 1006);
-	CHECK_EQ(silent.count(R"({"type":"ping","ts":)"), std::size_t(1));
+	CHECK_EQ(silent.count(R"({"type":"ping","ts":)"), std::size_t{1});
 	CHECK(alive.wait([&] { return alive.received.size() >= 4 && alive.received.back().starts_with(R"({"type":"ping")"); }));
 	std::this_thread::sleep_for(500ms);
 	CHECK(!alive.closed);
 	CHECK(alive.count(R"({"type":"ping")") >= 3);
 	//残った人へ、減った presence が届いている
-	CHECK_EQ(alive.count(R"({"type":"presence")"), std::size_t(3));
+	CHECK_EQ(alive.count(R"({"type":"presence")"), std::size_t{3});
 }
 
 TEST_CASE("collab: 認証していない相手には ping を送らない") {

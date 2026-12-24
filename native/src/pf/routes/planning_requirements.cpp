@@ -162,7 +162,7 @@ Json read_planning_requirements(db::Connection& db, const std::string& pid, cons
 		spec["code"] = std::string(row.text(1));
 		spec["title"] = std::string(row.text(2));
 		spec["description"] = std::string(row.text(3));
-		spec["version"] = std::stod(std::string(row.text(4)));
+		spec["version"] = row.number(4);
 		spec["projectVersion"] = project_version;
 		spec["status"] = std::string(row.text(5));
 		spec["acceptance"] = rows == acceptance.end() ? Json::array() : rows->second;

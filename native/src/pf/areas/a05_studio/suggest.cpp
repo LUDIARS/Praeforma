@@ -1,6 +1,7 @@
 // Domain: studio
 #include "pf/areas/a05_studio/suggest.hpp"
 
+#include <concepts>
 #include <initializer_list>
 #include <stdexcept>
 #include <string_view>
@@ -64,6 +65,7 @@ std::string one_of(const Json& value, const char* key, std::initializer_list<std
 }
 //Array.isArray(value.key) ? value.key.map(fn) : []
 template <class F>
+	requires std::invocable<F&, const Json&>
 Json map_array(const Json* list, F&& fn) {
 	Json out = Json::array();
 	if (list && list->is_array())
@@ -72,6 +74,7 @@ Json map_array(const Json* list, F&& fn) {
 }
 //(output.key ?? []).map(fn)。配列でなければ TypeError
 template <class F>
+	requires std::invocable<F&, const Json&>
 Json map_required(const Json& output, const char* key, F&& fn) {
 	const Json* list = present(output, key);
 	if (list && !list->is_array()) throw std::runtime_error(std::string("(output.") + key + " ?? []).map is not a function");

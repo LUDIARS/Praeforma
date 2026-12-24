@@ -23,6 +23,7 @@ public:
 
 std::int64_t system_now_ms();
 
+//Thread-safety: thread-safe
 class Jobs {
 public:
 	struct Slot {

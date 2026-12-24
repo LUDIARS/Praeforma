@@ -38,6 +38,7 @@ using Clock = std::function<double()>;	//Date.now
 double system_now();
 
 //1 つの token の送り口。429 の待ち時間は project をまたいで覚える。複数のスレッドから同時に使ってよい
+//Thread-safety: thread-safe
 class Http {
 public:
 	explicit Http(std::string token, Clock now = system_now) : token_(std::move(token)), now_(std::move(now)) {}

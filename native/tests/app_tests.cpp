@@ -23,6 +23,7 @@ struct Fixture {
 	int port = 0;
 
 	explicit Fixture(bool with_dist = true, bool with_db = true) {
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): 番地を、重ならないフォルダ名に使うだけ (§C2.5)
 		root = fs::temp_directory_path() / ("pf-native-app-" + std::to_string(reinterpret_cast<std::uintptr_t>(this)));
 		fs::remove_all(root);
 		fs::create_directories(root / "server");

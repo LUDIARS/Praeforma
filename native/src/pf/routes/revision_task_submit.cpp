@@ -36,6 +36,7 @@ std::optional<SubmitResult> answer_resend(db::Connection& db, const std::string&
 
 std::string raw_body_sha256(std::string_view raw) {
 	std::array<unsigned char, SHA256_DIGEST_LENGTH> digest{};
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL の入力はバイト列 (§C2.5)
 	SHA256(reinterpret_cast<const unsigned char*>(raw.data()), raw.size(), digest.data());
 	static constexpr char kHex[] = "0123456789abcdef";
 	std::string out;

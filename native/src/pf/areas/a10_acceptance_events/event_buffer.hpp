@@ -31,6 +31,7 @@ struct EvalResult {
 EvalResult eval_pattern(const std::vector<BufferedEvent>& events, std::string_view expression_json);
 
 //run ごとに新しいもの 5000 件まで。プロセスが終われば消える (Node 版と同じ)
+//Thread-safety: thread-safe
 class EventBuffers {
 public:
 	static constexpr std::size_t max_per_run = 5000;

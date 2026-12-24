@@ -64,7 +64,7 @@ TEST_CASE("a run keeps the last 5000 events") {
 	acceptance_events::EventBuffers buffers;
 	CHECK_EQ(buffers.append("r", {}), std::size_t{0});
 	std::vector<acceptance_events::BufferedEvent> many;
-	for (int i = 1; i <= 5001; ++i) many.push_back({ "e" + std::to_string(i), double(i) });
+	for (int i = 1; i <= 5001; ++i) many.push_back({ "e" + std::to_string(i), static_cast<double>(i) });
 	CHECK_EQ(buffers.append("r", many), std::size_t{5000});
 	CHECK_EQ(buffers.get("r").front().name, std::string("e2"));
 	CHECK_EQ(buffers.append("r", { { "last", 9 } }), std::size_t{5000});

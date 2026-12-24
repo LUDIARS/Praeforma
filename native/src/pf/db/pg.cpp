@@ -76,7 +76,7 @@ void Statement::for_each(const std::function<void(const Row&)>& fn) {
 		if (p && p->find('\0') != std::string::npos) throw std::runtime_error("postgres: ERROR:  invalid byte sequence for encoding \"UTF8\": 0x00");
 		values.push_back(p ? p->c_str() : nullptr);
 	}
-	std::unique_ptr<PGresult, ResultDeleter> result(PQexecParams(conn_->conn_, sql_.c_str(), static_cast<int>(values.size()),
+	std::unique_ptr<PGresult, ResultDeleter> result(PQexecParams(conn_->conn_, sql_.c_str(), checked_narrow<int>(values.size()),
 		nullptr, values.data(), nullptr, nullptr, 0));
 	const auto status = PQresultStatus(result.get());
 	if (status != PGRES_TUPLES_OK && status != PGRES_COMMAND_OK) {

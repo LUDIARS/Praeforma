@@ -271,7 +271,7 @@ TEST_CASE("anatomia: matchDomain") {
 	CHECK_EQ(anatomia::match_domain("Battle _ Core", catalog).exact.value_or("-"), std::string("battle-core"));
 	const auto part = anatomia::match_domain("battl", catalog);
 	CHECK(!part.exact);
-	CHECK_EQ(part.candidates.size(), std::size_t(3));
+	CHECK_EQ(part.candidates.size(), std::size_t{3});
 	CHECK_EQ(part.candidates.at(0), std::string("battle"));
 	CHECK_EQ(part.candidates.at(2), std::string("Player"));
 	CHECK(anatomia::match_domain("  ", catalog).candidates.empty());
@@ -335,7 +335,7 @@ TEST_CASE("http: 複数人モードでは API だけが認証を求める") {
 TEST_CASE("areas: 10 の範囲がそろい、名前が重ならない") {
 	std::set<std::string> names;
 	for (const auto& area : areas::all()) names.insert(area.name);
-	CHECK_EQ(names.size(), std::size_t(10));
+	CHECK_EQ(names.size(), std::size_t{10});
 }
 
 PF_TEST_MAIN()

@@ -37,6 +37,7 @@ struct AutoUpdaterDeps {
 	std::function<void(const std::string&)> warn;	//無ければ標準エラー
 };
 
+//Thread-safety: thread-safe (set_timer はロックの中で呼ぶ。その中から呼び返さない)
 class AutoUpdater : public std::enable_shared_from_this<AutoUpdater> {
 public:
 	static std::shared_ptr<AutoUpdater> create(AutoUpdaterDeps deps) { return std::shared_ptr<AutoUpdater>(new AutoUpdater(std::move(deps))); }

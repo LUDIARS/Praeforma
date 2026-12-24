@@ -86,10 +86,10 @@ TEST_CASE("画像の復号: 種類・バイト数・先頭バイトの不一致�
 TEST_CASE("画像の保存量: 収まらなければ 1 枚も保存しない") {
 	std::vector<lr::DecodedImage> images{ { "a", "image/png", "", 10 }, { "b", "image/png", "", 20 } };
 	const auto fits = lr::fit_images_to_storage(images, 70, 100);
-	CHECK_EQ(fits.images.size(), std::size_t(2));
+	CHECK_EQ(fits.images.size(), std::size_t{2});
 	CHECK(!fits.dropped);
 	const auto over = lr::fit_images_to_storage(images, 71, 100);
-	CHECK_EQ(over.images.size(), std::size_t(0));
+	CHECK_EQ(over.images.size(), std::size_t{0});
 	CHECK(over.dropped);
 	const auto none = lr::fit_images_to_storage({}, 1000, 100);
 	CHECK(!none.dropped);
@@ -172,7 +172,7 @@ TEST_CASE("layout_applied の読み方と記録が Node と同じ") {
 	const Json entry{ { "annotationId", "a" }, { "sceneRevision", 2 }, { "appliedAt", "t" }, { "appliedBy", "u" } };
 	const auto first = lr::record_layout_applied(Json::array(), entry);
 	CHECK(first.has_value());
-	CHECK_EQ(first->size(), std::size_t(1));
+	CHECK_EQ(first->size(), std::size_t{1});
 	CHECK(!lr::record_layout_applied(*first, entry).has_value());
 }
 

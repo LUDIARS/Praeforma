@@ -106,7 +106,7 @@ Reply save_definition(const AppContext& app, RequestContext& ctx) {
 			"WHERE (\"domains\".\"id\" = ? AND \"domains\".\"project_id\" = ?) LIMIT ?");
 		stmt.bind_all(did, pid, 1);
 		const auto before = stmt.first([](const db::Row& row) {
-			return Before{ std::stod(std::string(row.text(0))), row.optional_text(1), row.optional_text(2) };
+			return Before{ row.number(0), row.optional_text(1), row.optional_text(2) };
 		});
 		if (!before) throw AppError::not_found("domain_not_found");
 		if (before->revision != revision) throw AppError::conflict("domain_definition_revision_conflict");

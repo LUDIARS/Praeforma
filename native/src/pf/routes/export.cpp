@@ -131,7 +131,7 @@ std::string single_line(const std::string& s) {
 std::string mermaid_id(const std::string& s) {
 	std::string out = "s_";
 	for (auto c : lapilli::text::to_utf16(s))
-		out += (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ? char(c) : '_';
+		out += (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ? static_cast<char>(c) : '_';
 	return out;
 }
 

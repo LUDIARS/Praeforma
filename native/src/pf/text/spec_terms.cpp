@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <initializer_list>
 #include <optional>
 #include <stdexcept>
@@ -123,6 +124,7 @@ Json stored_array(const Json& value) {
 }
 
 template <class T, class F>
+	requires std::invocable<F&, const Json&>
 std::vector<T> read_list(const Json& value, F&& read_one) {
 	std::vector<T> out;
 	std::vector<std::string> ids;

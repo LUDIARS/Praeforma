@@ -2,6 +2,7 @@
 #pragma once
 //libpq の薄い包み。Node 版 (node-postgres + Drizzle) と同じく、値は文字列で渡し文字列で受ける
 //  SQL の "?" は順に $1, $2, ... に置き換える (文字列・識別子の引用の中は除く)
+#include <concepts>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -12,6 +13,8 @@
 #include <string_view>
 #include <type_traits>
 #include <vector>
+
+#include "pf/numeric.hpp"
 
 struct pg_conn;
 struct pg_result;
@@ -39,6 +42,9 @@ public:
 	bool is_null(int column) const;
 	std::string_view text(int column) const;
 	std::optional<std::string> optional_text(int column) const;
+	//数の列。NULL か、数として読めなければ std::invalid_argument
+	double number(int column) const { return to_number(text(column)); }
+	std::int64_t int64(int column) const { return to_int64(text(column)); }
 
 private:
 	const pg_result* result_;
@@ -59,7 +65,9 @@ public:
 	void bind_number(int index, double value);
 	void bind_int64(int index, std::int64_t value) { set(index, std::to_string(value)); }
 
+	//文字列にできる値か、数・真偽値だけを受ける (bind_one の分け方と同じ)
 	template <class... Args>
+		requires((std::constructible_from<std::string, Args> || std::convertible_to<Args, double>) && ...)
 	void bind_all(Args&&... args) {
 		reset();
 		int i = 1;
@@ -72,6 +80,7 @@ public:
 		for_each([](const Row&) {});
 	}
 	template <class F>
+		requires std::invocable<F&, const Row&>
 	auto first(F&& fn) -> std::optional<std::invoke_result_t<F, const Row&>> {
 		std::optional<std::invoke_result_t<F, const Row&>> out;
 		for_each([&](const Row& row) {
@@ -125,6 +134,7 @@ private:
 };
 
 //接続の使い回し。借りた接続は Lease が消えるときに返す (壊れていれば捨てる)
+//Thread-safety: thread-safe (借りた Connection は 1 つのスレッドだけで使う)
 class Pool {
 public:
 	explicit Pool(std::string url, std::size_t max_idle = 8) : url_(std::move(url)), max_idle_(max_idle) {}

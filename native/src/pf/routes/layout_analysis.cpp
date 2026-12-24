@@ -4,6 +4,7 @@
 #include "pf/routes/route_util.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/hono_query.hpp"
+#include "pf/numeric.hpp"
 #include "lapilli/text.hpp"
 #include <openssl/evp.h>
 #include <algorithm>
@@ -174,8 +175,10 @@ Json analyze(const http::AppContext& app, const Upload& file, const Json& runtim
 		!(file.mime == "image/webp" && bytes.starts_with("RIFF") && bytes.size() >= 12 && bytes.compare(8, 4, "WEBP") == 0))
 		throw AppError::bad_request("image_signature_mismatch");
 	std::string data(4 * ((bytes.size() + 2) / 3) + 1, '\0');
+	// NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL の入出力はバイト列 (§C2.5)
 	auto length = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(data.data()),
-								  reinterpret_cast<const unsigned char*>(bytes.data()), static_cast<int>(bytes.size()));
+								  reinterpret_cast<const unsigned char*>(bytes.data()), checked_narrow<int>(bytes.size()));
+	// NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
 	data.resize(length);
 	std::string prompt = prompts::vision;
 	if (!runtime.is_null())

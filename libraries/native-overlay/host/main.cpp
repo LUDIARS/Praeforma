@@ -44,6 +44,7 @@ void run(const Options& options) {
     bool dirty = true, running = true;
     const auto started = std::chrono::steady_clock::now();
     while (running) {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): Tela は Win32 のハンドルを整数で渡す (§C2.5)
         HANDLE wake = reinterpret_cast<HANDLE>(pipe.wake_handle());
         if (MsgWaitForMultipleObjects(1, &wake, FALSE, 1000, QS_ALLINPUT) == WAIT_FAILED)
             throw std::runtime_error("Cannot wait for Tela input");
@@ -70,6 +71,7 @@ void run(const Options& options) {
         if (!running) break;
         if (!overlay && std::chrono::steady_clock::now() - started > std::chrono::seconds(10))
             throw std::runtime_error("The application did not connect to the Tela companion");
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): Tela は Win32 のハンドルを整数で渡す (§C2.5)
         if (overlay && !IsWindow(reinterpret_cast<HWND>(bridge.host_window()))) break;
         if (dirty) {
             runtime.document(review_document(document, runtime.viewport(), navigation, [&](const std::string& id) {

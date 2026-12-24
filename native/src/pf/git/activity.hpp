@@ -42,6 +42,7 @@ std::filesystem::path default_repos_root(const EnvLookup& env, const std::filesy
 using LastCommitReader = std::function<std::optional<std::int64_t>(const std::filesystem::path&)>;
 
 //最新の更新時刻を TTL (60 秒) の間だけ覚えておく。同時の問い合わせは 1 回の読み取りにまとめる (ProjectGitActivity)
+//Thread-safety: thread-safe (reader と now はロックの中で呼ぶ。その中から呼び返さない)
 class ProjectGitActivity {
 public:
 	using Clock = std::chrono::steady_clock;

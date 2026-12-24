@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 
 #include "lapilli/text.hpp"
 #include "pf/db/rows.hpp"
@@ -43,6 +44,7 @@ std::string sql(const db::Table& table, const std::string& rest) {
 
 //requireAuth + requireRole(ALL_ROLES) を通したうえで handler を呼ぶ
 template <class F>
+	requires std::invocable<F&, Connection&, const std::string&>
 Reply with_project(const AppContext& app, RequestContext& ctx, F&& handler) {
 	auto lease = open_db(app);
 	const std::string pid = path_param(ctx, "pid");

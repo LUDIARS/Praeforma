@@ -7,6 +7,7 @@
 #include "lapilli/text.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/numeric.hpp"
 #include "pf/routes/planning_requirements.hpp"
 #include "pf/routes/revision_task_submit.hpp"
 #include "pf/routes/route_util.hpp"
@@ -225,7 +226,7 @@ Json Store::requirements(const std::string& project_id) {
 std::vector<Sprint> Store::sprints(const std::string& project_id, int limit, int offset) {
 	auto db = http::open_db(app_);
 	std::vector<Sprint> out;
-	const auto count = [](const Value& value) { return value ? std::stod(*value) : 0; };
+	const auto count = [](const Value& value) { return value ? to_number(*value) : 0; };
 	//lib/spec-sprint-store.ts の listSprints (routes/fragment_core.cpp と同じ問い合わせ)
 	for (const Values& row : select(*db, "SELECT s.id,s.project_id,s.title,s.goal,COUNT(f.id),"
 		"SUM(CASE WHEN f.implementation_state='implemented' THEN 1 ELSE 0 END),"

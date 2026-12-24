@@ -14,6 +14,7 @@
 
 namespace pf::management {
 
+//Thread-safety: thread-safe (after と now はロックの中で呼ぶ。その中から呼び返さない)
 class ManagementEventQueue : public std::enable_shared_from_this<ManagementEventQueue> {
 public:
 	using Clock = std::chrono::steady_clock;

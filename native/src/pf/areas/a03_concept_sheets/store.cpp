@@ -132,7 +132,7 @@ SavedVersion persist_version(Connection& db, const VersionWrite& w) {
 		auto read = db.prepare("SELECT revision, latest_rv FROM concept_sheets WHERE id=? AND project_id=?");
 		read.bind_all(w.id, w.project_id);
 		read.for_each([&](const db::Row& row) {
-			saved = { std::stoll(std::string(row.text(0))), std::stoll(std::string(row.text(1))) };
+			saved = { row.int64(0), row.int64(1) };
 		});
 	});
 	return saved;

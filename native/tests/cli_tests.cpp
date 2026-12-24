@@ -1,5 +1,6 @@
 // Domain: native-server
 //一回限りのコマンドのうち、DB も通信も使わない部分。期待値は Node 版のテスト (sql-statements・db-init-config・branch-snapshot) と同じ
+#include <concepts>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -22,6 +23,7 @@ std::string sql_file(const char* name) {
 }
 
 template <class F>
+	requires std::invocable<F&>
 std::string error_of(F&& fn) {
 	try {
 		fn();

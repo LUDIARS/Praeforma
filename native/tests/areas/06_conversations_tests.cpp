@@ -1,5 +1,6 @@
 // Domain: screen-flow
 //会話とドメイン候補のうち、DB と CLI の要らない部分。期待値は native/tools/gen-06-conversations.mjs が Node 版の実装から作る
+#include <concepts>
 #include <fstream>
 #include <sstream>
 
@@ -33,6 +34,7 @@ std::optional<std::string> text(const Json& value) {
 }
 
 template <class F>
+	requires std::invocable<F&>
 std::string thrown(F&& run) {
 	try {
 		run();
