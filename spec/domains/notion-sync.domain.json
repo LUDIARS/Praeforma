@@ -3,7 +3,8 @@
   "description": "Notion のボードとの同期。 取り込み、 公開、 送信待ち、 行のロック。",
   "specRefs": [
     "spec/feature/notion-sync.md",
-    "spec/plan/native-migration/04-notion-sync.md"
+    "spec/plan/native-migration/04-notion-sync.md",
+    "spec/data/schema/notion-sync.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -13,6 +14,36 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/04_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/(?:notion-delivery|notion-failure|notion-import|notion-owned-properties)\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/(?:notion-fragments|notion-outbox|notion-sync-settings|notion-sync-sqlite)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:notion-board|notion-delivery-plan|notion-fragment-input|notion-http|notion-import-content|notion-managed-blocks|notion-outbox-delivery|notion-project-lock|notion-publication-content|notion-sync|notion-sync-pass)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/notion-sync\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/notion-board-fixture\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/notion-sync\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/04-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/04-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/04-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-04-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

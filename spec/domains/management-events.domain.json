@@ -17,6 +17,30 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/08_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/(?:management-event-payload|management-event-status|management-events-url)\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:cc-client|management-audit-actions|management-event-payload|management-event-queue|management-events|management-events-client|project-events)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:management-event-saves|management-events|project-events)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:cc|project-events)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/08-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/08-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/08-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-08-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

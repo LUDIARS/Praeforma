@@ -5,7 +5,8 @@
     "spec/feature/local-mode.md",
     "spec/feature/project-registration.md",
     "spec/feature/security-pf-boundaries.md",
-    "spec/plan/native-migration/01-auth-projects.md"
+    "spec/plan/native-migration/01-auth-projects.md",
+    "spec/data/schema/project.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -24,6 +25,39 @@
     },
     {
       "pathPattern": "(^|/)native/tests/local_access_tests\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/auth/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/project\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/local-access\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:local-access|project-index)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/middleware/(?:require-auth|require-role)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/projects\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/paseto\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/01-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/01-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/01-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-01-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

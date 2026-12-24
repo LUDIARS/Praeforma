@@ -4,7 +4,8 @@
   "specRefs": [
     "spec/feature/acceptance-summary.md",
     "spec/feature/branch-snapshot.md",
-    "spec/plan/native-migration/10-acceptance-events.md"
+    "spec/plan/native-migration/10-acceptance-events.md",
+    "spec/data/schema/acceptance.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -20,6 +21,39 @@
     },
     {
       "pathPattern": "(^|/)native/tests/acceptance_summary_tests\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/(?:format-spec-version|pick-latest-run|summarize-acceptance|tally-acceptance-results)\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/acceptance-summary-reads\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/acceptance\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:acceptance-summary|event-buffer)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/branch-snapshot/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:acceptance-summary|acceptance-summary-route|branch-snapshot)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:acceptance|branch-snapshot)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/10-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/10-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/10-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-10-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

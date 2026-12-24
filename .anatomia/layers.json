@@ -164,6 +164,186 @@
     {
       "glob": "web/src/pages/*",
       "layer": "presentation"
+    },
+    {
+      "glob": "libraries/browser-live-review/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/cli/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "libraries/browser-live-review/tools/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "libraries/browser-live-review/ui/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a01_auth_projects/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a02_collab/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a03_concept_sheets/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a04_notion_sync/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a05_studio/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a06_conversations/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a07_anatomia/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a08_management/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a09_references/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/areas/a10_acceptance_events/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/routes/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "web/src/components/dashboard/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "web/src/components/revision-tasks/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "web/src/components/scene-map/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "web/src/components/ux-definition/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "native/src/pf/events/*",
+      "layer": "application"
+    },
+    {
+      "glob": "native/src/pf/live_review/*",
+      "layer": "application"
+    },
+    {
+      "glob": "server/src/lib/branch-snapshot/*",
+      "layer": "application"
+    },
+    {
+      "glob": "server/src/lib/storage-migration/*",
+      "layer": "application"
+    },
+    {
+      "glob": "native/src/pf/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/anatomia/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/auth/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/db/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/git/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/http/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/net/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/runtime/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/tools/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "scripts/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "native/src/pf/json/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/src/pf/text/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/src/pf/zod/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/tests/areas/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/tests/parity/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/tests/parity/suites/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "native/tests/parity/suites/05-studio/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "scripts/contracts/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "web/checks/*",
+      "layer": "shared"
     }
   ],
   "mergeCouplingThreshold": 1

@@ -2,7 +2,8 @@
   "name": "live-review",
   "description": "ライブレビュー。 動いている画面の上で指摘を付ける部品 (ブラウザ、 Windows) と、 提出された指摘を仕様修正タスクとして受け、 シーンに反映する処理。",
   "specRefs": [
-    "spec/feature/live-review.md"
+    "spec/feature/live-review.md",
+    "spec/schema/spec-revision-tasks.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -18,6 +19,36 @@
     },
     {
       "pathPattern": "(^|/)libraries/(?:browser-live-review|browser-overlay|native-overlay)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/(?:browser-live-review|revision-(?:layout|task))-[a-z-]+\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/spec-revision-task-sqlite\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/spec-revision-task\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:actio-implementation|browser-live-review|implementation-manifest|review-overlay-read|revision-layout-applied|revision-layout-apply|revision-layout-link|revision-task-image-signature|revision-task-images|revision-task-reads|revision-task-record|revision-task-replay|revision-task-status|revision-task-store|revision-task-submit|revision-task-update)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:actio-implementation|browser-live-review-hosts|browser-live-review-pure|live-review-layout|live-review-text|live-review-validation|review-overlay|revision-layout-route|revision-task-status|revision-tasks-route|scenario-overlay-route)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:browser-live-review-fixture|live-review-fixture)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:review-overlay|revision-tasks)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/00-sdk\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/live-review\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-live-review-fixtures\\.mjs$"
     }
   ]
 }

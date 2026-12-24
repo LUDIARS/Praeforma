@@ -1,30 +1,19 @@
 {
   "name": "screen-flow",
-  "description": "UI 仮置きから遷移図と仕様書を生成する。 UI 要素起点の画面遷移、 LLM トークエリア、 Anatomia ドメイン突合、 Concordia 送出。",
+  "description": "UI 仮置きから遷移図と仕様書を生成する。 UI 要素起点の画面遷移、 LLM トークエリア、 Anatomia ドメインとの突合とドメイン定義の保存、 Unity のシーン要件。",
+  "specRefs": [
+    "spec/feature/screen-flow.md",
+    "spec/data/schema/screen-flow.md",
+    "spec/feature/anatomia-scene-proposals.md",
+    "spec/feature/business-domain-proposals.md",
+    "spec/feature/core-domain-assignment.md",
+    "spec/feature/domain-definition-links.md",
+    "spec/plan/native-migration/06-conversations.md",
+    "spec/plan/native-migration/07-anatomia.md"
+  ],
   "presetRules": [],
   "templateRules": [],
   "membership": [
-    {
-      "pathPattern": "(^|/)server/src/lib/export/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/lib/(anatomia-domains|anatomia-scenes|cc-client|conversation-prompt|apply-proposals)\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/lib/anatomia-graph/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/lib/__tests__/(?:anatomia-graph-(?:client|select)|anatomia-scenes)\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/lib/__tests__/screen-flow-pure\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/routes/(transitions|conversations|export|anatomia|cc|widgets)\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/src/db/schema/screen-flow\\.ts$"
-    },
     {
       "pathPattern": "(^|/)web/src/components/flow/(?:.*/)?[^/]+$"
     },
@@ -42,6 +31,39 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/0[67]_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/domain-definition-persistence\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/screen-flow\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/(?:anatomia-domain-organization|anatomia-domains|anatomia-scenes|apply-proposals|conversation-prompt|domain-definition|domain-proposal-material|unity-scene-specs)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/export/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:anatomia-scenes|domain-assignment|domain-proposals|screen-flow-pure|unity-scene-specs)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/contracts/unity-scene-specs\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/routes/(?:anatomia|conversations|domain-definitions|domain-proposals|export|transitions|unity-scene-specs|widgets)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/0[67]-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/0[67]-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/0[67]-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-0[67]-[a-z0-9-]+\\.mjs$"
     }
   ]
 }

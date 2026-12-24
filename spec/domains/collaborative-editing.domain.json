@@ -2,7 +2,8 @@
   "name": "collaborative-editing",
   "description": "WebSocket /ws/edit による共同編集。 参加の検査、 メッセージの読み取り、 参加者への配信。",
   "specRefs": [
-    "spec/plan/native-migration/02-collab.md"
+    "spec/plan/native-migration/02-collab.md",
+    "spec/data/schema/collab.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -12,6 +13,27 @@
     },
     {
       "pathPattern": "(^|/)native/tests/areas/02_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/db/schema/collab\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/lib/__tests__/collab-ws\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/src/ws/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/02-[a-z-]+\\.cmake$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/parity/suites/02-[a-z-]+\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/fixtures/02-[a-z0-9-]+\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/tools/gen-02-[a-z0-9-]+\\.mjs$"
     }
   ]
 }
