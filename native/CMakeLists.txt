@@ -41,9 +41,11 @@ add_library(praeforma_native_core STATIC
 	src/pf/cli/migrate.cpp
 	src/pf/cli/snapshot.cpp
 	src/pf/auth/identity.cpp
+	src/pf/events/audit_actions.cpp
 	src/pf/events/management.cpp
 	src/pf/events/material.cpp
 	src/pf/net/outbound.cpp
+	src/pf/net/whatwg_url.cpp
 	src/pf/runtime/runtime.cpp
 	src/pf/db/pg.cpp
 	src/pf/db/rows.cpp
@@ -56,6 +58,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/http/responses.cpp
 	src/pf/http/static_web.cpp
 	src/pf/json/js_parse.cpp
+	src/pf/json/v8_json_error.cpp
 	src/pf/live_review/images.cpp
 	src/pf/live_review/layout.cpp
 	src/pf/live_review/schema.cpp
@@ -97,6 +100,11 @@ add_library(praeforma_native_core STATIC
 	src/pf/text/js_space.cpp
 	src/pf/text/spec_terms.cpp
 	src/pf/zod/zod.cpp)
+if(WIN32)
+	target_sources(praeforma_native_core PRIVATE src/pf/cli/platform_win.cpp)
+else()
+	target_sources(praeforma_native_core PRIVATE src/pf/cli/platform_posix.cpp)
+endif()
 target_include_directories(praeforma_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(praeforma_native_core PUBLIC portus::portus Lapilli::core PRIVATE Lapilli::one_shot Lorica::boundary PostgreSQL::PostgreSQL OpenSSL::Crypto ICU::i18n ICU::uc)
 if(WIN32)
@@ -134,11 +142,10 @@ function(praeforma_native_sources)
 	endforeach()
 endfunction()
 
-foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary)
+foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary v8_json_error)
 	praeforma_native_test(${name} ${name}_tests.cpp)
 endforeach()
 
-file(GLOB PRAEFORMA_NATIVE_AREAS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/areas/*.cmake")
-foreach(area IN LISTS PRAEFORMA_NATIVE_AREAS)
-	include("${area}")
+foreach(area 01-auth-projects 02-collab 03-concept-sheets 04-notion-sync 05-studio 06-conversations 07-anatomia 08-management 09-references 10-acceptance-events)
+	include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/areas/${area}.cmake")
 endforeach()

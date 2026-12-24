@@ -13,7 +13,7 @@
 #include <openssl/rand.h>
 
 #include "lapilli/js_math.hpp"
-#include "pf/areas/a08_management/audit_actions.hpp"
+#include "pf/events/audit_actions.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/events/management.hpp"
 #include "pf/http/app_error.hpp"
@@ -73,7 +73,7 @@ void record_audit(db::Connection& db, const AuditEntry& entry) {
 	try {
 		//管理イベントを送るときだけ、変更の識別子にする行の id と時刻を受け取る
 		const auto event = events::management_enabled() && entry.target_id && !entry.target_id->empty()
-			? management::management_audit_action(entry.action) : std::nullopt;
+			? events::management_audit_action(entry.action) : std::nullopt;
 		auto stmt = db.prepare(std::string("INSERT INTO \"audit_log\" (\"project_id\", \"actor_user_id\", \"actor_display_name\", \"action\", "
 			"\"target_kind\", \"target_id\", \"meta\", \"ip\", \"user_agent\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
 			+ (event ? " RETURNING \"id\", \"created_at\"" : ""));

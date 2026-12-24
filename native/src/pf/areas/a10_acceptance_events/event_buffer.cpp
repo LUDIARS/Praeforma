@@ -7,7 +7,7 @@
 
 #include "lapilli/js_math.hpp"
 #include "lapilli/text.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/json/v8_json_error.hpp"
 #include "pf/json/js_parse.hpp"
 
 namespace pf::acceptance_events {

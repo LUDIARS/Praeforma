@@ -4,8 +4,8 @@
 
 #include "pf/areas/a09_references/reference_content.hpp"
 #include "pf/areas/a09_references/rows.hpp"
-#include "pf/areas/a09_references/whatwg_url.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/net/whatwg_url.hpp"
+#include "pf/json/v8_json_error.hpp"
 #include "pf/db/schema.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
@@ -33,7 +33,7 @@ const zod::Schema& create_schema() {
 	static const auto schema = object({
 		{ "target_kind", target_kind_schema() },
 		{ "target_id", string()->min(1) },
-		{ "url", string()->regex([](const std::string& s) { return parse_whatwg_url(s).has_value(); }, "Invalid url") },	//z.string().url()
+		{ "url", string()->regex([](const std::string& s) { return net::parse_whatwg_url(s).has_value(); }, "Invalid url") },	//z.string().url()
 		{ "title", string()->min(1)->max(200) },
 		{ "description", nullish(string()->max(2000)) },
 		{ "kind", optional(enum_({ "notion", "confluence", "google-docs", "google-sheet", "web", "figma", "github" })) },

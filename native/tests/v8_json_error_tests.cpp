@@ -1,6 +1,6 @@
-// Domain: acceptance-tracking
+// Domain: native-server
 //JSON.parse の誤りの文言 (V8) を、Node で作った期待値と突き合わせる。
-//期待値は native/tools/gen-10-v8-json-error.mjs で作り直す。PF_V8_JSON_CASES に別のファイルを渡すと、それも比べる
+//期待値は native/tools/gen-v8-json-error.mjs で作り直す。PF_V8_JSON_CASES に別のファイルを渡すと、それも比べる
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -9,7 +9,7 @@
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "lapilli/text.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/json/v8_json_error.hpp"
 
 using lapilli::Json;
 
@@ -43,7 +43,7 @@ void compare(const std::string& path) {
 
 }
 
-TEST_CASE("the JSON.parse messages match Node") { compare(std::string(PF_TEST_FIXTURES) + "/10-v8-json-error.json"); }
+TEST_CASE("the JSON.parse messages match Node") { compare(std::string(PF_TEST_FIXTURES) + "/v8-json-error.json"); }
 
 TEST_CASE("more cases given by PF_V8_JSON_CASES") {
 	if (const char* path = std::getenv("PF_V8_JSON_CASES")) compare(path);

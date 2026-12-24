@@ -8,7 +8,7 @@
 #include <thread>
 
 #include "check.hpp"
-#include "pf/areas/a08_management/audit_actions.hpp"
+#include "pf/events/audit_actions.hpp"
 #include "pf/areas/a08_management/cc_client.hpp"
 #include "pf/areas/a08_management/management_event.hpp"
 #include "pf/areas/a08_management/management_queue.hpp"
@@ -21,6 +21,7 @@
 
 using namespace pf;
 using namespace pf::management;
+using pf::events::management_audit_action;
 using namespace std::chrono_literals;
 using lapilli::Json;
 

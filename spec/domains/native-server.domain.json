@@ -29,7 +29,7 @@
       "pathPattern": "(^|/)native/src/pf/routes/(?:route_util|image_data)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text)_tests\\.cpp$"
+      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text|v8_json_error)_tests\\.cpp$"
     },
     {
       "pathPattern": "(^|/)native/tests/check\\.hpp$"
@@ -50,13 +50,13 @@
       "pathPattern": "(^|/)native/tests/parity/suites/11-integration\\.mjs$"
     },
     {
-      "pathPattern": "(^|/)native/tests/fixtures/(?:collate|text)\\.json$"
+      "pathPattern": "(^|/)native/tests/fixtures/(?:collate|text|v8-json-error)\\.json$"
     },
     {
       "pathPattern": "(^|/)native/src/pf/text/js_[a-z]+_table\\.inc$"
     },
     {
-      "pathPattern": "(^|/)native/tools/(?:gen-(?:collate-fixtures|js-lower|js-nfkc|pg-schema|text-fixtures)\\.mjs)$"
+      "pathPattern": "(^|/)native/tools/(?:gen-(?:collate-fixtures|js-lower|js-nfkc|pg-schema|text-fixtures|v8-json-error)\\.mjs)$"
     }
   ]
 }

@@ -1,5 +1,5 @@
-// Domain: reference-materials
-#include "pf/areas/a09_references/whatwg_url.hpp"
+// Domain: native-server
+#include "pf/net/whatwg_url.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -16,7 +16,7 @@
 #include "lapilli/url.hpp"
 #include "pf/numeric.hpp"
 
-namespace pf::references {
+namespace pf::net {
 
 namespace {
 

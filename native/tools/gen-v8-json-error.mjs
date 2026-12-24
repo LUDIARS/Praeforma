@@ -1,6 +1,6 @@
-// native/tests/areas/10_v8_json_error_tests.cpp が突き合わせる期待値を、Node の JSON.parse から作る。
-//   node native/tools/gen-10-v8-json-error.mjs > native/tests/fixtures/10-v8-json-error.json
-//   node native/tools/gen-10-v8-json-error.mjs --count 200000 --seed 3 > /tmp/many.json   (手元で多めに確かめる。PF_V8_JSON_CASES で渡す)
+// native/tests/v8_json_error_tests.cpp が突き合わせる期待値を、Node の JSON.parse から作る。
+//   node native/tools/gen-v8-json-error.mjs > native/tests/fixtures/v8-json-error.json
+//   node native/tools/gen-v8-json-error.mjs --count 200000 --seed 3 > /tmp/many.json   (手元で多めに確かめる。PF_V8_JSON_CASES で渡す)
 // 1 件 = [入力, message を JSON.stringify した文字列 | null (読める)]。message は UTF-16 の途中で切れることがあるので、
 // 文字列のまま持たず \ud83d の表記が残る形にする。
 import { parseArgs } from 'node:util';

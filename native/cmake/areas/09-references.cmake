@@ -6,6 +6,5 @@ praeforma_native_sources(
 	src/pf/areas/a09_references/feedback.cpp
 	src/pf/areas/a09_references/reference_content.cpp
 	src/pf/areas/a09_references/references.cpp
-	src/pf/areas/a09_references/rows.cpp
-	src/pf/areas/a09_references/whatwg_url.cpp)
+	src/pf/areas/a09_references/rows.cpp)
 praeforma_native_test(references areas/09_references_tests.cpp)

@@ -24,7 +24,7 @@
 
 - `native/src/pf/areas/aNN_*/` — 実装。`area.cpp` の `Area` に、使う口だけを入れて返す:
   `prepare` (HTTP を組み立てる前に部品を差し込む)、`routes` (API のルート)、`configure` (WebSocket など `HttpServerOptions` の設定)、`start` (背景処理)
-- `native/cmake/areas/NN-*.cmake` — ソースとテストの一覧
+- `native/cmake/areas/NN-*.cmake` — ソースとテストの一覧 (範囲を増やすときは `native/CMakeLists.txt` の `foreach` にも足す)
 - `native/tests/areas/NN_*_tests.cpp` — ctest。期待値は `native/tests/fixtures/NN-*.json`
 - `native/tests/parity/suites/NN-*.mjs` — Node 版との突き合わせ
 - `server/src/lib/native-routes/NN-*.ts` — Node から C++ へ転送するルートと、C++ が受け持つ背景処理 (`background`)
@@ -60,11 +60,15 @@ Node 版 (`server/`) のファイルは、C++ の対応するファイルと同�
 
 ## 共用の部品
 
+範囲 (`areas/aNN_*`) どうしは include しない (AIFormat §C8.9)。2 つ以上で使うものは、ここの部品の側へ置く。
+
 | 部品 | 役目 |
 |---|---|
 | `auth/identity` | `current_identity()` (Node の `getIdentity(c)`)。API のハンドラには認証済みの利用者が付く。別スレッドへは値を渡して `IdentityScope` を張る |
 | `runtime/runtime` | 背景用のスレッドとタイマー。`every` は前の回が終わるまで重ねない。停止時に `on_stop` を逆順に呼び、仕事の終わりを待つ |
 | `net/outbound` | 外向きの HTTP。失敗の文言は Node の `String(error)` と同じ (`detail.reason` に出る)。転送の追い方 (follow / manual / error) と 2 種類の時間切れを選ぶ |
+| `net/whatwg_url` | `new URL(text)` と同じ URL の読み方 (09 と CLI が使う) |
+| `json/v8_json_error` | `JSON.parse` が投げる文言 (09・10 と `routes/generation` が使う)。[説明](10-acceptance-events.md) |
 | `anatomia/client` | `domain-organization` と `domain-view`、名前の突合 |
 | `events/management` | 管理イベントの発火点と送信側の間の口。送信は 08 |
 | `events/material` | 企画概要書の材料が変わった通知。ルートの表で `app.cpp` が 1 か所で呼ぶ。受け手は 03 |

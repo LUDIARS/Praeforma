@@ -1,10 +1,10 @@
 // Domain: management-events
-#include "pf/areas/a08_management/audit_actions.hpp"
+#include "pf/events/audit_actions.hpp"
 
 #include <array>
 #include <utility>
 
-namespace pf::management {
+namespace pf::events {
 
 namespace {
 constexpr EventType kSpecUpdated{ "spec", "updated" };

@@ -1,6 +1,6 @@
 // Domain: spec-authoring
 #include "pf/routes/generation.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/json/v8_json_error.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/runtime/runtime.hpp"

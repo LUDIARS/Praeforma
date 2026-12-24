@@ -1,4 +1,4 @@
-// Domain: acceptance-tracking
+// Domain: native-server
 #pragma once
 //JSON.parse が投げる SyntaxError の message (Node 22 の V8) を写す。JSON の値は作らない (値は json/js_parse.hpp で読む)。
 //  使う側: 受け入れの式の `bad_expression: <message>`、Studio・会話の llm_bad_json の detail.reason

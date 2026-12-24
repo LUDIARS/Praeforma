@@ -7,8 +7,8 @@
 
 #include "lapilli/text.hpp"
 #include "lapilli/url.hpp"
-#include "pf/areas/a09_references/whatwg_url.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/net/whatwg_url.hpp"
+#include "pf/json/v8_json_error.hpp"
 #include "pf/config.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
@@ -263,8 +263,8 @@ ContentResult fetch_google_docs(const std::string& url) {
 }
 
 std::string build_confluence_request(const std::string& url, const std::string& origin) {
-	const auto trusted = parse_whatwg_url(origin);
-	const auto document = trusted ? parse_whatwg_url(url) : std::nullopt;
+	const auto trusted = net::parse_whatwg_url(origin);
+	const auto document = trusted ? net::parse_whatwg_url(url) : std::nullopt;
 	if (!document) throw AppError::bad_request("confluence_origin_invalid");
 	if (trusted->protocol != "https:" || !trusted->username.empty() || !trusted->password.empty()
 		|| trusted->pathname != "/" || !trusted->search.empty() || !trusted->hash.empty()) {

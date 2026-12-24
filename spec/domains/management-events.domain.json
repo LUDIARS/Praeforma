@@ -13,7 +13,7 @@
       "pathPattern": "(^|/)native/src/pf/areas/a08_management/[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/pf/events/management\\.(?:cpp|hpp)$"
+      "pathPattern": "(^|/)native/src/pf/events/(?:audit_actions|management)\\.(?:cpp|hpp)$"
     },
     {
       "pathPattern": "(^|/)native/tests/areas/08_[^/]+$"
