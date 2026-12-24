@@ -95,7 +95,7 @@ ApplyOutcome apply_layout_to_scene(db::Connection& db, const std::string& pid, c
 		auto lock = db.prepare("SELECT revision,layout_applied FROM spec_revision_tasks WHERE project_id=? AND id=? FOR UPDATE");
 		lock.bind_all(pid, tid);
 		const auto row = lock.first([](const db::Row& r) {
-			return std::make_pair(std::stod(std::string(r.text(0))), live_review::parse_layout_applied(r.is_null(1) ? std::string_view() : r.text(1)));
+			return std::make_pair(r.number(0), live_review::parse_layout_applied(r.is_null(1) ? std::string_view() : r.text(1)));
 		});
 		if (!row) throw AppError::not_found("revision_task_not_found");
 		if (row->first != request.expected_revision) throw AppError::conflict("revision_task_revision_conflict");

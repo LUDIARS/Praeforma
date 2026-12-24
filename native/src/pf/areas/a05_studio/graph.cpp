@@ -14,6 +14,7 @@
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/net/outbound.hpp"
+#include "pf/numeric.hpp"
 #include "pf/text/collate.hpp"
 #include "pf/text/js_lower.hpp"
 
@@ -87,7 +88,7 @@ std::optional<Json> get_json(const std::string& path) {
 std::vector<std::string> query_tokens(std::string_view query) {
 	std::vector<std::string> out;
 	const std::string lower = text::js_to_lower(query);
-	const auto text = icu::UnicodeString::fromUTF8(icu::StringPiece(lower.data(), static_cast<std::int32_t>(lower.size())));
+	const auto text = icu::UnicodeString::fromUTF8(icu::StringPiece(lower.data(), checked_narrow<std::int32_t>(lower.size())));
 	icu::UnicodeString word;
 	const auto flush = [&] {
 		if (word.length() >= 2) {

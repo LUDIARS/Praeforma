@@ -1,6 +1,7 @@
 // Domain: studio
 //Studio の純粋な部分 (グラフの選び方、claude への指示文、出力の整え方) を Node 版で作った期待値と突き合わせる
 //  期待値は native/tools/gen-05-studio-fixtures.mjs が作る tests/fixtures/05-studio.json
+#include <concepts>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -39,6 +40,7 @@ void check_same(const Json& c, const std::string& what, const std::string& got, 
 
 //結果か、応答になるエラー ({ error, status })
 template <class F>
+	requires std::invocable<F&>
 Json outcome(F&& run) {
 	try {
 		return run();

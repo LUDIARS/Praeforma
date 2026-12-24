@@ -2,9 +2,11 @@
 #include "pf/areas/a04_notion_sync/notion_sync.hpp"
 
 #include <algorithm>
+#include <concepts>
 #include <cstdio>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
 #include "lapilli/js_math.hpp"
 #include "lapilli/text.hpp"
@@ -23,6 +25,7 @@ Json or_null(const std::optional<std::string>& value) { return value ? Json(*val
 
 //送る前に「結果が分からない」と書く。応答を失っても、再起動の後も二重に作らない。断られたと分かったときだけ戻す
 template <class F>
+	requires std::invocable<F&>
 auto create_once(Store& store, const OutboxItem& item, F&& send) {
 	store.set_create_state(item.key, true);
 	try {
@@ -146,7 +149,7 @@ SyncResult sync_board(Store& store, Board& board, const std::string& origin, con
 	for (int offset = 0;; offset += page_size) {
 		const auto sprints = store.sprints(project_id, page_size, offset);
 		for (const Sprint& sprint : sprints) publish("sprint", sprint.id, sprint_publication(origin, sprint));
-		if (static_cast<int>(sprints.size()) < page_size) return result;
+		if (std::cmp_less(sprints.size(), page_size)) return result;
 	}
 }
 

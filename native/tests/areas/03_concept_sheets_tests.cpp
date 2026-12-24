@@ -100,7 +100,7 @@ TEST_CASE("紙面の HTML の検査は Node 版と同じ") {
 	const std::string head = "<html>", tail = "</html>";
 	const std::string fits = head + std::string(300'000 - head.size() - tail.size(), 'a') + tail;
 	CHECK(design_html_issues(fits, 0).empty());
-	CHECK_EQ(design_html_issues(fits + " ", 0).size(), std::size_t(1));
+	CHECK_EQ(design_html_issues(fits + " ", 0).size(), std::size_t{1});
 }
 
 TEST_CASE("文言が紙面に載っているかの確認は Node 版と同じ") {
@@ -230,13 +230,13 @@ TEST_CASE("自動更新: 最後の変更から 10 分待ち、古いシートを
 	};
 	h.updater->notify_change("p");
 	h.updater->notify_change("p");
-	CHECK_EQ(h.timers.pending.size(), std::size_t(1));
+	CHECK_EQ(h.timers.pending.size(), std::size_t{1});
 	CHECK(h.timers.pending.begin()->second.second == 10min);
 	CHECK_EQ(h.updater->scheduled_at("p").value_or("-"), std::string("2026-09-26T00:10:00.000Z"));
 	CHECK(!h.updater->scheduled_at("other"));
 	CHECK(regenerated.empty());
 	h.timers.elapse();
-	CHECK_EQ(regenerated.size(), std::size_t(2));
+	CHECK_EQ(regenerated.size(), std::size_t{2});
 	CHECK(regenerated == std::vector<std::string>({ "p:s1", "p:s2" }));
 	CHECK(!h.updater->scheduled_at("p"));
 	CHECK(h.jobs.get("p").is_null());
@@ -256,11 +256,11 @@ TEST_CASE("自動更新: 枠が埋まっていれば待ち直し、走ってい�
 	h.updater->notify_change("p");
 	h.timers.elapse();
 	CHECK(regenerated.empty());
-	CHECK_EQ(h.timers.pending.size(), std::size_t(1));
+	CHECK_EQ(h.timers.pending.size(), std::size_t{1});
 	h.jobs.run(manual, [] {});
 	h.timers.elapse();
-	CHECK_EQ(regenerated.size(), std::size_t(1));
-	CHECK_EQ(h.timers.pending.size(), std::size_t(1));
+	CHECK_EQ(regenerated.size(), std::size_t{1});
+	CHECK_EQ(h.timers.pending.size(), std::size_t{1});
 }
 
 TEST_CASE("自動更新: 失敗したものは次の変更まで作り直さない。起動時に予約し直す") {
@@ -291,7 +291,7 @@ TEST_CASE("自動更新: 止めたら予約を解除し、以後は予約しな�
 	h.updater->notify_change("p");
 	h.updater->notify_change("q");
 	h.timers.elapse();
-	CHECK_EQ(h.warnings.size(), std::size_t(2));
+	CHECK_EQ(h.warnings.size(), std::size_t{2});
 	h.updater->notify_change("p");
 	h.updater->stop();
 	CHECK(h.timers.pending.empty());

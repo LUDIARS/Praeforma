@@ -35,8 +35,7 @@ namespace {
 
 //Number(text ?? 0): pg は COUNT・SUM を文字列で返す。SUM は 0 行なら null
 double number_or_zero(const db::Row& row, int index) {
-	const auto v = row.optional_text(index);
-	return v ? std::stod(std::string(*v)) : 0;
+	return row.is_null(index) ? 0 : row.number(index);
 }
 
 //"a", "b", … (select_from と同じ並び)
@@ -595,7 +594,7 @@ Head read_spec_head(Connection& db, const std::string& pid) {
 	auto stmt = db.prepare("SELECT major,minor,patch,revision FROM spec_version_heads WHERE project_id=?");
 	stmt.bind_all(pid);
 	const auto head = stmt.first([](const db::Row& r) {
-		return Head{ std::stod(std::string(r.text(0))), std::stod(std::string(r.text(1))), std::stod(std::string(r.text(2))), std::stod(std::string(r.text(3))) };
+		return Head{ r.number(0), r.number(1), r.number(2), r.number(3) };
 	});
 	return head.value_or(Head{});
 }
@@ -681,7 +680,7 @@ Json reconstruction_material(Connection& db, const std::string& pid, const Json*
 			s["code"] = std::string(r.text(1));
 			s["title"] = std::string(r.text(2));
 			s["description"] = r.is_null(3) ? Json() : Json(std::string(r.text(3)));
-			s["version"] = std::stod(std::string(r.text(4)));
+			s["version"] = r.number(4);
 			s["domainIds"] = Json::array();
 			s["priority"] = std::string(r.text(5));
 			s["category"] = std::string(r.text(6));
@@ -724,7 +723,7 @@ Json reconstruction_material(Connection& db, const std::string& pid, const Json*
 		auto stmt = db.prepare(fragment_sql);
 		bind_values(stmt, args);
 		stmt.for_each([&](const db::Row& r) {
-			fragments.push_back(Json{ { "id", std::string(r.text(0)) }, { "content", std::string(r.text(1)) }, { "revision", std::stod(std::string(r.text(2))) } });
+			fragments.push_back(Json{ { "id", std::string(r.text(0)) }, { "content", std::string(r.text(1)) }, { "revision", r.number(2) } });
 		});
 	}
 	if (fragment_ids && fragments.size() != expected) throw AppError::conflict("reconstruction_fragment_unavailable");

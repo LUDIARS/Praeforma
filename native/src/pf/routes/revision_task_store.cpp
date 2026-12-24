@@ -24,7 +24,7 @@ const char* const kTaskFrom = " FROM spec_revision_tasks t LEFT JOIN layouts l O
 Json nullable(const Row& row, int column) { return row.is_null(column) ? Json(nullptr) : Json(std::string(row.text(column))); }
 
 //Number(text) (整数・numeric のテキスト出力)
-double number(const Row& row, int column) { return row.is_null(column) ? 0 : std::stod(std::string(row.text(column))); }
+double number(const Row& row, int column) { return row.is_null(column) ? 0 : row.number(column); }
 
 //parseStored: JSON.parse。読めなければ Node と同じく 500 にする
 Json parse_stored(std::string_view text) {

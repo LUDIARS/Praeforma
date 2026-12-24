@@ -127,7 +127,7 @@ Reply create_constraint(const AppContext& app, RequestContext& ctx) {
 	{
 		auto stmt = db.prepare("SELECT count(*) FROM \"project_constraints\" WHERE \"project_constraints\".\"project_id\" = ?");
 		stmt.bind_all(pid);
-		const auto n = stmt.first([](const db::Row& row) { return std::stod(std::string(row.text(0))); });
+		const auto n = stmt.first([](const db::Row& row) { return row.number(0); });
 		if (n.value_or(0) >= kConstraintsPerProject) throw AppError("constraint_limit_reached", 422);
 	}
 	const std::string id = new_ulid();

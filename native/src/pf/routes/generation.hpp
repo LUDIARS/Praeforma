@@ -7,6 +7,7 @@
 
 namespace pf::routes::generation {
 // One process-wide set per family. Only acquisition and release take the mutex.
+//Thread-safety: thread-safe (Guard を通して使う。projects は mutex を持って触る)
 struct Active {
 	std::mutex mutex;
 	std::set<std::string> projects;

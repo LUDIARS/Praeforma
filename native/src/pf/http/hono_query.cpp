@@ -61,7 +61,7 @@ std::optional<std::string> decode_uri_component(std::string_view text) {
 		const int b0 = byte_at(i);
 		if (b0 < 0) return std::nullopt;
 		if (b0 < 0x80) {
-			out.push_back(char(b0));
+			out.push_back(static_cast<char>(b0));
 			i += 3;
 			continue;
 		}
@@ -72,13 +72,13 @@ std::optional<std::string> decode_uri_component(std::string_view text) {
 		else if ((b0 & 0xF0) == 0xE0) { count = 2; cp = b0 & 0x0F; minimum = 0x800; }
 		else if ((b0 & 0xF8) == 0xF0) { count = 3; cp = b0 & 0x07; minimum = 0x10000; }
 		else return std::nullopt;
-		std::string bytes(1, char(b0));
+		std::string bytes(1, static_cast<char>(b0));
 		std::size_t at = i + 3;
 		for (int k = 0; k < count; ++k, at += 3) {
 			const int b = byte_at(at);
 			if (b < 0 || (b & 0xC0) != 0x80) return std::nullopt;
-			cp = (cp << 6) | std::uint32_t(b & 0x3F);
-			bytes.push_back(char(b));
+			cp = (cp << 6) | static_cast<std::uint32_t>(b & 0x3F);
+			bytes.push_back(static_cast<char>(b));
 		}
 		if (cp < minimum || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return std::nullopt;
 		out += bytes;

@@ -8,6 +8,7 @@
 #include "pf/areas/a03_concept_sheets/js_value.hpp"
 #include "pf/areas/a03_concept_sheets/store.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/numeric.hpp"
 #include "pf/routes/generation.hpp"
 #include "pf/text/collate.hpp"
 
@@ -37,7 +38,7 @@ Material read_material(Connection& db, const std::string& project_id) {
 		int at = 1;
 		for (const char* key : { "target", "experience", "story", "emotions", "design", "goal" }) m.ux[key] = cell(row, at++);
 		m.catchcopy = cell(row, 7);
-		m.revision = std::stoll(cell(row, 8));
+		m.revision = to_int64(cell(row, 8));
 		return true;
 	});
 	if (!found) throw AppError::not_found("project_not_found");

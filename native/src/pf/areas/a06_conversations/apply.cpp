@@ -190,7 +190,7 @@ std::string apply_object(Connection& db, const std::string& pid, const Json& p) 
 	attrs.run();
 	auto last = db.prepare("SELECT \"ordinal\" FROM \"layout_objects\" WHERE \"layout_id\" = ? ORDER BY \"ordinal\" DESC LIMIT ?");
 	last.bind_all(lid, 1);
-	const double ordinal = last.first([](const db::Row& row) { return std::stod(std::string(row.text(0))); }).value_or(-1) + 1;
+	const double ordinal = last.first([](const db::Row& row) { return row.number(0); }).value_or(-1) + 1;
 	const std::string placement = new_ulid();
 	auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", \"ordinal\") "
 		"VALUES (?, ?, ?, '[0,0,0]', '[0,0,0]', '[1,1,1]', ?)");

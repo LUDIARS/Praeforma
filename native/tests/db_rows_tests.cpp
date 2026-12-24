@@ -1,5 +1,6 @@
 // Domain: native-server
 //Drizzle (node-postgres) の行の出し方 (rows.cpp) を、Node 版で取った値と突き合わせる
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -55,6 +56,15 @@ TEST_CASE("read_row: 列の型ごとの出し方とキー順 (Postgres のテキ
 		R"({"id":"c","layoutId":"l","name":"main","kind":"perspective","position":[0,5,-10],"target":[0,0,0],"up":[0,1,0],)"
 		R"("fov":60,"orthoSize":0.1,"near":null,"far":1000,"isDefault":false})"));
 	CHECK_THROWS(read_row({ "lo1", "l1", "o1", "{broken", "[]", "[]", std::nullopt, "f", "0", std::nullopt, std::nullopt }, layout_objects()));
+}
+
+TEST_CASE("to_number・to_int64: 全体が数でなければ失敗にする") {
+	CHECK(pf::to_number("1.50") == 1.5 && pf::to_number("-3") == -3 && pf::to_number("1e+20") == 1e20);
+	CHECK(std::isnan(pf::to_number("NaN")) && std::isinf(pf::to_number("Infinity")));
+	CHECK(pf::to_int64("9007199254740993") == 9007199254740993);
+	for (const char* text : { "", " 1", "1x", "+1" }) CHECK_THROWS(pf::to_number(text));
+	CHECK_THROWS(pf::to_int64("1.5"));
+	CHECK_THROWS(pf::checked_narrow<std::int32_t>(std::int64_t{ 1 } << 31));
 }
 
 TEST_CASE("number_placeholders: ? を $n に (引用の中は変えない)") {

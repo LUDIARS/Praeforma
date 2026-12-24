@@ -1040,7 +1040,7 @@ Reply create_widget(const AppContext& app, RequestContext& ctx) {
 	{
 		auto stmt = db.prepare("SELECT \"ordinal\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ? ORDER BY \"layout_objects\".\"ordinal\" DESC LIMIT ?");
 		stmt.bind_all(lid, 1);
-		last = stmt.first([](const db::Row& row) { return std::stod(std::string(row.text(0))); });
+		last = stmt.first([](const db::Row& row) { return row.number(0); });
 	}
 	const std::string placement = new_ulid();
 	auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "

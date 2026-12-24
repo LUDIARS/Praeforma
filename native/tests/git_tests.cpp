@@ -56,7 +56,7 @@ TEST_CASE("git リポジトリだけを、大文字小文字を問わない名�
 	fs::create_directories(root.path / "Tower" / ".git");
 	fs::create_directories(root.path / "notes");
 	const auto dirs = pf::git::list_repo_dirs(root.path);
-	CHECK_EQ(dirs.size(), std::size_t(2));
+	CHECK_EQ(dirs.size(), std::size_t{2});
 	CHECK(dirs.count("garden") == 1 && dirs.count("tower") == 1);
 	CHECK(pf::git::repo_dir_of({ "1", "garden", std::nullopt }, dirs) == root.path / "Garden");
 	CHECK(pf::git::repo_dir_of({ "2", "光の塔", "tower" }, dirs) == root.path / "Tower");

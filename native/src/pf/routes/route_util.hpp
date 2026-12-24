@@ -1,6 +1,7 @@
 // Domain: native-server
 #pragma once
 //段3 以降のルートが共有する部品 (本文の検査、project の存在、役割、hono/body-limit)
+#include <concepts>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,7 @@ void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size)
 
 //BEGIN … COMMIT。投げたら ROLLBACK して投げ直す (Drizzle の transaction と同じ)
 template <class F>
+	requires std::invocable<F&>
 void in_transaction(db::Connection& db, F&& body) {
 	db.exec("BEGIN");
 	try {

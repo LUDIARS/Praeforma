@@ -97,7 +97,7 @@ Reply read_map(Connection& db, const std::string& pid, bool edit) {
 	auto pos = db.prepare("SELECT layout_id,x,y FROM scene_map_positions WHERE project_id=?");
 	pos.bind_all(pid);
 	pos.for_each([&](const Row& r) {
-		positions[std::string(r.text(0))] = Json{{"x", std::stod(std::string(r.text(1)))}, {"y", std::stod(std::string(r.text(2)))}};
+		positions[std::string(r.text(0))] = Json{{"x", r.number(1)}, {"y", r.number(2)}};
 	});
 	std::set<std::string> captures;
 	auto cap = db.prepare("SELECT layout_id FROM scene_documents WHERE project_id=? AND EXISTS "

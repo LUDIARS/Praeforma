@@ -8,6 +8,7 @@
 #include "pf/routes/ux_design.hpp"
 
 #include <algorithm>
+#include <concepts>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -951,7 +952,9 @@ void complete_analysis(Connection& db, const std::string& sid, const std::string
 	});
 }
 
-template <class F> Reply record_failure(Connection& db, const std::string& id, bool image, F work) {
+template <class F>
+	requires std::invocable<F&>
+Reply record_failure(Connection& db, const std::string& id, bool image, F work) {
 	auto fail = [&](const std::string& code) {
 		try {
 			auto update = db.prepare(std::string("UPDATE ") + (image ? "ux_image_analyses" : "ux_analysis_runs") +

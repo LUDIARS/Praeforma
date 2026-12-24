@@ -9,6 +9,7 @@
 
 #include "check.hpp"
 #include "lapilli/json.hpp"
+#include "pf/numeric.hpp"
 #include "pf/text/collate.hpp"
 #include "pf/text/js_lower.hpp"
 #include "pf/text/js_nfkc.hpp"
@@ -27,19 +28,19 @@ Json fixtures(const char* path = PF_TEST_FIXTURES "/text.json") {
 
 void append_utf8(std::string& out, char32_t cp) {
 	if (cp < 0x80) {
-		out.push_back(char(cp));
+		out.push_back(static_cast<char>(cp));
 	} else if (cp < 0x800) {
-		out.push_back(char(0xC0 | (cp >> 6)));
-		out.push_back(char(0x80 | (cp & 0x3F)));
+		out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+		out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
 	} else if (cp < 0x10000) {
-		out.push_back(char(0xE0 | (cp >> 12)));
-		out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
-		out.push_back(char(0x80 | (cp & 0x3F)));
+		out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+		out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
 	} else {
-		out.push_back(char(0xF0 | (cp >> 18)));
-		out.push_back(char(0x80 | ((cp >> 12) & 0x3F)));
-		out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
-		out.push_back(char(0x80 | (cp & 0x3F)));
+		out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+		out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
 	}
 }
 
@@ -97,7 +98,7 @@ TEST_CASE("js_nfkc: 結合文字・ハングル・半角カナを混ぜた乱数
 		for (auto cp = r.at(0).get<std::uint32_t>(); cp <= r.at(1).get<std::uint32_t>(); ++cp) pool.push_back(cp);
 	//gen-text-fixtures.mjs と同じ線形合同法
 	std::uint32_t seed = f.at("seed").get<std::uint32_t>();
-	const auto rand = [&](std::uint32_t n) {
+	const auto next_below = [&](std::uint32_t n) {
 		seed = seed * 1103515245u + 12345u;
 		return seed % n;
 	};
@@ -105,8 +106,8 @@ TEST_CASE("js_nfkc: 結合文字・ハングル・半角カナを混ぜた乱数
 	const int count = f.at("count").get<int>();
 	for (int i = 0; i < count; ++i) {
 		std::string item;
-		const std::uint32_t len = 1 + rand(6);
-		for (std::uint32_t k = 0; k < len; ++k) append_utf8(item, pool[rand(static_cast<std::uint32_t>(pool.size()))]);
+		const std::uint32_t len = 1 + next_below(6);
+		for (std::uint32_t k = 0; k < len; ++k) append_utf8(item, pool[next_below(pf::checked_narrow<std::uint32_t>(pool.size()))]);
 		if (i > 0) {
 			input += '\n';
 			output += '\n';
