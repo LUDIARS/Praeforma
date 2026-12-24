@@ -12,7 +12,7 @@
 namespace pf::areas {
 
 struct Area {
-	const char* name;
+	const char* name = nullptr;
 	//HTTP を組み立てる前に、app へ部品を差し込む (token の検証など)
 	void (*prepare)(http::AppContext& app, Runtime& runtime) = nullptr;
 	//API のルート。ハンドラには認証済みの利用者 (current_identity) と、AppError を JSON にする包みが付く

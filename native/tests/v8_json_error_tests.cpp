@@ -54,7 +54,7 @@ TEST_CASE("a message cut inside a surrogate pair") {
 	CHECK(message.has_value());
 	CHECK_EQ(pf::json::utf16_to_json(*message), std::string("\"Unexpected token '\\ud83d', \\\"😀\\\" is not valid JSON\""));
 	CHECK_EQ(pf::json::utf16_to_utf8(*message), std::string("Unexpected token '\xEF\xBF\xBD', \"😀\" is not valid JSON"));
-	CHECK_EQ(pf::json::utf16_to_json(std::u16string(1, char16_t(0xDC00)) + u"\"\n"), std::string("\"\\udc00\\\"\\n\""));
+	CHECK_EQ(pf::json::utf16_to_json(std::u16string(1, u'\xDC00') + u"\"\n"), std::string("\"\\udc00\\\"\\n\""));
 	CHECK_EQ(pf::json::utf16_to_json(u""), std::string("\"\""));
 }
 

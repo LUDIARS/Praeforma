@@ -10,6 +10,7 @@
 #include "lapilli/fs.hpp"
 #include "lapilli/js_math.hpp"
 #include "lapilli/text.hpp"
+#include "pf/text/code_points.hpp"
 #include "pf/text/js_lower.hpp"
 #include "pf/text/js_space.hpp"
 
@@ -29,34 +30,12 @@ bool is_line_terminator(char32_t c) { return c == 0x0A || c == 0x0D || c == 0x20
 bool is_ascii_digit(char32_t c) { return c >= '0' && c <= '9'; }
 
 //Buffer.toString('utf8') と同じく、壊れた並びは U+FFFD にしてからコードポイントにする
-std::u32string code_points(std::string_view utf8) {
-	const std::u16string s = lapilli::text::to_utf16(lapilli::text::sanitize_utf8(utf8));
-	std::u32string out;
-	out.reserve(s.size());
-	for (std::size_t i = 0; i < s.size(); ++i) {
-		const char16_t c = s[i];
-		if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.size() && s[i + 1] >= 0xDC00 && s[i + 1] <= 0xDFFF) {
-			out.push_back(0x10000 + ((char32_t(c) - 0xD800) << 10) + (char32_t(s[i + 1]) - 0xDC00));
-			++i;
-		} else {
-			out.push_back(c);
-		}
-	}
-	return out;
-}
+std::u32string code_points(std::string_view utf8) { return text::to_code_points(lapilli::text::to_utf16(lapilli::text::sanitize_utf8(utf8))); }
 
 std::string to_utf8(std::u32string_view cps) {
-	std::u16string s;
-	for (char32_t cp : cps) {
-		if (cp >= 0x10000) {
-			cp -= 0x10000;
-			s.push_back(char16_t(0xD800 + (cp >> 10)));
-			s.push_back(char16_t(0xDC00 + (cp & 0x3FF)));
-		} else {
-			s.push_back(char16_t(cp));
-		}
-	}
-	return lapilli::text::to_utf8(s);
+	std::u16string units;
+	for (const char32_t cp : cps) text::append_utf16(units, cp);
+	return lapilli::text::to_utf8(units);
 }
 
 bool starts_with(std::u32string_view s, std::u32string_view prefix) { return s.substr(0, prefix.size()) == prefix; }

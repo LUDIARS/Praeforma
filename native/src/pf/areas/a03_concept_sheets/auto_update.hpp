@@ -53,7 +53,7 @@ public:
 private:
 	explicit AutoUpdater(AutoUpdaterDeps deps);
 	struct Reservation {
-		std::uint64_t token;
+		std::uint64_t token = 0;
 		std::function<void()> cancel;
 		std::string due_at;
 	};

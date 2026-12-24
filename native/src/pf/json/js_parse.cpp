@@ -177,9 +177,9 @@ private:
 		for (int i = 0; i < 4; ++i) {
 			const char c = s_[pos_ + i];
 			out <<= 4;
-			if (c >= '0' && c <= '9') out |= char32_t(c - '0');
-			else if (c >= 'a' && c <= 'f') out |= char32_t(c - 'a' + 10);
-			else if (c >= 'A' && c <= 'F') out |= char32_t(c - 'A' + 10);
+			if (c >= '0' && c <= '9') out |= static_cast<char32_t>(c - '0');
+			else if (c >= 'a' && c <= 'f') out |= static_cast<char32_t>(c - 'a' + 10);
+			else if (c >= 'A' && c <= 'F') out |= static_cast<char32_t>(c - 'A' + 10);
 			else return false;
 		}
 		pos_ += 4;

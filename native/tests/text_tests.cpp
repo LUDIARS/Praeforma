@@ -10,6 +10,7 @@
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/numeric.hpp"
+#include "pf/text/code_points.hpp"
 #include "pf/text/collate.hpp"
 #include "pf/text/js_lower.hpp"
 #include "pf/text/js_nfkc.hpp"
@@ -65,6 +66,17 @@ TEST_CASE("js_locale_compare: Node の localeCompare (既定と ja) と同じ") 
 		CHECK_EQ(js_locale_compare(a, b, Locale::en_US), row.at(2).get<int>());
 		CHECK_EQ(js_locale_compare(a, b, Locale::ja), row.at(3).get<int>());
 	}
+}
+
+TEST_CASE("to_code_points / append_utf16: 対のサロゲートだけを 1 つにまとめ、書き戻すと元に戻る") {
+	const std::u16string units = { u'a', u'\xD83D', u'\xDE00', u'\xD83D', u'\xDC00', u'\xD83D', u'\xD83D' };
+	const std::u32string points = pf::text::to_code_points(units);
+	CHECK(points == std::u32string({ U'a', 0x1F600, 0x1F400, 0xD83D, 0xD83D }));
+	CHECK(pf::text::to_code_points(u"").empty());
+	CHECK(pf::text::to_code_points(std::u16string{ u'\xDC00', u'\xD800' }) == std::u32string({ 0xDC00, 0xD800 }));
+	std::u16string back;
+	for (const char32_t point : points) pf::text::append_utf16(back, point);
+	CHECK(back == units);
 }
 
 TEST_CASE("js_to_lower: 全コードポイント (Σ を除く) を並べた文字列が Node と同じ") {

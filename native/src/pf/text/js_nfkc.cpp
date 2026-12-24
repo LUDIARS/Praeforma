@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "lapilli/text.hpp"
+#include "pf/text/code_points.hpp"
 
 namespace pf::text {
 
@@ -77,36 +78,10 @@ bool compose(char32_t first, char32_t second, char32_t& composed) {
 	return true;
 }
 
-//UTF-16 の列をコードポイントに (対にならないサロゲートはそのまま 1 つ。JS の normalize と同じく素通しする)
-std::vector<char32_t> code_points(std::u16string_view s) {
-	std::vector<char32_t> out;
-	out.reserve(s.size());
-	for (std::size_t i = 0; i < s.size(); ++i) {
-		const char16_t c = s[i];
-		if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.size() && s[i + 1] >= 0xDC00 && s[i + 1] <= 0xDFFF) {
-			out.push_back(0x10000 + ((char32_t(c) - 0xD800) << 10) + (char32_t(s[i + 1]) - 0xDC00));
-			++i;
-		} else {
-			out.push_back(c);
-		}
-	}
-	return out;
-}
-
-void append(std::u16string& out, char32_t cp) {
-	if (cp >= 0x10000) {
-		cp -= 0x10000;
-		out.push_back(char16_t(0xD800 + (cp >> 10)));
-		out.push_back(char16_t(0xDC00 + (cp & 0x3FF)));
-	} else {
-		out.push_back(char16_t(cp));
-	}
-}
-
 }  // namespace
 
 std::string js_nfkc(std::string_view utf8) {
-	const std::vector<char32_t> input = code_points(lapilli::text::to_utf16(utf8));
+	const std::u32string input = to_code_points(lapilli::text::to_utf16(utf8));
 	//1. 互換分解
 	std::vector<char32_t> d;
 	d.reserve(input.size());
@@ -146,7 +121,7 @@ std::string js_nfkc(std::string_view utf8) {
 	}
 	std::u16string out;
 	out.reserve(res.size());
-	for (const char32_t cp : res) append(out, cp);
+	for (const char32_t cp : res) append_utf16(out, cp);
 	return lapilli::text::to_utf8(out);
 }
 
