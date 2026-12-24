@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-namespace pf::management {
+namespace pf::events {
 
 struct EventType {
 	const char* entity;

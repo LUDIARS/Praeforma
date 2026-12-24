@@ -8,7 +8,7 @@
 
 namespace pf::cli {
 
-//引数を UTF-8 で読む (Windows の argv は既定の文字コードなので、日本語のパスが壊れる)。実行ファイル名は含めない
+//引数を UTF-8 で読む (実体は platform_win.cpp と platform_posix.cpp。Windows の argv は既定の文字コードなので、日本語のパスが壊れる)。実行ファイル名は含めない
 std::vector<std::string> utf8_args(int argc, char** argv);
 
 //最初の引数でコマンドを選んで実行し、終了コードを返す。知らないコマンドは使い方を出して 2

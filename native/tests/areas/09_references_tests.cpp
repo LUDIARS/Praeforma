@@ -6,7 +6,7 @@
 #include "check.hpp"
 #include "lapilli/json.hpp"
 #include "pf/areas/a09_references/reference_content.hpp"
-#include "pf/areas/a09_references/whatwg_url.hpp"
+#include "pf/net/whatwg_url.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/json/js_parse.hpp"
 
@@ -32,7 +32,7 @@ std::string labelled(const Json& input, const std::string& value) { return input
 
 TEST_CASE("references: new URL と同じに読む・拒む") {
 	for (const Json& row : fixture().at("urls")) {
-		const auto url = references::parse_whatwg_url(row.at(0).get<std::string>());
+		const auto url = net::parse_whatwg_url(row.at(0).get<std::string>());
 		Json actual(nullptr);
 		if (url) actual = Json::array({ url->protocol, url->username, url->password, url->hostname, url->port, url->pathname, url->search, url->hash, url->origin });
 		CHECK_EQ(labelled(row.at(0), actual.dump()), labelled(row.at(0), row.at(1).dump()));
@@ -42,7 +42,7 @@ TEST_CASE("references: new URL と同じに読む・拒む") {
 TEST_CASE("references: 深い blob: の URL でも止まらない") {
 	std::string text;
 	for (int i = 0; i < 200000; ++i) text += "blob:";
-	const auto url = references::parse_whatwg_url(text + "https://a.test/");
+	const auto url = net::parse_whatwg_url(text + "https://a.test/");
 	CHECK(url && url->origin == "null");
 }
 

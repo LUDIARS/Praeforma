@@ -6,7 +6,7 @@
 #include <exception>
 
 #include "lapilli/url.hpp"
-#include "pf/areas/a09_references/whatwg_url.hpp"
+#include "pf/net/whatwg_url.hpp"
 #include "pf/cli/cli.hpp"
 #include "pf/db/pg.hpp"
 
@@ -20,7 +20,7 @@ bool is_sql_identifier(const std::string& text) {
 	return !text.empty() && first(text.front()) && std::all_of(text.begin(), text.end(), [&](char c) { return first(c) || (c >= '0' && c <= '9'); });
 }
 
-bool is_postgres(const references::WhatwgUrl& url) { return url.protocol == "postgres:" || url.protocol == "postgresql:"; }
+bool is_postgres(const net::WhatwgUrl& url) { return url.protocol == "postgres:" || url.protocol == "postgresql:"; }
 
 bool exists(db::Connection& db, const char* sql, const std::string& name) {
 	auto query = db.prepare(sql);
@@ -58,9 +58,9 @@ void initialize(const DbInitConfig& config) {
 
 DbInitConfig parse_db_init_config(const std::optional<std::string>& admin_text, const std::optional<std::string>& app_text) {
 	if (!admin_text || admin_text->empty()) throw DbInitConfigError("PRAEFORMA_DB_ADMIN_URL が未設定です。CREATE DATABASE 権限のある接続 URL を渡してください。");
-	const auto admin = references::parse_whatwg_url(*admin_text);
+	const auto admin = net::parse_whatwg_url(*admin_text);
 	if (!admin) throw DbInitConfigError("PRAEFORMA_DB_ADMIN_URL は有効な PostgreSQL URL ではありません。");
-	const auto app = references::parse_whatwg_url(app_text.value_or("postgres://praeforma:praeforma@localhost:5432/praeforma"));
+	const auto app = net::parse_whatwg_url(app_text.value_or("postgres://praeforma:praeforma@localhost:5432/praeforma"));
 	if (!app) throw DbInitConfigError("PRAEFORMA_DATABASE_URL は有効な PostgreSQL URL ではありません。");
 	if (!is_postgres(*admin)) throw DbInitConfigError("PRAEFORMA_DB_ADMIN_URL の scheme は postgres/postgresql に限ります。");
 	if (!is_postgres(*app)) throw DbInitConfigError("PRAEFORMA_DATABASE_URL の scheme は postgres/postgresql に限ります。");

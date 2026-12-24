@@ -1,4 +1,4 @@
-// Domain: reference-materials
+// Domain: native-server
 #pragma once
 //new URL(text) (基準の URL なし) と同じ読み方。外部資料の URL の検査 (z.string().url()) と Confluence の origin の判定に使う
 //  lapilli::url は国際化ドメイン名を拒み、特別でない scheme のホストを検査しないので、受ける・拒むを Node にそろえるためにここで読む
@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace pf::references {
+namespace pf::net {
 
 struct WhatwgUrl {
 	std::string protocol;	//"https:"

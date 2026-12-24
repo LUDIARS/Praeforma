@@ -15,10 +15,10 @@ Node 版の `server/src/routes/references.ts`・`reference-content.ts`・`feedba
 
 ## 分かったこと
 
-- `z.string().url()` は `new URL()` が投げるかどうかだけを見る (`notion:x` や `mailto:` も通る)。Lapilli の URL は国際化ドメイン名を拒み、特別でない scheme のホストを検査しないので、`whatwg_url.*` に `new URL` の読み方を写した。国際化ドメイン名は ICU の UTS #46 で変換し、双方向の文字の決まりだけは Node (ada) の緩い読み方に合わせた。
+- `z.string().url()` は `new URL()` が投げるかどうかだけを見る (`notion:x` や `mailto:` も通る)。Lapilli の URL は国際化ドメイン名を拒み、特別でない scheme のホストを検査しないので、`net/whatwg_url.*` に `new URL` の読み方を写した。国際化ドメイン名は ICU の UTS #46 で変換し、双方向の文字の決まりだけは Node (ada) の緩い読み方に合わせた。
 - Confluence の `blob:https://<設定した origin>/…/pages/1` は、`URL#origin` が中身の origin を返すので Node 版でも通る。同じにした。資格情報の送り先は設定した origin だけなので変わらない。
 - token が無いときは 501 ではなく 502 `fetch_failed` (`NOTION_INTEGRATION_TOKEN not set` など)。`reference-content.ts` の先頭のコメントは 501 と書いているが、501 になるのは対応していない種類だけ。
-- 相手の JSON が読めないときの `message` は V8 の `JSON.parse` の文言、形が違うときは V8 の `TypeError` の文言 (`(body.results ?? []).map is not a function` など) がそのまま出る。前者は担当10 の `v8_json_error` を使い、絵文字の途中で切れた文言も `\ud83d` の表記まで同じにする。
+- 相手の JSON が読めないときの `message` は V8 の `JSON.parse` の文言、形が違うときは V8 の `TypeError` の文言 (`(body.results ?? []).map is not a function` など) がそのまま出る。前者は `json/v8_json_error` を使い、絵文字の途中で切れた文言も `\ud83d` の表記まで同じにする。
 - 相手の `title` は型を検査せずに応答へ出る (数やオブジェクトでもそのまま)。
 - `PATCH /assets/{aid}` は本文を zod で検査しない。値は node-postgres の `prepareValue` の文字列化 (配列は Postgres の配列の書き方、オブジェクトは JSON) で保存されるので、`rows.cpp` に写した。対象が無くても 200 で、本文は `{}`。
 - `PUT /assets/links` は削除と追加が別のトランザクション。追加に失敗すると 500 で、元の結び付けは消えたまま。

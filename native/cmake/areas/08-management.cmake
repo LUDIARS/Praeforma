@@ -2,7 +2,6 @@
 #  ソースはここに足す (native/CMakeLists.txt は触らない)。テストは praeforma_native_test(<名前> <ファイル>)
 praeforma_native_sources(
 	src/pf/areas/a08_management/area.cpp
-	src/pf/areas/a08_management/audit_actions.cpp
 	src/pf/areas/a08_management/cc_client.cpp
 	src/pf/areas/a08_management/cc_routes.cpp
 	src/pf/areas/a08_management/management_event.cpp

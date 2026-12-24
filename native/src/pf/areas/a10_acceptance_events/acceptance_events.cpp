@@ -6,7 +6,7 @@
 #include <string>
 
 #include "pf/areas/a10_acceptance_events/event_buffer.hpp"
-#include "pf/areas/a10_acceptance_events/v8_json_error.hpp"
+#include "pf/json/v8_json_error.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
 #include "pf/http/api.hpp"

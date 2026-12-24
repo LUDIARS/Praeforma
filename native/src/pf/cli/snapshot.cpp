@@ -11,7 +11,7 @@
 #include "lapilli/fs.hpp"
 #include "lapilli/json.hpp"
 #include "lapilli/text.hpp"
-#include "pf/areas/a09_references/whatwg_url.hpp"
+#include "pf/net/whatwg_url.hpp"
 #include "pf/cli/cli.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/net/outbound.hpp"
@@ -73,7 +73,7 @@ SnapshotOptions parse_snapshot_args(const std::vector<std::string>& args) {
 		values[args[i].substr(2)] = args[i + 1];
 	}
 	if (!is_project_id(values["project"])) throw std::runtime_error("--project <pid> is required");
-	const auto url = references::parse_whatwg_url(values["url"]);
+	const auto url = net::parse_whatwg_url(values["url"]);
 	if (!url || (url->protocol != "http:" && url->protocol != "https:") || !url->search.empty() || !url->hash.empty()) {
 		throw std::runtime_error("--url <http(s) origin> is required");
 	}

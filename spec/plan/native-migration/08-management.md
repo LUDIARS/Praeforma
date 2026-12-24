@@ -10,7 +10,7 @@
 | `GET /cc/status`・`POST /cc/send`・`POST /cc/sync` | `routes/cc.ts`・`lib/cc-client.ts`・`lib/export/spec-slice.ts` | `cc_routes`・`cc_client`・`spec_slice` |
 | run の状態の取り込み (30 秒ごと、`cc-sync`) | `index.ts` のタイマー | `area.cpp` の `start` |
 | 管理イベントの送信 | `lib/management-*.ts` | `management_event` (内容・送り先・1 回の送信)、`management_queue` (待ち行列) |
-| 監査から通知への対応 | `lib/management-audit-actions.ts` | `audit_actions`。`http/api.cpp` の `record_audit` が使う |
+| 監査から通知への対応 | `lib/management-audit-actions.ts` | `events/audit_actions`。`http/api.cpp` の `record_audit` が使う |
 | `GET /events` | `routes/project-events.ts`・`lib/project-events.ts` | `project_events` |
 
 発火点: `record_audit` の対応表にある 16 の操作、断片の登録、再構成の確定 (`confirm`・`decide`)。

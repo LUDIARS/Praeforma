@@ -6,7 +6,5 @@ praeforma_native_sources(
 	src/pf/areas/a10_acceptance_events/branch_snapshot.cpp
 	src/pf/areas/a10_acceptance_events/event_buffer.cpp
 	src/pf/areas/a10_acceptance_events/snapshot_files.cpp
-	src/pf/areas/a10_acceptance_events/snapshot_git.cpp
-	src/pf/areas/a10_acceptance_events/v8_json_error.cpp)
-praeforma_native_test(v8_json_error areas/10_v8_json_error_tests.cpp)
+	src/pf/areas/a10_acceptance_events/snapshot_git.cpp)
 praeforma_native_test(acceptance_events areas/10_acceptance_events_tests.cpp)
