@@ -123,7 +123,9 @@ bool Connection::healthy() const {
 
 Pool::~Pool() = default;
 
-Pool::Lease::~Lease() {
+Pool::Lease::~Lease() { give_back(); }
+
+void Pool::Lease::give_back() {
 	if (pool_ && conn_) pool_->release(std::move(conn_));
 }
 

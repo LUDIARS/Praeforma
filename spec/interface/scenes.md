@@ -517,7 +517,7 @@ scene-parts
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/layouts/{lid}/scene-editor/suggest-parts`。本文は読まない。LLM が終わるまで答えず、`{ id, label, shape, spec }[]` を 200 で返す。`spec` は「番号「根拠」」の文字列。待つ間、DB の接続と HTTP の作業スレッドを一つずつ持つ |
-| 今のエラー | 400 `scene_specs_too_large`、404 `scene_not_found`、413 `scene_request_too_large`、429 `scene_analysis_busy`、502 `llm_failed`、`llm_no_json`、`llm_bad_json`、`invalid_part_suggestions`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
+| 今のエラー | 400 `scene_specs_too_large`、404 `scene_not_found`、413 `scene_request_too_large`、429 `scene_analysis_busy`、`llm_busy`、502 `llm_failed`、`llm_no_json`、`llm_bad_json`、`invalid_part_suggestions`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
 | 今の相手 | 画面 (`web/src/components/scene-editor/SceneSuggestions.tsx`)。応答の待ちに期限は無い |
 | 変わること | 読む仕様が先に見える。502 と 504 が無くなり、単位の失敗として届く。`spec` の文字列は `specId`、`code`、`evidence` に分かれる |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -604,7 +604,7 @@ scene-image
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/layouts/{lid}/scene-editor/analyze`。`multipart/form-data` の `image` (ファイル) と `runtime` (JSON の文字列。ファイルは不可)。LLM が終わるまで答えず、`{ fingerprint, candidates }` を 200 で返す。待つ間、DB の接続と HTTP の作業スレッドを一つずつ持つ |
-| 今のエラー | 400 `image_required_max_2mb` (無い、2 MiB を超える)、`image_size_out_of_range` (空)、`unsupported_image_type`、`image_signature_mismatch`、`invalid_runtime`、404 `scene_not_found`、413 `scene_request_too_large` (8 MiB を超える)、429 `scene_analysis_busy`、502 `llm_failed`、`llm_output_too_large`、`llm_bad_json`、`llm_bad_image_layout`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
+| 今のエラー | 400 `image_required_max_2mb` (無い、2 MiB を超える)、`image_size_out_of_range` (空)、`unsupported_image_type`、`image_signature_mismatch`、`invalid_runtime`、404 `scene_not_found`、413 `scene_request_too_large` (8 MiB を超える)、429 `scene_analysis_busy`、`llm_busy`、502 `llm_failed`、`llm_output_too_large`、`llm_bad_json`、`llm_bad_image_layout`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
 | 今の相手 | 画面 (`web/src/components/scene-editor/SceneImport.tsx`)。応答の待ちに期限は無い |
 | 変わること | 1 秒で受付が分かり、取り消せる。502 と 504 が無くなり、単位の失敗として届く。案は一つずつ届く |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

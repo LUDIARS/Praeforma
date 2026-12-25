@@ -57,6 +57,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/http/middleware.cpp
 	src/pf/http/responses.cpp
 	src/pf/http/static_web.cpp
+	src/pf/http/wait_slots.cpp
 	src/pf/json/js_parse.cpp
 	src/pf/json/v8_json_error.cpp
 	src/pf/live_review/images.cpp
@@ -143,7 +144,7 @@ function(praeforma_native_sources)
 	endforeach()
 endfunction()
 
-foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary v8_json_error)
+foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary v8_json_error wait_slots)
 	praeforma_native_test(${name} ${name}_tests.cpp)
 endforeach()
 

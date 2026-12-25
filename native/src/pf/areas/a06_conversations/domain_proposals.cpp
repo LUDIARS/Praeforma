@@ -159,7 +159,8 @@ portus::Reply propose(const AppContext& app, RequestContext& ctx) {
 		throw AppError::conflict("core_domain_required");
 	const std::string text = lapilli::json::stringify(material);
 	if (lapilli::text::js_length(text) > kMaterialLimit) throw AppError("domain_material_too_large", 413);
-	const std::string output = routes::generation::run(routes::generation::Mode::reconstruction, kPrompt + text, app);
+	const http::LlmSlot slot;
+	const std::string output = routes::generation::run(slot, routes::generation::Mode::reconstruction, kPrompt + text, app);
 	const auto candidates = parse_candidates(material, output);
 	if (!candidates) throw AppError("invalid_domain_proposal", 502);
 	return json_reply(Json{ { "material", material }, { "candidates", *candidates } });

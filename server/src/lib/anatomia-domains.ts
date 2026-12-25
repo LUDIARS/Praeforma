@@ -8,6 +8,7 @@
 // @spec 4.1 正本と突合
 
 import { AppError } from './errors.ts';
+import { withWaitSlot } from './wait-slots.ts';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 /** Anatomia project id / repo 名として受け付ける形 (外部へそのまま渡るので制限)。 */
@@ -41,8 +42,9 @@ export async function fetchAnatomiaDomains(
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
   try {
-    res = await fetchImpl(url, { signal: ctrl.signal });
+    res = await withWaitSlot('anatomia', () => fetchImpl(url, { signal: ctrl.signal }));
   } catch (e) {
+    if (e instanceof AppError) throw e;
     throw new AppError('anatomia_unreachable', 502, { reason: String(e) });
   } finally {
     clearTimeout(timer);

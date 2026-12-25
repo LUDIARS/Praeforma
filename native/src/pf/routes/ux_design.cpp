@@ -876,7 +876,7 @@ bool same_key(const Json* a, const Json* b) {
 	return js_strict_eq(a, b);
 }
 
-Json boundaries(const AppContext& app, const Json& scenario, const Json& cases, const Json& domains, const Json& note) {
+Json boundaries(const LlmSlot& slot, const AppContext& app, const Json& scenario, const Json& cases, const Json& domains, const Json& note) {
 	using namespace zod;
 	using lapilli::json::stringify;
 	std::string prompt = prompts::boundary;
@@ -885,7 +885,7 @@ Json boundaries(const AppContext& app, const Json& scenario, const Json& cases, 
 	if (js_truthy(&note))
 		prompt += "人間の補足: " + note.get<std::string>() + "\n";
 	prompt += prompts::response;
-	auto raw = generation::extract(generation::run(generation::Mode::boundary, prompt, app));
+	auto raw = generation::extract(generation::run(slot, generation::Mode::boundary, prompt, app));
 	auto list = default_(array(string()->trim()->min(1)->max(1000), std::nullopt, 30), Json::array());
 	auto candidate = object({{"name", trimmed(1, 200)},
 							 {"purpose", trimmed(1, 4000)},
@@ -954,10 +954,11 @@ void complete_analysis(Connection& db, const std::string& sid, const std::string
 
 template <class F>
 	requires std::invocable<F&>
-Reply record_failure(Connection& db, const std::string& id, bool image, F work) {
+Reply record_failure(const AppContext& app, const std::string& id, bool image, F work) {
 	auto fail = [&](const std::string& code) {
 		try {
-			auto update = db.prepare(std::string("UPDATE ") + (image ? "ux_image_analyses" : "ux_analysis_runs") +
+			auto lease = open_db(app);
+			auto update = lease->prepare(std::string("UPDATE ") + (image ? "ux_image_analyses" : "ux_analysis_runs") +
 									 " SET status='error',error_code=?,completed_at=? WHERE id=?");
 			update.bind_all(code, now_timestamp(), id);
 			update.run();
@@ -978,10 +979,9 @@ Reply record_failure(Connection& db, const std::string& id, bool image, F work) 
 Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
 	using namespace zod;
 	auto lease = open_db(app);
-	auto& db = *lease;
 	auto pid = path_param(ctx, "pid"), sid = path_param(ctx, "scenarioId");
-	require_role(db, pid, review_roles());
-	auto scenario = scenario_in_project(db, pid, sid);
+	require_role(*lease, pid, review_roles());
+	auto scenario = scenario_in_project(*lease, pid, sid);
 	static const auto schema = object({{"expected_revision", number()->int_()->positive()},
 								 {"use_case_ids", optional(array(string()->trim()->min(1), std::nullopt, 100))},
 								 {"note", nullish(string()->max(8000))},
@@ -990,7 +990,7 @@ Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
 	auto data = parse_body(ctx, *schema, "bad_body");
 	if (scenario.at("revision") != data.at("expected_revision"))
 		throw AppError::conflict("ux_scenario_revision_conflict");
-	auto load = [&] { return select_rows(db, db::ux_use_cases(), "WHERE scenario_id = ?", {sid}); };
+	auto load = [&] { return select_rows(*lease, db::ux_use_cases(), "WHERE scenario_id = ?", {sid}); };
 	std::set<std::string> wanted;
 	if (data.contains("use_case_ids"))
 		wanted = data.at("use_case_ids").get<std::set<std::string>>();
@@ -1005,13 +1005,14 @@ Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
 	}
 	if (cases.empty() || (data.contains("use_case_ids") && cases.size() != wanted.size()))
 		throw AppError::bad_request("unknown_or_empty_use_case_selection");
-	auto project = db.prepare("SELECT anatomia_repo FROM projects WHERE id=?");
+	auto project = lease->prepare("SELECT anatomia_repo FROM projects WHERE id=?");
 	project.bind_all(pid);
 	auto repo = project.first([](const db::Row& r) { return r.optional_text(0).value_or(""); }).value_or("");
 	if (repo.empty())
 		throw AppError::conflict("anatomia_repo_unset");
+	const LlmSlot slot;
 	auto id = new_ulid();
-	auto insert = db.prepare("INSERT INTO "
+	auto insert = lease->prepare("INSERT INTO "
 							 "ux_analysis_runs(id,scenario_id,scenario_revision,use_case_ids,use_case_revisions,note,"
 							 "visibility,status,requested_by) VALUES(?,?,?,?,?,?,?,'running',?)");
 	insert.bind_all(id, sid, num(scenario.at("revision")), lapilli::json::stringify(ids), lapilli::json::stringify(revs));
@@ -1019,9 +1020,12 @@ Reply boundary_analysis(const AppContext& app, RequestContext& ctx) {
 	bind_value(insert, 7, data.at("visibility"), false);
 	insert.bind_text(8, current_identity().user_id);
 	insert.run();
-	return record_failure(db, id, false, [&] {
+	lease.give_back();
+	return record_failure(app, id, false, [&] {
 		auto organization = anatomia::domain_organization(repo);
-		auto candidates = boundaries(app, scenario, cases, organization.at("domains"), data.at("note"));
+		auto candidates = boundaries(slot, app, scenario, cases, organization.at("domains"), data.at("note"));
+		lease = open_db(app);
+		auto& db = *lease;
 		auto current = scenario_in_project(db, pid, sid);
 		Json revisions = Json::object();
 		for (const auto& row : load())
@@ -1043,28 +1047,31 @@ Reply image_analysis(const AppContext& app, RequestContext& ctx) {
 	if (ctx.body.size() > 11 * 1024 * 1024)
 		throw AppError("image_request_too_large", 413);
 	auto lease = open_db(app);
-	auto& db = *lease;
 	auto pid = path_param(ctx, "pid"), sid = path_param(ctx, "scenarioId");
-	require_role(db, pid, edit_roles());
-	scenario_in_project(db, pid, sid);
+	require_role(*lease, pid, edit_roles());
+	scenario_in_project(*lease, pid, sid);
 	auto file = generation::multipart(ctx);
 	auto revision = lapilli::js_math::js_to_number(file.revision.value_or("NaN"));
 	if (!std::isfinite(revision) || revision < 0 || std::floor(revision) != revision)
 		throw AppError::bad_request("expected_canvas_revision_required");
-	if (current_canvas(db, sid).at("revision") != revision)
+	if (current_canvas(*lease, sid).at("revision") != revision)
 		throw AppError::conflict("ux_canvas_revision_conflict");
 	if (!file.image)
 		throw AppError::bad_request("image_required");
 	if (file.image->size() > 10 * 1024 * 1024)
 		throw AppError("image_request_too_large", 413);
+	const LlmSlot slot;
 	auto id = new_ulid();
 	auto insert =
-		db.prepare("INSERT INTO ux_image_analyses(id,scenario_id,base_canvas_revision,image_fingerprint,status,requested_by) "
+		lease->prepare("INSERT INTO ux_image_analyses(id,scenario_id,base_canvas_revision,image_fingerprint,status,requested_by) "
 				   "VALUES(?,?,?,'pending','running',?)");
 	insert.bind_all(id, sid, revision, current_identity().user_id);
 	insert.run();
-	return record_failure(db, id, true, [&] {
-		auto result = generation::analyze(app, file);
+	lease.give_back();
+	return record_failure(app, id, true, [&] {
+		auto result = generation::analyze(slot, app, file);
+		lease = open_db(app);
+		auto& db = *lease;
 		auto update = db.prepare(
 			"UPDATE ux_image_analyses SET image_fingerprint=?,status='completed',candidates=?,completed_at=? WHERE id=?");
 		update.bind_all(result.at("fingerprint").get<std::string>(), lapilli::json::stringify(result.at("candidates")),

@@ -1,6 +1,9 @@
 // 段0〜4 で C++ へ移したルート (土台)。新しく移すルートは担当ごとの NN-*.ts に足す。
 import type { NativeArea } from './types.ts';
 
+/** `claude -p` は C++ 側で 1 回 120 秒、Anatomia の読み取りは 15 秒で打ち切る。転送はそれより少し長く待つ。 */
+const CLAUDE_TIMEOUT_MS = 130_000;
+
 export const core: NativeArea = {
   area: 'core',
   routes: [
@@ -109,12 +112,13 @@ export const core: NativeArea = {
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/review-overlay\/manifest$/ },
     // 段4。多重実行を防ぐ印を共有する POST は一緒に転送する。
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/suggest-parts$/ },
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/analyze$/ },
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/analysis$/ },
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis$/ },
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/manuals\/generate$/ },
-    { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/suggest-parts$/, timeoutMs: CLAUDE_TIMEOUT_MS },
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/layouts\/[^/]+\/scene-editor\/analyze$/, timeoutMs: CLAUDE_TIMEOUT_MS },
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/analysis$/, timeoutMs: CLAUDE_TIMEOUT_MS + 15_000 },
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/ux-design\/scenarios\/[^/]+\/canvas\/image-analysis$/, timeoutMs: CLAUDE_TIMEOUT_MS },
+    // 書き直しを含めて 2 回まで
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/manuals\/generate$/, timeoutMs: CLAUDE_TIMEOUT_MS * 2 },
+    { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/, timeoutMs: CLAUDE_TIMEOUT_MS },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/external$/ },
     // 仕様修正タスク (ライブレビュー)。「シーンに反映」はシーンの書き込みと同じトランザクションで行う
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/revision-tasks$/ },

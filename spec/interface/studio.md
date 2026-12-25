@@ -47,7 +47,7 @@ status: current
 | `retainMs` | 3600000 |
 | `durable` | `false`。副作用が無い |
 | `cancel` | `cooperative`。LLM の子プロセスを止める |
-| 同時に進める数 | project ごとに 1。サービス全体で 4 ([要件の提案](#studiorequirementsuggest)と同じ枠。今はどちらの上限も無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | project ごとに 1。サービス全体で 4 ([要件の提案](#studiorequirementsuggest)と同じ枠。今の口には project ごとの上限が無く、LLM を使う口の全部で 4。超えると 429 `llm_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -100,7 +100,7 @@ material-ingest
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/studio/ingest`。終わるまで答えず、200 `{ proposal: { domains, scenes, requirements } }` を返す |
-| 今のエラー | 400 `bad_body`、502 `llm_failed`、`llm_no_json`、`llm_bad_json`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。項目が配列でないなど、形が大きく違うと 500 `internal_error` |
+| 今のエラー | 400 `bad_body`、429 `llm_busy`、502 `llm_failed`、`llm_no_json`、`llm_bad_json`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。項目が配列でないなど、形が大きく違うと 500 `internal_error` |
 | 今の相手 | 画面 (`web/src/pages/StudioPage.tsx`) |
 | 変わること | 1 秒で受付が分かる。資料の後ろを使わなかったことが分かる。取り消せる |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -195,7 +195,7 @@ requirement-suggest
 | `retainMs` | 3600000 |
 | `durable` | `true`。グラフを書く副作用がある。途中で再起動したら、`code-graph` を `failed` (`interrupted`) で終える |
 | `cancel` | `cooperative`。Anatomia への呼び出しにも取消を送る |
-| 同時に進める数 | 対象ごとに 1、サービス全体で 4 (今はどちらも無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 対象ごとに 1、サービス全体で 4 (今の口は、Anatomia を読む口の全部で 16。超えると 429 `anatomia_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -260,7 +260,7 @@ Anatomia の repo が無いときは受け付けてから、`code-graph` を `an
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/studio/anatomia-link`。Anatomia の `GET /api/graph?project=`、対象がドメインなら続けて `GET /api/projects/{id}/domain-view` を、15 秒ずつ待つ。200 `{ run_id, summary, nodes: 節[], edges: 辺[] }` を返す。`nodes` と `edges` は、その対象に保存した全部 |
-| 今のエラー | 400 `bad_body`、404 `domain_not_found`、`scene_not_found`、`transition_not_found`、`project_not_found`、409 `anatomia_repo_unset`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured`。Anatomia に repo の登録が無いときも 502 `anatomia_upstream_failed` になる |
+| 今のエラー | 400 `bad_body`、404 `domain_not_found`、`scene_not_found`、`transition_not_found`、`project_not_found`、409 `anatomia_repo_unset`、429 `anatomia_busy`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured`。Anatomia に repo の登録が無いときも 502 `anatomia_upstream_failed` になる |
 | 今の相手 | 画面 (`web/src/pages/StudioPage.tsx`、`LayoutEditorPage.tsx`) |
 | 変わること | 解析が長くても失敗にならない。応答にグラフの全体が入らず、読み直しの口で読む |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -469,7 +469,7 @@ Anatomia の repo が無いときは受け付けてから、`code-graph` を `an
 | `retainMs` | 3600000 |
 | `durable` | `true`。会話を保存する副作用がある。再起動で LLM の子プロセスは失われるので、途中の `reply` は `failed` (`interrupted`) で終える |
 | `cancel` | `cooperative`。`reply` では LLM の子プロセスを止める |
-| 同時に進める数 | 対象ごとに 1。サービス全体で 4 ([`conversation.message.send`](#conversationmessagesend) と同じ枠。今はどちらの上限も無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 対象ごとに 1。サービス全体で 4 ([`conversation.message.send`](#conversationmessagesend) と同じ枠。今の口には対象ごとの上限が無く、LLM を使う口の全部で 4。超えると 429 `llm_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -543,7 +543,7 @@ conversation-turn
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/conversations`。**会話を始める要求も LLM を待つ。** 終わるまで (最長で Anatomia の 15 秒と LLM の 120 秒) 答えず、201 `{ conversation, userId, assistantId, content, proposals }` を返す |
-| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、502 `llm_failed`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 500 `internal_error` |
+| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、429 `llm_busy`、502 `llm_failed`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 500 `internal_error` |
 | 今の相手 | 画面 (`web/src/components/flow/TalkArea.tsx`) |
 | 変わること | 1 秒で受付が分かる。失敗したときに空の会話が残らない。同じ対象の発言が入れ違わない |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

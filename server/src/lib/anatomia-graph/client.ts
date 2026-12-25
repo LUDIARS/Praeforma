@@ -1,4 +1,5 @@
 import { AppError } from '../errors.ts';
+import { withWaitSlot } from '../wait-slots.ts';
 import { selectAnatomiaGraph } from './select.ts';
 import type { AnatomiaGraph, GraphTarget, SelectedGraph } from './types.ts';
 
@@ -24,11 +25,12 @@ async function getJson(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
-    response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+    response = await withWaitSlot('anatomia', () => fetchImpl(`${baseUrl.replace(/\/+$/, '')}${path}`, {
       headers: headers(token),
       signal: controller.signal,
-    });
+    }));
   } catch (error) {
+    if (error instanceof AppError) throw error;
     throw new AppError('anatomia_unreachable', 502, { reason: String(error) });
   } finally {
     clearTimeout(timer);

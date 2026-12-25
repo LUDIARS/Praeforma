@@ -26,6 +26,7 @@ import { requireRole } from '../middleware/require-role.ts';
 import { fetchDomainOrganization } from '../lib/anatomia-domain-organization.ts';
 import { fetchStudioGraph, type AnatomiaGraphOptions } from '../lib/anatomia-graph/client.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { analyzeLayoutImage, type ImageLayoutCandidate } from '../lib/ux-image-analysis.ts';
 import {
   analyzeUxBoundaries,
@@ -232,83 +233,86 @@ export function makeUxDesignRouter(options: {
     const useCases = wanted ? allUseCases.filter((item) => wanted.has(item.id)) : allUseCases;
     if (useCases.length === 0 || (wanted && useCases.length !== wanted.size)) throw AppError.badRequest('unknown_or_empty_use_case_selection');
     const [project] = await getDb().select().from(projects).where(eq(projects.id, pid)).limit(1);
-    if (!project?.anatomiaRepo) throw new AppError('anatomia_repo_unset', 409);
+    const anatomiaRepo = project?.anatomiaRepo;
+    if (!anatomiaRepo) throw new AppError('anatomia_repo_unset', 409);
     const identity = getIdentity(c);
-    const analysisId = ulid();
-    await getDb().insert(uxAnalysisRuns).values({
-      id: analysisId,
-      scenarioId,
-      scenarioRevision: scenario.revision,
-      useCaseIds: useCases.map((item) => item.id),
-      useCaseRevisions: Object.fromEntries(useCases.map((item) => [item.id, item.revision])),
-      note: data.note ?? null,
-      visibility: data.visibility,
-      status: 'running',
-      requestedBy: identity.userId,
-    });
-    try {
-      const anatomia = await fetchDomainOrganization(options.anatomia, project.anatomiaRepo);
-      const llm = await analyzeUxBoundaries(options.claudeBin, {
-        scenario,
-        useCases,
-        anatomiaDomains: anatomia.domains,
+    return withWaitSlot('llm', async () => {
+      const analysisId = ulid();
+      await getDb().insert(uxAnalysisRuns).values({
+        id: analysisId,
+        scenarioId,
+        scenarioRevision: scenario.revision,
+        useCaseIds: useCases.map((item) => item.id),
+        useCaseRevisions: Object.fromEntries(useCases.map((item) => [item.id, item.revision])),
         note: data.note ?? null,
+        visibility: data.visibility,
+        status: 'running',
+        requestedBy: identity.userId,
       });
-      const useCaseIds = new Set(useCases.map((item) => item.id));
-      const anatomiaIds = new Set(anatomia.domains.map((domain) => domain.id));
-      const candidateNames = new Set(llm.candidates.map((candidate) => candidate.name));
-      if (candidateNames.size !== llm.candidates.length
-        || llm.candidates.some((candidate) => candidate.use_case_ids.some((id) => !useCaseIds.has(id))
-          || candidate.existing_domain_refs.some((id) => !anatomiaIds.has(id)))) {
-        throw new AppError('llm_boundary_reference_mismatch', 502);
-      }
-      const currentScenario = await scenarioInProject(pid, scenarioId);
-      const currentUseCases = await getDb().select().from(uxUseCases).where(eq(uxUseCases.scenarioId, scenarioId));
-      const currentRevisions = new Map(currentUseCases.map((item) => [item.id, item.revision]));
-      if (currentScenario.revision !== scenario.revision
-        || useCases.some((item) => currentRevisions.get(item.id) !== item.revision)) {
-        throw AppError.conflict('ux_analysis_stale');
-      }
-      const values = llm.candidates.map((candidate) => {
-        return {
-          id: ulid(),
+      try {
+        const anatomia = await fetchDomainOrganization(options.anatomia, anatomiaRepo);
+        const llm = await analyzeUxBoundaries(options.claudeBin, {
+          scenario,
+          useCases,
+          anatomiaDomains: anatomia.domains,
+          note: data.note ?? null,
+        });
+        const useCaseIds = new Set(useCases.map((item) => item.id));
+        const anatomiaIds = new Set(anatomia.domains.map((domain) => domain.id));
+        const candidateNames = new Set(llm.candidates.map((candidate) => candidate.name));
+        if (candidateNames.size !== llm.candidates.length
+          || llm.candidates.some((candidate) => candidate.use_case_ids.some((id) => !useCaseIds.has(id))
+            || candidate.existing_domain_refs.some((id) => !anatomiaIds.has(id)))) {
+          throw new AppError('llm_boundary_reference_mismatch', 502);
+        }
+        const currentScenario = await scenarioInProject(pid, scenarioId);
+        const currentUseCases = await getDb().select().from(uxUseCases).where(eq(uxUseCases.scenarioId, scenarioId));
+        const currentRevisions = new Map(currentUseCases.map((item) => [item.id, item.revision]));
+        if (currentScenario.revision !== scenario.revision
+          || useCases.some((item) => currentRevisions.get(item.id) !== item.revision)) {
+          throw AppError.conflict('ux_analysis_stale');
+        }
+        const values = llm.candidates.map((candidate) => {
+          return {
+            id: ulid(),
+            analysisId,
+            scenarioId,
+            useCaseIds: candidate.use_case_ids,
+            name: candidate.name,
+            purpose: candidate.purpose,
+            classification: candidate.classification,
+            responsibilities: candidate.responsibilities,
+            businessRules: candidate.business_rules,
+            inScope: candidate.in_scope,
+            outOfScope: candidate.out_of_scope,
+            collaborations: candidate.collaborations,
+            assumptions: candidate.assumptions,
+            unresolvedQuestions: candidate.unresolved_questions,
+            alternatives: candidate.alternatives,
+            confidence: Math.round(candidate.confidence * 100),
+            rationale: candidate.rationale,
+            existingDomainRefs: candidate.existing_domain_refs,
+          };
+        });
+        await completeBoundaryAnalysis({
           analysisId,
-          scenarioId,
-          useCaseIds: candidate.use_case_ids,
-          name: candidate.name,
-          purpose: candidate.purpose,
-          classification: candidate.classification,
-          responsibilities: candidate.responsibilities,
-          businessRules: candidate.business_rules,
-          inScope: candidate.in_scope,
-          outOfScope: candidate.out_of_scope,
-          collaborations: candidate.collaborations,
-          assumptions: candidate.assumptions,
-          unresolvedQuestions: candidate.unresolved_questions,
-          alternatives: candidate.alternatives,
-          confidence: Math.round(candidate.confidence * 100),
-          rationale: candidate.rationale,
-          existingDomainRefs: candidate.existing_domain_refs,
-        };
-      });
-      await completeBoundaryAnalysis({
-        analysisId,
-        anatomiaSourceRevision: anatomia.knowledgeHead,
-        proposals: values,
-      });
-      await recordAudit({ projectId: pid, actor: identity, action: 'ux_boundary.analysis', targetKind: 'ux_analysis', targetId: analysisId, meta: { proposal_count: values.length } });
-      const [analysis] = await getDb().select().from(uxAnalysisRuns).where(eq(uxAnalysisRuns.id, analysisId)).limit(1);
-      const proposals = await getDb().select().from(uxBoundaryProposals).where(eq(uxBoundaryProposals.analysisId, analysisId));
-      return c.json({ analysis, proposals }, 201);
-    } catch (error) {
-      await recordRunFailure(
-        getDb().update(uxAnalysisRuns).set({ status: 'error', errorCode: errorCode(error), completedAt: new Date() })
-          .where(eq(uxAnalysisRuns.id, analysisId)),
-        analysisId,
-      );
-      if (error instanceof AppError) throw error;
-      throw new AppError('ux_analysis_failed', 502, { reason: String(error) });
-    }
+          anatomiaSourceRevision: anatomia.knowledgeHead,
+          proposals: values,
+        });
+        await recordAudit({ projectId: pid, actor: identity, action: 'ux_boundary.analysis', targetKind: 'ux_analysis', targetId: analysisId, meta: { proposal_count: values.length } });
+        const [analysis] = await getDb().select().from(uxAnalysisRuns).where(eq(uxAnalysisRuns.id, analysisId)).limit(1);
+        const proposals = await getDb().select().from(uxBoundaryProposals).where(eq(uxBoundaryProposals.analysisId, analysisId));
+        return c.json({ analysis, proposals }, 201);
+      } catch (error) {
+        await recordRunFailure(
+          getDb().update(uxAnalysisRuns).set({ status: 'error', errorCode: errorCode(error), completedAt: new Date() })
+            .where(eq(uxAnalysisRuns.id, analysisId)),
+          analysisId,
+        );
+        if (error instanceof AppError) throw error;
+        throw new AppError('ux_analysis_failed', 502, { reason: String(error) });
+      }
+    });
   });
 
   r.post('/scenarios/:scenarioId/proposals/:proposalId/decisions', requireAuth, requireRole(REVIEW_ROLES), async (c) => {
@@ -480,34 +484,36 @@ export function makeUxDesignRouter(options: {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.byteLength > MAX_IMAGE_BYTES) throw new AppError('image_request_too_large', 413);
     const identity = getIdentity(c);
-    const analysisId = ulid();
-    await getDb().insert(uxImageAnalyses).values({
-      id: analysisId,
-      scenarioId,
-      baseCanvasRevision: canvas.revision,
-      imageFingerprint: 'pending',
-      status: 'running',
-      requestedBy: identity.userId,
+    return withWaitSlot('llm', async () => {
+      const analysisId = ulid();
+      await getDb().insert(uxImageAnalyses).values({
+        id: analysisId,
+        scenarioId,
+        baseCanvasRevision: canvas.revision,
+        imageFingerprint: 'pending',
+        status: 'running',
+        requestedBy: identity.userId,
+      });
+      try {
+        const result = await analyzeLayoutImage(options.claudeBin, bytes, file.type);
+        await getDb().update(uxImageAnalyses).set({
+          imageFingerprint: result.fingerprint,
+          status: 'completed',
+          candidates: result.candidates,
+          completedAt: new Date(),
+        }).where(eq(uxImageAnalyses.id, analysisId));
+        const [analysis] = await getDb().select().from(uxImageAnalyses).where(eq(uxImageAnalyses.id, analysisId)).limit(1);
+        return c.json({ analysis, candidates: result.candidates }, 201);
+      } catch (error) {
+        await recordRunFailure(
+          getDb().update(uxImageAnalyses).set({ status: 'error', errorCode: errorCode(error), completedAt: new Date() })
+            .where(eq(uxImageAnalyses.id, analysisId)),
+          analysisId,
+        );
+        if (error instanceof AppError) throw error;
+        throw new AppError('image_analysis_failed', 502, { reason: String(error) });
+      }
     });
-    try {
-      const result = await analyzeLayoutImage(options.claudeBin, bytes, file.type);
-      await getDb().update(uxImageAnalyses).set({
-        imageFingerprint: result.fingerprint,
-        status: 'completed',
-        candidates: result.candidates,
-        completedAt: new Date(),
-      }).where(eq(uxImageAnalyses.id, analysisId));
-      const [analysis] = await getDb().select().from(uxImageAnalyses).where(eq(uxImageAnalyses.id, analysisId)).limit(1);
-      return c.json({ analysis, candidates: result.candidates }, 201);
-    } catch (error) {
-      await recordRunFailure(
-        getDb().update(uxImageAnalyses).set({ status: 'error', errorCode: errorCode(error), completedAt: new Date() })
-          .where(eq(uxImageAnalyses.id, analysisId)),
-        analysisId,
-      );
-      if (error instanceof AppError) throw error;
-      throw new AppError('image_analysis_failed', 502, { reason: String(error) });
-    }
     },
   );
 

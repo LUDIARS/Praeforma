@@ -1,4 +1,5 @@
 import { AppError } from './errors.ts';
+import { withWaitSlot } from './wait-slots.ts';
 import type { AnatomiaGraphOptions } from './anatomia-graph/client.ts';
 import { ANATOMIA_REPO_PATTERN } from './anatomia-domains.ts';
 
@@ -22,20 +23,21 @@ export async function fetchDomainOrganization(
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl: typeof fetch = fetch,
 ): Promise<AnatomiaDomainOrganization> {
-  if (!options.baseUrl) throw new AppError('anatomia_unconfigured', 503);
+  const { baseUrl } = options;
+  if (!baseUrl) throw new AppError('anatomia_unconfigured', 503);
   if (!ANATOMIA_REPO_PATTERN.test(project)) throw AppError.badRequest('bad_anatomia_repo');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl(
-      `${options.baseUrl.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(project)}/domain-organization`,
+    const response = await withWaitSlot('anatomia', () => fetchImpl(
+      `${baseUrl.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(project)}/domain-organization`,
       {
         headers: options.token
           ? { accept: 'application/json', authorization: `Bearer ${options.token}` }
           : { accept: 'application/json' },
         signal: controller.signal,
       },
-    );
+    ));
     if (!response.ok) throw new AppError('anatomia_upstream_failed', 502, { status: response.status });
     const value = await response.json().catch(() => null) as Record<string, unknown> | null;
     if (!value || !Array.isArray(value.domains)) throw new AppError('anatomia_bad_payload', 502);

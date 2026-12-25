@@ -47,7 +47,7 @@ Anatomia を呼ぶチェーンに共通の単位は `code-domains` (ドメイン
   仮の名前で、Anatomia の定義で決める。
 - Anatomia に渡す `unitLimit` は、呼び出しの単位を含めて 8 とする。
 - 待つ間は、DB の接続を持たない。同時に進めるチェーンは、API ごとの上限のほか、この領域の合計で 16 までとし、超えたら
-  `CHAIN_BUSY` とする (今は上限が無く、待つ要求が HTTP の作業スレッドを一つずつ塞ぐ)。
+  `CHAIN_BUSY` とする (今の口は、Anatomia への要求を全部で 16 までとし、超えると 429 `anatomia_busy`)。
 
 ## spec.list
 
@@ -494,7 +494,7 @@ domain-definition
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `PUT …/domain-definitions/{did}`。本文は要求の表の `project` と `domain` 以外で、知らない項目は拒否する。Anatomia の答えを 15 秒まで待ってから `{ revision }` を返す |
-| 今のエラー | 400 `bad_domain_definition`、`scene_not_available`、`anatomia_domain_not_found`、`bad_anatomia_repo`、404 `domain_not_found`、`anatomia_project_not_found`、409 `domain_definition_revision_conflict`、`define_domain_before_anatomia_link`、`anatomia_repo_unset`、`domain_definition_changed_or_scene_unavailable`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
+| 今のエラー | 400 `bad_domain_definition`、`scene_not_available`、`anatomia_domain_not_found`、`bad_anatomia_repo`、404 `domain_not_found`、`anatomia_project_not_found`、409 `domain_definition_revision_conflict`、`define_domain_before_anatomia_link`、`anatomia_repo_unset`、`domain_definition_changed_or_scene_unavailable`、429 `anatomia_busy`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
 | 今の相手 | 画面 (`web/src/lib/domain-definitions-api.ts` の `save`) |
 | 変わること | Anatomia を待つ間も `pending` が見え、502 と 503 は単位の失敗として届く |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -627,7 +627,7 @@ domain-material
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `GET …/domain-proposals`。`includeAnatomia=true` のときだけ Anatomia を待つ (`true` 以外の値は偽)。応答は `{ material: { registered[], unregistered[], sources: { ref, content }[], includesAnatomia } }` で、仕様の題と説明、未処理の断片の全文を含む |
-| 今のエラー | 400 `bad_anatomia_repo`、404 `project_not_found`、`anatomia_project_not_found`、409 `anatomia_repo_unset`、413 `reconstruction_material_too_large`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
+| 今のエラー | 400 `bad_anatomia_repo`、404 `project_not_found`、`anatomia_project_not_found`、409 `anatomia_repo_unset`、413 `reconstruction_material_too_large`、429 `anatomia_busy`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
 | 今の相手 | 画面 (`web/src/components/domain-definitions/DomainProposalPanel.tsx`) |
 | 変わること | 登録済みの一覧が先に見える。資料の全文 (`sources`) は返さない。画面は今、この応答の `sources` を使っていない |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -707,7 +707,7 @@ domain-proposal
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/domain-proposals`。本文は `{ "includeAnatomia": 真偽 }` だけで、1 KiB まで。LLM が終わるまで答えず、`{ material, candidates }` を 200 で返す。`material` は `GET` と同じ形で、資料の全文を含む |
-| 今のエラー | 400 `invalid_domain_proposal_input`、`bad_anatomia_repo`、404 `project_not_found`、`anatomia_project_not_found`、409 `core_domain_required`、`anatomia_repo_unset`、413 `reconstruction_material_too_large`、`domain_material_too_large`、429 `domain_proposal_busy`、502 `invalid_domain_proposal`、`llm_generation_failed`、`llm_generation_too_large`、`anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `llm_writer_unavailable`、`anatomia_unconfigured`、504 `llm_generation_timeout` |
+| 今のエラー | 400 `invalid_domain_proposal_input`、`bad_anatomia_repo`、404 `project_not_found`、`anatomia_project_not_found`、409 `core_domain_required`、`anatomia_repo_unset`、413 `reconstruction_material_too_large`、`domain_material_too_large`、429 `domain_proposal_busy`、`llm_busy`、`anatomia_busy`、502 `invalid_domain_proposal`、`llm_generation_failed`、`llm_generation_too_large`、`anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `llm_writer_unavailable`、`anatomia_unconfigured`、504 `llm_generation_timeout` |
 | 今の相手 | 画面 (`web/src/components/domain-definitions/DomainProposalPanel.tsx`) |
 | 変わること | 登録済みの一覧と Anatomia の一覧が、候補より先に見える。コアの有無を Anatomia より先に確かめる。資料の全文は返さず、候補の出典だけを短く返す |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -773,7 +773,7 @@ code-domain-list
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `GET …/anatomia/domains`。Anatomia の `GET /api/projects/{repo}/domain-view` を 15 秒まで待ち、`{ repo, catalog: { name, description, implementorCount }[], matches: { domain_id, name, anatomia_domain, linked, exact, candidates[] }[] }` を返す |
-| 今のエラー | 400 `bad_anatomia_repo`、404 `anatomia_project_not_found`、409 `anatomia_repo_unset`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
+| 今のエラー | 400 `bad_anatomia_repo`、404 `anatomia_project_not_found`、409 `anatomia_repo_unset`、429 `anatomia_busy`、502 `anatomia_unreachable`、`anatomia_failed`、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
 | 今の相手 | 画面 (`web/src/lib/screen-flow-api.ts` の `anatomiaDomains`、`web/src/lib/domain-definitions-api.ts` の `catalog`) |
 | 変わること | 解析が走っても、失敗にせずに待てる。項目名は表のとおりに変わる |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

@@ -40,7 +40,7 @@ status: current
 | `retainMs` | 3600000 |
 | `durable` | `true`。案を保存する副作用がある。再起動で LLM の子プロセスは失われるので、途中の `structure` は `failed` (`interrupted`) で終える |
 | `cancel` | `cooperative`。`structure` では LLM の子プロセスを止める |
-| 同時に進める数 | project ごとに 1。サービス全体で 4 (今は全体の上限が無く、LLM の子プロセスが project の数だけ増える)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | project ごとに 1。サービス全体で 4 (今の口も同じ。LLM を使う口の全部で数え、超えると 429 `llm_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -159,7 +159,7 @@ spec-structure
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/spec-versions/reconstructions`。本文は空か `{ "sprintId" }`。LLM が終わるまで答えず、案の全体を 201 で返す。続きの地図と画面は、別の口 (`GET …/scene-map`、`GET …/layouts/{lid}/scene-editor`) を画面が順に読む |
-| 今のエラー | 400 `invalid_reconstruction_scope`、`no_pending_fragments`、`domain_required`、`invalid_reconstruction_target`、`invalid_reconstruction_fragment`、`unaccounted_reconstruction_fragment`、404 `sprint_not_found`、413 `reconstruction_material_too_large`、429 `reconstruction_busy`、502 `invalid_reconstruction_response`、`llm_generation_failed`、`llm_generation_too_large`、503 `llm_writer_unavailable`、504 `llm_generation_timeout` |
+| 今のエラー | 400 `invalid_reconstruction_scope`、`no_pending_fragments`、`domain_required`、`invalid_reconstruction_target`、`invalid_reconstruction_fragment`、`unaccounted_reconstruction_fragment`、404 `sprint_not_found`、413 `reconstruction_material_too_large`、429 `reconstruction_busy`、`llm_busy`、502 `invalid_reconstruction_response`、`llm_generation_failed`、`llm_generation_too_large`、503 `llm_writer_unavailable`、504 `llm_generation_timeout` |
 | 今の相手 | 画面 (`web/src/lib/spec-versions-api.ts`)、Concordia (`src/glab-unity-hub/adapters/praeforma-specs.ts`)。**Concordia は本文に `{}` を送るので、いつも 400 `invalid_reconstruction_scope` になる。** 本文は空にするか、`sprintId` を入れる |
 | 変わること | 1 秒で最初の結果が見える。504 と 502 が無くなり、単位の失敗として届く。案の全文は応答に入らず、番号で読む |
 | 並べて動かす間 | 画面と Concordia を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

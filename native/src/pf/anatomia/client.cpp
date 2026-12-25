@@ -7,6 +7,7 @@
 #include "lapilli/text.hpp"
 #include "pf/config.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/http/wait_slots.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/net/outbound.hpp"
 #include "pf/text/collate.hpp"
@@ -30,6 +31,7 @@ std::string project_url(const std::string& repo, std::string_view tail) {
 }
 
 portus::FetchResponse get(const std::string& url, portus::HeaderList headers) {
+	const http::AnatomiaSlot slot;
 	net::Request req;
 	req.headers = std::move(headers);
 	try {

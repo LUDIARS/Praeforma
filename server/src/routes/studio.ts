@@ -29,6 +29,7 @@ import {
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { suggestRequirements, ingestDocuments } from '../lib/llm.ts';
 import { fetchStudioGraph, type AnatomiaGraphOptions } from '../lib/anatomia-graph/client.ts';
@@ -177,11 +178,11 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
     const parsed = ingestSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
     const projectName = await getProjectName(pid);
-    const proposal = await ingestDocuments(claudeBin, {
+    const proposal = await withWaitSlot('llm', () => ingestDocuments(claudeBin, {
       projectName,
       material: parsed.data.material,
       kind: parsed.data.kind ?? 'other',
-    });
+    }));
     return c.json({ proposal });
   });
 
@@ -199,14 +200,14 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
       toGraphKind(parsed.data.target_kind),
       parsed.data.target_id,
     );
-    const { requirements } = await suggestRequirements(claudeBin, {
+    const { requirements } = await withWaitSlot('llm', () => suggestRequirements(claudeBin, {
       projectName,
       targetKind: parsed.data.target_kind,
       targetName: target.name,
       targetDescription: target.description ?? undefined,
       existingTitles: existing.map((e) => e.title),
       note: parsed.data.note,
-    });
+    }));
     return c.json({ requirements });
   });
 

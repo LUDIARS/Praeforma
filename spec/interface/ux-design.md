@@ -53,7 +53,7 @@ status: current
 | `retainMs` | 3600000 |
 | `durable` | `true`。案を保存する副作用がある。再起動で LLM の子プロセスは失われるので、途中の `proposals` は `failed` (`interrupted`) で終える |
 | `cancel` | `cooperative`。Anatomia には取消を送り、LLM は子プロセスを止める |
-| 同時に進める数 | シナリオごとに 1、サービス全体で 4 (今はどちらの上限も無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | シナリオごとに 1、サービス全体で 4 (今の口には対象ごとの上限が無く、LLM を使う口の全部で 4。超えると 429 `llm_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -135,8 +135,8 @@ ux-boundary-analysis
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/ux-design/scenarios/{scenarioId}/analysis`。本文は `expected_revision`、`use_case_ids` (100 件まで)、`note`、`visibility` (`public` か `sensitive`。既定 `sensitive`。受け付けて記録するが、使わない)。LLM が終わるまで答えず、201 `{ analysis, proposals }` で案の全文を返す |
-| 今のエラー | 400 `bad_body`、`unknown_or_empty_use_case_selection`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、409 `ux_scenario_revision_conflict`、`anatomia_repo_unset`、`ux_analysis_stale`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、`llm_failed`、`llm_no_json`、`llm_bad_json`、`llm_boundary_reference_mismatch`、`ux_analysis_failed`、503 `anatomia_unconfigured`、`llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
-| 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版を前に置く構成では、**Node 版の転送が 30 秒で切れて 502 `native_unavailable` になる** (`server/src/lib/native-routes/core.ts`)。C++ 側は続き、案は後から保存される |
+| 今のエラー | 400 `bad_body`、`unknown_or_empty_use_case_selection`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、409 `ux_scenario_revision_conflict`、`anatomia_repo_unset`、`ux_analysis_stale`、429 `llm_busy`、`anatomia_busy`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、`llm_failed`、`llm_no_json`、`llm_bad_json`、`llm_boundary_reference_mismatch`、`ux_analysis_failed`、503 `anatomia_unconfigured`、`llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
+| 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版を前に置く構成では、Node 版の転送が 145 秒まで待つ (`server/src/lib/native-routes/core.ts`) |
 | 変わること | 1 秒で答えが返り、502 と 504 が無くなる。応答は案の番号と要約になり、全文は別に読む。`visibility` は無くす |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
 
@@ -156,7 +156,7 @@ ux-boundary-analysis
 | `retainMs` | 3600000 |
 | `durable` | `true`。再起動の扱いは [`ux.boundary.analyze`](#uxboundaryanalyze) と同じ |
 | `cancel` | `cooperative`。LLM の子プロセスを止める |
-| 同時に進める数 | シナリオごとに 1、サービス全体で 2 (今はどちらの上限も無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | シナリオごとに 1、サービス全体で 2 (今の口には対象ごとの上限が無く、LLM を使う口の全部で 4。超えると 429 `llm_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -213,8 +213,8 @@ ux-canvas-image-analysis
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/ux-design/scenarios/{scenarioId}/canvas/image-analysis`。`multipart/form-data` で `image` (ファイル) と `expected_canvas_revision` を送る。全体は 11 MiB、画像は 10 MiB まで。LLM が終わるまで答えず、201 `{ analysis, candidates }` を返す。`candidates` は `analysis.candidates` と同じ物で、二重に入る |
-| 今のエラー | 400 `expected_canvas_revision_required`、`image_required`、404 `ux_scenario_not_found`、`ux_canvas_not_found`、409 `ux_canvas_revision_conflict`、413 `image_request_too_large`。次は行を作った後に分かり、行が `error` で残る: 400 `unsupported_image_type`、`image_size_out_of_range` (空の画像)、`image_signature_mismatch`、502 `llm_failed`、`llm_bad_json`、`llm_output_too_large` (5 MiB)、`llm_bad_image_layout`、`image_analysis_failed`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
-| 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版を前に置く構成では、`ux.boundary.analyze` と同じく 30 秒で 502 になる。候補は後から保存されるが、読む口が無いので使えない |
+| 今のエラー | 400 `expected_canvas_revision_required`、`image_required`、404 `ux_scenario_not_found`、`ux_canvas_not_found`、409 `ux_canvas_revision_conflict`、413 `image_request_too_large`、429 `llm_busy`。次は行を作った後に分かり、行が `error` で残る: 400 `unsupported_image_type`、`image_size_out_of_range` (空の画像)、`image_signature_mismatch`、502 `llm_failed`、`llm_bad_json`、`llm_output_too_large` (5 MiB)、`llm_bad_image_layout`、`image_analysis_failed`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
+| 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版を前に置く構成では、Node 版の転送が 130 秒まで待つ |
 | 変わること | 1 秒で答えが返る。画像の誤りは、行を作る前に拒否する。候補の本体は、番号で読む |
 | 並べて動かす間 | 画面を新しい口に替え、候補を読む口を足すまで今の口を残す。消すのは、人が許した後 |
 
@@ -234,7 +234,7 @@ ux-canvas-image-analysis
 | `retainMs` | 3600000 |
 | `durable` | `true`。根拠を保存する副作用がある。再起動の後は、保存していなければ `failed` (`interrupted`) で終える |
 | `cancel` | `cooperative`。Anatomia に取消を送る |
-| 同時に進める数 | 案ごとに 1、サービス全体で 4 (今はどちらの上限も無い)。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 案ごとに 1、サービス全体で 4 (今の口は、Anatomia を読む口の全部で 16。超えると 429 `anatomia_busy`)。超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -288,7 +288,7 @@ ux-anatomia-evidence
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/ux-design/scenarios/{scenarioId}/proposals/{proposalId}/anatomia-evidence`。本文は `{ expectedProposalRevision, query }`。Anatomia の三つの読み取り (それぞれ 15 秒まで) が終わるまで答えず、201 `{ evidence }` を返す。`payload` は `{ graph, knowledgeHead, sourceFreshness: "captured" }` |
-| 今のエラー | 400 `bad_body`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、`ux_boundary_proposal_not_found`、409 `ux_boundary_proposal_revision_conflict`、`anatomia_repo_unset`、`ux_evidence_already_recorded`、502 `anatomia_unreachable` (時間切れも)、`anatomia_upstream_failed` (Anatomia に登録が無い 404 も)、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
+| 今のエラー | 400 `bad_body`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、`ux_boundary_proposal_not_found`、409 `ux_boundary_proposal_revision_conflict`、`anatomia_repo_unset`、`ux_evidence_already_recorded`、429 `anatomia_busy`、502 `anatomia_unreachable` (時間切れも)、`anatomia_upstream_failed` (Anatomia に登録が無い 404 も)、`anatomia_bad_payload`、503 `anatomia_unconfigured` |
 | 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版の転送は 55 秒まで待つ |
 | 変わること | 1 秒で答えが返る。Anatomia の待ちの上限が、合計 45 秒から 300 秒になる。登録が無いことと、届かないことが区別できる |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

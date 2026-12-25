@@ -481,8 +481,9 @@ Json write_manual(const AppContext& app, const std::string& skill, const Json& m
 	if (lapilli::text::js_length(input) > 180000)
 		throw AppError("manual_source_too_large", 413);
 	auto prompt = skill + prompts::manual + input;
+	const LlmSlot slot;
 	for (int attempt = 0;; ++attempt) {
-		auto raw = generation::run(generation::Mode::manual, prompt, app);
+		auto raw = generation::run(slot, generation::Mode::manual, prompt, app);
 		std::vector<std::string> issues;
 		std::optional<Json> value;
 		try {
@@ -520,9 +521,8 @@ Json write_manual(const AppContext& app, const std::string& skill, const Json& m
 Reply generate_manual(const AppContext& app, RequestContext& ctx) {
 	using namespace zod;
 	auto lease = open_db(app);
-	auto& db = *lease;
 	auto pid = path_param(ctx, "pid");
-	require_edit(enter_manuals(db, pid), edit_roles());
+	require_edit(enter_manuals(*lease, pid), edit_roles());
 	enforce_body_limit(ctx, 400000);
 	static const auto implementation =
 		object({{"reference", sentence(300)}, {"version", sentence(200)}, {"content", string()->trim()->min(20)->max(80000)}})
@@ -549,19 +549,22 @@ Reply generate_manual(const AppContext& app, RequestContext& ctx) {
 		throw AppError::bad_request("invalid_manual_source");
 	const auto& data = *parsed.data;
 	auto id = data.at("id").get<std::string>(), spec_id = data.at("specId").get<std::string>();
-	auto before = find_manual(db, pid, id);
+	auto before = find_manual(*lease, pid, id);
 	double rev = data.at("expectedRevision").get<double>();
 	if (rev != (before ? before->at("revision").get<double>() : 0))
 		throw AppError::conflict("manual_revision_conflict");
 	static generation::Active generating;
 	generation::Guard guard(generating, pid, "manual_generation_busy", 2);
-	auto spec = read_manual_spec(db, pid, spec_id);
+	auto spec = read_manual_spec(*lease, pid, spec_id);
+	lease.give_back();
 	auto skill = skill_text(app);
 	Json previous = before ? before->at("payload") : Json::object();
 	auto impl = data.at("implementation");
 	auto proposal = write_manual(
 		app, skill,
 		Json{{"specification", spec.material}, {"implementation", impl}, {"existingDocument", previous["document"]}});
+	lease = open_db(app);
+	auto& db = *lease;
 	if (read_manual_spec(db, pid, spec_id).digest != spec.digest)
 		throw AppError::conflict("manual_source_changed");
 	Json source = {{"specId", spec_id},

@@ -192,8 +192,9 @@ Reply ingest(const AppContext& app, RequestContext& ctx) {
 		prompt = ingest_prompt(project_name(*lease, pid), data.at("material").get<std::string>(), text_or(data, "kind", "other"));
 	}
 	//CLI を待つ間は DB の接続を返しておく
+	const LlmSlot slot;
 	namespace generation = routes::generation;
-	return json_reply(Json{ { "proposal", ingest_proposal(generation::extract(generation::run(generation::Mode::plain, prompt, app))) } });
+	return json_reply(Json{ { "proposal", ingest_proposal(generation::extract(generation::run(slot, generation::Mode::plain, prompt, app))) } });
 }
 
 Reply suggest(const AppContext& app, RequestContext& ctx) {
@@ -209,8 +210,9 @@ Reply suggest(const AppContext& app, RequestContext& ctx) {
 		prompt = suggest_prompt({ project_name(db, pid), kind, target.name, target.description, requirement_titles(db, pid, graph_kind(kind), id),
 			text_or(data, "note", "") });
 	}
+	const LlmSlot slot;
 	namespace generation = routes::generation;
-	return json_reply(Json{ { "requirements", suggested_requirements(generation::extract(generation::run(generation::Mode::plain, prompt, app))) } });
+	return json_reply(Json{ { "requirements", suggested_requirements(generation::extract(generation::run(slot, generation::Mode::plain, prompt, app))) } });
 }
 
 struct Link {

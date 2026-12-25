@@ -21,7 +21,7 @@ Guard::~Guard() {
 	active.projects.erase(project);
 }
 
-std::string run(Mode mode, const std::string& input, const http::AppContext& app) {
+std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const http::AppContext& app) {
 	namespace shot = lapilli::one_shot;
 	const bool writer = mode == Mode::manual || mode == Mode::reconstruction;
 	const std::string prefix = mode == Mode::manual ? "manual_" : "llm_";

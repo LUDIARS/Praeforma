@@ -163,7 +163,7 @@ Upload multipart(const portus::RequestContext& ctx) {
 	return out;
 }
 
-Json analyze(const http::AppContext& app, const Upload& file, const Json& runtime) {
+Json analyze(const http::LlmSlot& slot, const http::AppContext& app, const Upload& file, const Json& runtime) {
 	using lapilli::json::stringify;
 	const auto& bytes = file.image.value();
 	if (!has_role({"image/png", "image/jpeg", "image/webp"}, file.mime))
@@ -187,7 +187,7 @@ Json analyze(const http::AppContext& app, const Upload& file, const Json& runtim
 	Json source = {{"type", "base64"}, {"media_type", file.mime}, {"data", std::move(data)}};
 	Json content = Json::array({Json{{"type", "text"}, {"text", prompt}}, Json{{"type", "image"}, {"source", source}}});
 	Json message = {{"type", "user"}, {"message", Json{{"role", "user"}, {"content", content}}}};
-	auto value = vision_result(run(Mode::vision, stringify(message) + "\n", app));
+	auto value = vision_result(run(slot, Mode::vision, stringify(message) + "\n", app));
 	static const auto schema = layout_schema();
 	auto parsed = zod::safe_parse(*schema, &value);
 	if (!parsed.success())

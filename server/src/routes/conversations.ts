@@ -27,6 +27,7 @@ import {
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { publishManagementChange } from '../lib/management-events.ts';
 import { chatOnce } from '../lib/llm.ts';
@@ -214,27 +215,30 @@ export function makeConversationRouter(claudeBin: string, anatomiaOpts: Anatomia
     const parsed = startSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
     const target = await resolveTarget(pid, parsed.data.target_kind, parsed.data.target_id);
-    const identity = getIdentity(c);
-    let [conv] = await getDb()
-      .select()
-      .from(specConversations)
-      .where(and(eq(specConversations.projectId, pid), eq(specConversations.targetKind, target.kind), eq(specConversations.targetId, target.id)))
-      .limit(1);
-    if (!conv) {
-      const cid = ulid();
-      await getDb().insert(specConversations).values({
-        id: cid,
-        projectId: pid,
-        targetKind: target.kind,
-        targetId: target.id,
-        title: target.name,
-        createdBy: identity.userId,
-      });
-      [conv] = await getDb().select().from(specConversations).where(eq(specConversations.id, cid)).limit(1);
-      await recordAudit({ projectId: pid, actor: identity, action: 'conversation.create', targetKind: 'conversation', targetId: cid, meta: { target } });
-    }
-    const turn = await runTurn(claudeBin, anatomiaOpts, pid, conv!.id, target, parsed.data.message);
-    return c.json({ conversation: conv, ...turn }, 201);
+    return withWaitSlot('llm', async () => {
+      // 会話を作る前に枠を取る
+      const identity = getIdentity(c);
+      let [conv] = await getDb()
+        .select()
+        .from(specConversations)
+        .where(and(eq(specConversations.projectId, pid), eq(specConversations.targetKind, target.kind), eq(specConversations.targetId, target.id)))
+        .limit(1);
+      if (!conv) {
+        const cid = ulid();
+        await getDb().insert(specConversations).values({
+          id: cid,
+          projectId: pid,
+          targetKind: target.kind,
+          targetId: target.id,
+          title: target.name,
+          createdBy: identity.userId,
+        });
+        [conv] = await getDb().select().from(specConversations).where(eq(specConversations.id, cid)).limit(1);
+        await recordAudit({ projectId: pid, actor: identity, action: 'conversation.create', targetKind: 'conversation', targetId: cid, meta: { target } });
+      }
+      const turn = await runTurn(claudeBin, anatomiaOpts, pid, conv!.id, target, parsed.data.message);
+      return c.json({ conversation: conv, ...turn }, 201);
+    });
   });
 
   r.post('/:cid/messages', requireAuth, requireRole(EDIT_ROLES), async (c) => {
@@ -250,8 +254,10 @@ export function makeConversationRouter(claudeBin: string, anatomiaOpts: Anatomia
       .limit(1);
     if (!conv) throw AppError.notFound('conversation_not_found');
     const target = await resolveTarget(pid, conv.targetKind, conv.targetId);
-    const turn = await runTurn(claudeBin, anatomiaOpts, pid, cid, target, parsed.data.message);
-    return c.json(turn, 201);
+    return withWaitSlot('llm', async () => {
+      const turn = await runTurn(claudeBin, anatomiaOpts, pid, cid, target, parsed.data.message);
+      return c.json(turn, 201);
+    });
   });
 
   r.post('/:cid/messages/:mid/apply', requireAuth, requireRole(EDIT_ROLES), async (c) => {
