@@ -336,11 +336,11 @@ delegation-create
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/cc/send`。本文は `{ target_kind, target_id, note? }` (知らない項目は捨てる)。相手が答えるまで最長 30 秒待ち、201 `{ link, prompt_file_path }` を返す |
-| 今のエラー | 400 `bad_body`、`anatomia_domain_required`、`cc_template_required`、404 `project_not_found`、`target_not_found`、502 `cc_unreachable` (`detail.reason`)、`cc_failed` (`detail.status`、`detail.body`)、`cc_bad_payload`、503 `cc_unconfigured` |
+| 今のエラー | 400 `bad_body`、`anatomia_domain_required`、`cc_template_required`、`cc_prompt_too_long`、404 `project_not_found`、`target_not_found`、502 `cc_unreachable` (`detail.reason`)、`cc_failed` (`detail.status`、`detail.body`)、`cc_bad_payload`、503 `cc_unconfigured` |
 | 今の相手 | 画面 (`web/src/components/flow/CcPanel.tsx`、`web/src/components/scene-editor/RegionAdjustment.tsx`)。どちらも `layout` と `transition` だけを送る |
-| **今の不具合** | Praeforma は応答の一番上の `run_id` を読むが、今の Concordia は `run.id` に入れて返す (`src/api/delegation.ts` の `serializeInvokeResult`)。**委託は動き出すのに、Praeforma は 502 `cc_bad_payload` を返し、記録も残らない。** また、依頼文に仕様書の全体を入れるので、Concordia の `extra_prompt` の上限 20000 字を超えると 502 `cc_failed` になる |
-| 変わること | 1 秒で最初の応答が返る。依頼文には対象の節だけを入れ、仕様書の全体は読む口を書く。出し直しても委託が増えない |
-| 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。上の不具合は、切り替えを待たずに今の口で直す |
+| 今の依頼文 | 対象の節と、全体の仕様書を読む URL (`GET …/export/spec.md`)。合わせて 20000 字まで (Concordia の `extra_prompt` の上限) で、超えたら送らずに 400 `cc_prompt_too_long` (`detail.length`、`detail.max`) を返す |
+| 変わること | 1 秒で最初の応答が返る。出し直しても委託が増えない |
+| 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す |
 
 ## delegation.sync
 

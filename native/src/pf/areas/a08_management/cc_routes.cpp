@@ -62,7 +62,7 @@ struct Outgoing {
 };
 
 //送る内容を DB から作る
-Outgoing prepare_send(db::Connection& db, const std::string& pid, const Json& data) {
+Outgoing prepare_send(db::Connection& db, const std::string& public_url, const std::string& pid, const Json& data) {
 	const Json projects = routes::project_rows(db, db::projects(), pid, "\"projects\".\"id\" = ? LIMIT 1");
 	if (projects.empty()) throw AppError::not_found("project_not_found");
 	const Json& project = projects.at(0);
@@ -82,7 +82,7 @@ Outgoing prepare_send(db::Connection& db, const std::string& pid, const Json& da
 		+ "\n- target: " + target
 		+ (note && !note->get<std::string>().empty() ? "\n- note: " + note->get<std::string>() : "")
 		+ "\n実装前に Anatomia supply → 実装 → verify を回すこと。 ドメインは上記 anatomia_domain に属させる。"
-		+ "\n\n" + slice->markdown + "\n\n---\n全体仕様書 (参考):\n\n" + routes::export_spec_markdown(model);
+		+ "\n\n" + slice->markdown + "\n\n---\n全体仕様書 (参考): " + public_url + "/api/projects/" + pid + "/export/spec.md";
 	out.args = Json{ { "project", name }, { "anatomia_repo", text_or(project.at("anatomiaRepo"), "") },
 		{ "anatomia_domain", *slice->anatomia_domain }, { "target", target } };
 	return out;
@@ -95,7 +95,7 @@ Reply send(const AppContext& app, const CcOptions& options, RequestContext& ctx)
 		auto lease = open_db(app);
 		require_role(*lease, pid, edit_roles());
 		if (!options.configured()) throw AppError("cc_unconfigured", 503);
-		out = prepare_send(*lease, pid, routes::parse_body(ctx, send_schema(), "bad_body"));
+		out = prepare_send(*lease, app.config.public_url, pid, routes::parse_body(ctx, send_schema(), "bad_body"));
 	}
 	//Cc の応答を待つ間 (最大 30 秒) は DB の接続を持たない
 	const CcInvocation run = invoke_delegation(options, out.args, out.prompt);

@@ -1,7 +1,7 @@
 // Concordia (Cc) クライアント — 確定仕様を delegation として送出し、 run 状態を取り込む
 // (feature/screen-flow.md §6)。
 //
-//   - POST /v1/delegation/invoke { call_name, args, extra_prompt } → { run_id }
+//   - POST /v1/delegation/invoke { call_name, args, extra_prompt } → { run: { id }, prompt_file_path }
 //   - GET  /v1/delegation/runs/:id → { run: { status } }
 //   - Cc は loopback 信頼境界で bearer 任意。 設定があれば Authorization を付ける。
 //   - 未設定なら mock に落とさず明示エラー (cc_unconfigured)。
@@ -14,6 +14,8 @@ import { AppError } from './errors.ts';
 import type { CcStatus } from '../db/schema/screen-flow.ts';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** Concordia の extra_prompt の上限。 */
+const MAX_PROMPT = 20_000;
 
 export interface CcClientOptions {
   ccUrl: string | null;
@@ -91,6 +93,8 @@ export async function invokeDelegation(
 ): Promise<CcInvokeResult> {
   const callName = opts.ccTemplate;
   if (!callName) throw new AppError('cc_template_required', 400);
+  if (input.extraPrompt.length > MAX_PROMPT)
+    throw AppError.badRequest('cc_prompt_too_long', { length: input.extraPrompt.length, max: MAX_PROMPT });
   const body = (await request(
     opts,
     '/v1/delegation/invoke',
@@ -105,10 +109,12 @@ export async function invokeDelegation(
     },
     fetchImpl,
     timeoutMs,
-  )) as { run_id?: unknown; prompt_file_path?: unknown } | null;
-  if (!body || typeof body.run_id !== 'string') throw new AppError('cc_bad_payload', 502);
+  )) as { run?: { id?: unknown } | null; run_id?: unknown; prompt_file_path?: unknown } | null;
+  // 今の Concordia は { run: { id } }、 前の版は { run_id }
+  const runId = typeof body?.run?.id === 'string' ? body.run.id : body?.run_id;
+  if (!body || typeof runId !== 'string') throw new AppError('cc_bad_payload', 502);
   return {
-    runId: body.run_id,
+    runId,
     promptFilePath: typeof body.prompt_file_path === 'string' ? body.prompt_file_path : null,
   };
 }
