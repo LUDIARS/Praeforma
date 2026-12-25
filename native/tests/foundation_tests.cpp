@@ -104,7 +104,7 @@ struct Site {
 		portus::FetchRequest req;
 		req.method = method;
 		req.headers = std::move(headers);
-		req.timeout_ms = 5000;
+		req.timeout_ms = 60000;	//時間は確かめない。CI の PC が数秒止まっても、時間切れで落とさない
 		return portus::fetch(base + path, req);
 	}
 };

@@ -56,7 +56,7 @@ struct Fixture {
 		portus::FetchRequest req;
 		req.method = method;
 		req.headers = std::move(headers);
-		req.timeout_ms = 5000;
+		req.timeout_ms = 60000;	//時間は確かめない。CI の PC が数秒止まっても、時間切れで落とさない
 		if (method == "POST") req.body = "{}";
 		return portus::fetch("http://127.0.0.1:" + std::to_string(port) + path, req);
 	}
