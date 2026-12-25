@@ -166,7 +166,7 @@ requirement-suggest
 |---|---|
 | LLM の代役がすぐ答える | `succeeded` の応答一つ。push は無い |
 | LLM に 20 秒かかる | 1 秒で `pending`。`target` の結果が入っている。その後の push で `succeeded` と案 |
-| LLM が 120 秒で終わらない | `draft` は `timed_out`、根は `failed`。`target` の結果は残る |
+| LLM が 120 秒で終わらない | `draft` は `failed` (`llm-timed-out`)、根は `failed`。`target` の結果は残る |
 | 別の project のドメイン | `PF_NOT_FOUND` |
 
 ### 切り替え
@@ -533,7 +533,7 @@ conversation-turn
 | LLM の代役がすぐ答え、全体が 1 秒以内に終わる | `succeeded` の応答一つ。会話に発言が 2 つ |
 | LLM に 20 秒かかる | 1 秒で `pending`。`context` と `code-domain` の結果が入っている。その後の push で返答が届き、根が `succeeded` |
 | Anatomia が止まっている | `domain-view` は `failed`、`code-domain` は `state: "unavailable"` で `succeeded`。返答は届く |
-| LLM が 120 秒で終わらない | `reply` は `timed_out`、根は `failed`。会話も発言も増えない |
+| LLM が 120 秒で終わらない | `reply` は `failed` (`llm-timed-out`)、根は `failed`。会話も発言も増えない |
 | 途中で Praeforma が再起動する | `reply` は `interrupted` の `failed`。発言は残らない |
 | 同じ対象で二つ目を出す | `CHAIN_BUSY`。一つ目は続く |
 | 同じ `chain` と `call` で出し直す | LLM を二度呼ばず、今の封筒を返す |

@@ -3,12 +3,12 @@
 //
 //   node native/tests/db-tests.mjs --bin <praeforma_native_test_* のあるフォルダ> [--pg-bindir <dir>]
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { migrate, startPostgres } from './parity/lib.mjs';
+import { cliFile, migrate, startPostgres } from './parity/lib.mjs';
 
 const { values } = parseArgs({ options: { bin: { type: 'string' }, 'pg-bindir': { type: 'string' } } });
 if (!values.bin) {
@@ -17,10 +17,27 @@ if (!values.bin) {
 }
 
 // 実行ファイルの名前 → ソース。ソースの DB_TEST_CASE の数だけ「ran」が出ることを確かめる
-const tests = { structure: 'areas/11_structure_tests.cpp', chain_ledger: 'chain_ledger_tests.cpp' };
+const tests = { structure: 'areas/11_structure_tests.cpp', chain_ledger: 'chain_ledger_tests.cpp', compose: 'areas/11_compose_tests.cpp' };
+
+// 偽の claude。隣の reply.txt を答える。中身が wait なら答えずに待つ
+const FAKE_LLM = `#!/usr/bin/env node
+const { readFileSync } = require('node:fs');
+const { dirname, join } = require('node:path');
+process.stdin.resume();
+process.stdin.on('end', () => {
+  const reply = readFileSync(join(dirname(process.argv[1]), 'reply.txt'), 'utf8');
+  if (reply === 'wait') setTimeout(() => {}, 60_000);
+  else process.stdout.write(reply);
+});
+`;
 
 const base = mkdtempSync(join(tmpdir(), 'pf-db-tests-'));
 const pg = await startPostgres(join(base, 'pg'), values['pg-bindir']);
+mkdirSync(join(base, 'llm'));
+const llm = join(base, 'llm', 'claude');
+writeFileSync(cliFile(llm), FAKE_LLM);
+chmodSync(cliFile(llm), 0o755);
+const llmEnv = { PRAEFORMA_CLAUDE_BIN: llm, PF_TEST_LLM_REPLY: join(dirname(cliFile(llm)), 'reply.txt') };
 let failed = false;
 try {
   for (const [name, source] of Object.entries(tests)) {
@@ -30,7 +47,7 @@ try {
     const expected = readFileSync(fileURLToPath(new URL(source, import.meta.url)), 'utf8').match(/^DB_TEST_CASE\(/gm)?.length ?? 0;
     let out = '';
     try {
-      out = execFileSync(exe, [], { env: { ...process.env, PF_TEST_DATABASE_URL: url }, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
+      out = execFileSync(exe, [], { env: { ...process.env, PF_TEST_DATABASE_URL: url, ...llmEnv }, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
     } catch (err) {
       out = String(err.stdout ?? err);
       failed = true;

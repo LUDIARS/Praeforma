@@ -125,7 +125,7 @@ ux-boundary-analysis
 | 代役の Anatomia と LLM が 1 秒以内に答える | `succeeded` の応答一つ。push は無い |
 | LLM に 30 秒かかる | 1 秒で `pending`。`proposals` の結果と根の `succeeded` が push で届く。案は `pending` の状態で読める |
 | Anatomia が止まっている | `existing-domains` は `anatomia-unreachable` で `failed`、`proposals` は `skipped`、根は `failed`。LLM は呼ばず、案は増えない |
-| LLM が 120 秒で終わらない | `proposals` は `timed_out`、根は `failed`。解析の行は `error` |
+| LLM が 120 秒で終わらない | `proposals` は `failed` (`llm-timed-out`)、根は `failed`。解析の行は `error` |
 | LLM を待つ間に、使ったユースケースを直す | `proposals` は `analysis-stale` で `failed`。案は増えない |
 | 同じシナリオで二つ目を出す | `CHAIN_BUSY`。一つ目は続く |
 | LLM の途中で Praeforma が落ちて、起動し直す | `ReadChain` は `interrupted` の `failed` を返す。解析の行は `error` |

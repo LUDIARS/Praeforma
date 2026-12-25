@@ -329,7 +329,7 @@ delegation-create
 | Concordia が 0.2 秒で委託を作る | 1 秒以内に `succeeded`。記録が一つ |
 | 委託の作成に 5 秒かかる | 1 秒で `pending`。`prepare` の結果が入っている。`delegate`、`record` の順に push で届き、根が `succeeded` になる |
 | 画面にドメインが付いていない | `prepare` は `anatomia-domain-unset` で `failed`、残りは `skipped`。委託は作られない |
-| `delegate` が 30 秒で終わらない | `timed_out` で、副作用は `unknown`。新しい `chain` と同じ `requestKey` で出し直すと、できていた委託を受け取る |
+| `delegate` が 30 秒で終わらない | `failed` (`upstream-timed-out`) で、副作用は `unknown`。新しい `chain` と同じ `requestKey` で出し直すと、できていた委託を受け取る |
 
 ### 切り替え
 

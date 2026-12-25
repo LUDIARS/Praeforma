@@ -10,6 +10,7 @@
 #include "lapilli/js_math.hpp"
 #include "lapilli/json.hpp"
 #include "lapilli/text.hpp"
+#include "pf/areas/a11_structure/compose.hpp"
 #include "pf/areas/a11_structure/stages.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
@@ -1058,8 +1059,7 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 		if (!data.is_null())
 			read_sprint(*lease, pid, data.at("sprintId").get<std::string>());
 	}
-	static generation::Active active;
-	generation::Guard guard(active, pid, "reconstruction_busy");
+	generation::Guard guard(structure::composing(), pid, "reconstruction_busy");
 	auto material = reconstruction_material(*lease, pid, field(data, "sprintId"), field(data, "fragmentIds"));
 	if (!external) {
 		//段5 の組み立ての段を、今の口の順に呼ぶ (断片が無い、ドメインが無い、の順で断る)

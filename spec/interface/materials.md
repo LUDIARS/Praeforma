@@ -189,7 +189,7 @@ reference-content
 |---|---|
 | Google Docs が 0.4 秒で答える | 1 秒以内に `succeeded`。push は無い |
 | Notion が 5 秒かかる | 1 秒で `pending`。`fetch` が終わると push が届き、根が `succeeded` になる |
-| 相手が 30 秒答えない | `fetch` は `timed_out`、根は `failed`。`effect` は `none` |
+| 相手が 30 秒答えない | `fetch` は `failed` (`upstream-timed-out`)、根は `failed`。`effect` は `none` |
 | `kind` が `figma` の参照 | `fetch` は `kind-unsupported` で `failed`。外へは繋がない |
 
 ### 切り替え
