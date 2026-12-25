@@ -129,8 +129,10 @@ Reply create_project(const AppContext& app, RequestContext& ctx) {
 	insert.bind_text(4, data.at("org_id").get<std::string>());
 	insert.bind_text(5, id.user_id);
 	insert.bind_text(6, lapilli::json::stringify(platforms ? *platforms : Json::array({ "web" })));
-	insert.run();
-	insert_member(db, new_ulid(), pid, id.user_id, "owner", id.display_name);
+	routes::in_transaction(db, [&] {
+		insert.run();
+		insert_member(db, new_ulid(), pid, id.user_id, "owner", id.display_name);
+	});
 	record_audit(db, { pid, "project.create", "project", pid, Json{ { "name", data.at("name") }, { "org_id", data.at("org_id") } } });
 	return row_reply("project", select_project(db, pid), 201);
 }

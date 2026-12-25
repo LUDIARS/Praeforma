@@ -10,6 +10,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
+import { hasDuplicate, writeTogether } from '../db/write-together.ts';
 import { objects, objectAttrs } from '../db/schema/object.ts';
 import { requireProjectDomains } from '../lib/project-domain-validation.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
@@ -184,19 +185,16 @@ export function makeObjectRouter(): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = attrsBulkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    const { attrs } = parsed.data;
+    if (attrs.some((a) => a.value === null || a.value === undefined)) throw AppError.badRequest('attr_value_required');
+    if (hasDuplicate(attrs.map((a) => a.key))) throw AppError.badRequest('attr_key_duplicated');
     // 既存全削除 → 一括 insert (= 単純な実装。 高頻度なら upsert に最適化)
-    await getDb().delete(objectAttrs).where(eq(objectAttrs.objectId, oid));
-    if (parsed.data.attrs.length > 0) {
-      await getDb()
-        .insert(objectAttrs)
-        .values(
-          parsed.data.attrs.map((a) => ({
-            objectId: oid,
-            key: a.key,
-            value: a.value as never,
-          })),
-        );
-    }
+    await writeTogether((db) => [
+      db.delete(objectAttrs).where(eq(objectAttrs.objectId, oid)),
+      ...(attrs.length > 0
+        ? [db.insert(objectAttrs).values(attrs.map((a) => ({ objectId: oid, key: a.key, value: a.value as never })))]
+        : []),
+    ], { table: 'objects', id: oid });
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),

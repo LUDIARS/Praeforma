@@ -45,6 +45,17 @@ bool in_project(db::Connection& db, const std::string& table, const std::string&
 	return stmt.first([](const db::Row&) { return true; }).has_value();
 }
 
+void lock_row(db::Connection& db, const std::string& table, const std::string& id) {
+	auto stmt = db.prepare("SELECT 1 FROM \"" + table + "\" WHERE \"id\" = ? FOR NO KEY UPDATE");
+	stmt.bind_text(1, id);
+	stmt.run();
+}
+
+bool has_duplicate(std::vector<std::string> values) {
+	std::ranges::sort(values);
+	return std::ranges::adjacent_find(values) != values.end();
+}
+
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size) {
 	if (ctx.body.size() > max_size) throw std::runtime_error("Payload Too Large");
 }

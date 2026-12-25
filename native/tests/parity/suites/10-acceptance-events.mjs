@@ -69,7 +69,7 @@ const EVENT_ITEMS = [
   ['broken: escape', '{"count":{"name":"\\hit"}}'],
   ['broken: js', 'events.length > 3'],
   ['disabled', '{"count":{"name":"hit"}}', { enabled: false }],
-  ['empty', ''],
+  ['empty', 'x'],	// 口は空の式を断るので、登録してから DB で空にする
 ];
 
 async function acceptance(kit, { auth = {}, people = [] }) {
@@ -89,6 +89,7 @@ async function acceptance(kit, { auth = {}, people = [] }) {
     ...EVENT_ITEMS.map(([text, expression, extra]) => ({ text, level: 'event', expression, ...extra })),
     { text: '手で見る', level: 'manual' }, { text: '式', level: 'assertion', expression: 'x > 1' },
   ] });
+  await kit.db.query("UPDATE spec_acceptance SET expression = '' WHERE text = 'empty'");
 
   // 受け取りの検査
   const post = (label, status, body) => send(`events: ${label}`, 'POST', `${R}/events`, status, body);

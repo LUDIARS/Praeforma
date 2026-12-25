@@ -49,4 +49,10 @@ void in_transaction(db::Connection& db, F&& body) {
 	}
 }
 
+//差し替えが重なっても、後の方が前の方の行を見てから消すように、親の行を先に押さえる。in_transaction の中で使う
+void lock_row(db::Connection& db, const std::string& table, const std::string& id);
+
+//重なりがあるか
+bool has_duplicate(std::vector<std::string> values);
+
 }

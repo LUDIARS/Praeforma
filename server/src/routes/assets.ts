@@ -177,21 +177,15 @@ export function makeAssetRouter(publicUrl: string): Hono {
       .where(and(eq(objects.id, parsed.data.object_id), eq(objects.projectId, pid))).limit(1);
     if (!object) throw AppError.badRequest('object_not_in_project');
     if (!(await hasAsset(pid, parsed.data.asset_id))) throw AppError.badRequest('asset_not_in_project');
-    // UNIQUE (object_id, platform) なので削除 → insert
-    await getDb()
-      .delete(objectAssets)
-      .where(and(
-        eq(objectAssets.objectId, parsed.data.object_id),
-        eq(objectAssets.platform, parsed.data.platform),
-      ));
+    // object と platform の組に 1 つ。 あれば書き換える
+    const link = {
+      assetId: parsed.data.asset_id,
+      transformOverride: (parsed.data.transform_override as Record<string, unknown>) ?? null,
+    };
     await getDb()
       .insert(objectAssets)
-      .values({
-        objectId: parsed.data.object_id,
-        platform: parsed.data.platform,
-        assetId: parsed.data.asset_id,
-        transformOverride: (parsed.data.transform_override as Record<string, unknown>) ?? null,
-      });
+      .values({ objectId: parsed.data.object_id, platform: parsed.data.platform, ...link })
+      .onConflictDoUpdate({ target: [objectAssets.objectId, objectAssets.platform], set: { ...link, updatedAt: new Date() } });
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),

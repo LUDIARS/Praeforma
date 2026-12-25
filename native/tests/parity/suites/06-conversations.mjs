@@ -226,7 +226,7 @@ async function conversations(kit) {
     'spec with a numeric title': spec({ title: 5 }), 'spec with a long title': spec({ title: `${'あ'.repeat(199)}😀` }),
     'spec with a bad priority': spec({ priority: 'high' }), 'spec with a bad category': spec({ category: '' }), 'spec with nulls': spec({ priority: null, category: null, description: null, acceptance: null }),
     'spec with an object description': spec({ description: { b: 1, a: ['x'] } }), 'spec with a list description': spec({ description: ['a"b', null, 1, ['c\\']] }),
-    'spec with a numeric description': spec({ description: 1.50 }), 'spec with a text acceptance (the spec stays)': spec({ title: '残る', acceptance: '文' }),
+    'spec with a numeric description': spec({ description: 1.50 }), 'spec with a text acceptance': spec({ title: '残らない', acceptance: '文' }),
     'spec with a long acceptance': spec({ acceptance: ['い'.repeat(2001)] }),
     transition: move({ condition: 'c1' }), 'transition again': move({ condition: 'c1' }), 'transition with a bad trigger': move({ trigger: 'swipe', condition: 'c2' }),
     'transition with a list trigger': move({ trigger: ['tap'], condition: 'c3' }), 'transition with an event': move({ trigger: 'event:x.y', condition: 'c4', label: 'ラベル' }),
@@ -272,7 +272,7 @@ async function conversations(kit) {
 
 const FAILS = new Set(['spec to another project', 'spec to another domain', 'spec to another layout', 'spec to a deleted layout', 'spec to another placement', 'spec to a missing transition',
   'spec to an unknown kind', 'spec to a numeric id', 'spec to a numeric kind', 'spec without a title', 'spec with a null title', 'spec with a numeric title', 'spec with a bad priority', 'spec with a bad category',
-  'spec with a text acceptance (the spec stays)', 'transition again', 'transition with a numeric condition', 'transition from another project', 'transition to another project', 'transition without ids',
+  'spec with a text acceptance', 'transition again', 'transition with a numeric condition', 'transition from another project', 'transition to another project', 'transition without ids',
   'transition to a deleted layout', 'transition from a missing placement', 'transition from another placement', 'transition from a numeric placement', 'transition from an empty placement',
   'object on another layout', 'object on a deleted layout', 'object without a layout', 'object with a numeric label', 'object with a numeric widget']);
 

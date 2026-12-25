@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
+import { writeTogether } from '../db/write-together.ts';
 import { projects, projectMembers, type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
@@ -114,25 +115,23 @@ export function makeProjectRouter(): Hono {
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
     const id = getIdentity(c);
     const projectId = ulid();
-    await getDb()
-      .insert(projects)
-      .values({
+    await writeTogether((db) => [
+      db.insert(projects).values({
         id: projectId,
         name: parsed.data.name,
         description: parsed.data.description ?? null,
         orgId: parsed.data.org_id,
         ownerUserId: id.userId,
         platforms: parsed.data.platforms ?? ['web'],
-      });
-    await getDb()
-      .insert(projectMembers)
-      .values({
+      }),
+      db.insert(projectMembers).values({
         id: ulid(),
         projectId,
         userId: id.userId,
         role: 'owner',
         displayName: id.displayName,
-      });
+      }),
+    ]);
     await recordAudit({
       projectId,
       actor: id,

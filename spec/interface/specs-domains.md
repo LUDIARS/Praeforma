@@ -119,7 +119,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 目的 | 仕様を一つ、対象と受け入れ条件を付けて登録する |
 | 口 | `POST …/specs` |
 | 認可 | `owner`、`planner` |
-| 副作用 | 仕様、対象、受け入れ条件を順に書く (一つのトランザクションではない)。版のパッチを上げ、履歴に `spec-added` を足す。変更の知らせを送る |
+| 副作用 | 仕様、対象、受け入れ条件を一つのトランザクションで書く。版のパッチを上げ、履歴に `spec-added` を足す。変更の知らせを送る |
 | 使う相手 | `browser` |
 
 | 項目 | 型 | 必須 | 値域 |
@@ -149,10 +149,12 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 状態 | `error` | 条件 | 再試行 | 復旧 |
 |---|---|---|---|---|
 | 400 | `bad_body` | 要求の形が違う | 不可 | 要求を直す |
+| 400 | `target_duplicated` | `targets` に同じ `kind` と `ref_id` が二度ある | 不可 | 重なりを除く |
+| 400 | `expression_required_for_non_manual` | `manual` 以外の条件に `expression` が無いか空 | 不可 | 式を足す |
 | 400 | `domain_required` | `targets` に `domain` が一つも無い | 不可 | ドメインを足す |
 | 400 | `domain_not_available` | ドメインが無い、別の project のもの | 不可 | ドメインを読み直す |
 | 409 | `spec_code_exists` | 同じ `code` の仕様がある (消したものを含む) | 不可 | `code` を変える |
-| 500 | `internal_error` | `targets` に同じ `kind` と `ref_id` が二度ある、`manual` 以外の条件に `expression` が無い、同じ `code` を同時に登録した | 不可 | **仕様の行だけが残っていることがある。** 一覧を読み直してから直す |
+| 500 | `internal_error` | 同じ `code` を同時に登録した。何も残らない | 不可 | 一覧を読み直し、`code` を変える |
 
 `ref_id` には、同じ project の対象の番号を入れる。
 
@@ -184,7 +186,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 404 | `not_found` | 仕様が無い、消した、別の project | 不可 | 一覧を読み直す |
 | 409 | `version_conflict` | `prev_version` が今の版と違う。`detail` は `{ server_version, provided_version }` | 不可 | 読み直して出し直す |
 
-版の確認と書き込みは別の文なので、同時に届いた二つの要求は、どちらも成功しうる (後の値が残る)。
+同じ版の更新が同時に届いても、200 になるのは一つだけ。ほかは 409 になる。
 
 ### 仕様の状態
 
@@ -225,7 +227,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 目的 | 仕様の対象を差し替える |
 | 口 | `PUT …/specs/{sid}/targets` |
 | 認可 | `owner`、`planner` |
-| 副作用 | 今の対象をすべて消してから、送った対象を足す (一つのトランザクションではない)。仕様の `version` は変えない。変更の知らせを送る |
+| 副作用 | 今の対象をすべて消してから、送った対象を足す。一つのトランザクションで書く。仕様の `version` は変えない。変更の知らせを送る |
 | 使う相手 | 画面とほかのサービスからの呼び出しは見つからなかった |
 
 要求は `targets` (必須。形は [`spec.create`](#speccreate) と同じ)。`[]` なら、すべて外す。登録の時と違い、`domain` が無くてもよい。
@@ -236,7 +238,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 400 | `bad_body` | 要求の形が違う | 不可 | 要求を直す |
 | 400 | `domain_not_available` | ドメインが無い、別の project のもの | 不可 | ドメインを読み直す |
 | 404 | `not_found` | 仕様が無い、消した、別の project | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | 同じ `kind` と `ref_id` が二度ある | 不可 | **元の対象は消えている。** 重なりを除いて送り直す |
+| 400 | `target_duplicated` | 同じ `kind` と `ref_id` が二度ある。元の対象は残る | 不可 | 重なりを除く |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -250,7 +252,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 目的 | 仕様の受け入れ条件を差し替える |
 | 口 | `PUT …/specs/{sid}/acceptance` |
 | 認可 | `owner`、`planner` |
-| 副作用 | 今の条件をすべて消してから、送った条件を足す (一つのトランザクションではない)。仕様の `version` は変えない。変更の知らせを送る |
+| 副作用 | 今の条件をすべて消してから、送った条件を足す。一つのトランザクションで書く。仕様の `version` は変えない。変更の知らせを送る |
 | 使う相手 | 画面とほかのサービスからの呼び出しは見つからなかった |
 
 要求は `items` (必須。形は [`spec.create`](#speccreate) の受け入れ条件と同じ)。`id` を送ると、その番号で保存する。省けば新しい番号になる。
@@ -261,7 +263,9 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 400 | `bad_body` | 要求の形が違う | 不可 | 要求を直す |
 | 400 | `expression_required_for_non_manual` | `level` が `manual` 以外で、`expression` が無いか空 | 不可 | 式を足す |
 | 404 | `not_found` | 仕様が無い、消した、別の project | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | `id` が重なる、ほかの仕様の条件が使っている | 不可 | **元の条件は消えている。** `id` を直して送り直す |
+| 400 | `acceptance_id_duplicated` | 同じ `id` が二度ある。元の条件は残る | 不可 | `id` を直す |
+| 409 | `acceptance_id_taken` | ほかの仕様の条件が、その `id` を使っている。元の条件は残る | 不可 | `id` を省くか、変える |
+| 500 | `internal_error` | 受け入れの結果がある条件を消す。元の条件は残る | 不可 | 結果のある条件は差し替えられない |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -1032,7 +1036,7 @@ scene-proposals
 | 目的 | オブジェクトの属性を差し替える |
 | 口 | `PUT …/objects/{oid}/attrs` |
 | 認可 | `owner`、`planner` |
-| 副作用 | 今の属性をすべて消してから、送った属性を足す (一つのトランザクションではない) |
+| 副作用 | 今の属性をすべて消してから、送った属性を足す。一つのトランザクションで書く |
 | 使う相手 | 画面とほかのサービスからの呼び出しは見つからなかった |
 
 | 項目 | 型 | 必須 | 値域 |
@@ -1047,7 +1051,8 @@ scene-proposals
 |---|---|---|---|---|
 | 400 | `bad_body` | `attrs` が配列でない、`key` が範囲の外 | 不可 | 要求を直す |
 | 404 | `not_found` | オブジェクトが無い、消した、別の project | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | `value` が無いか null、`key` が重なる | 不可 | **元の属性は消えている。** 要求を直して送り直す |
+| 400 | `attr_value_required` | `value` が無いか null。元の属性は残る | 不可 | 値を入れる |
+| 400 | `attr_key_duplicated` | 同じ `key` が二度ある。元の属性は残る | 不可 | 重なりを除く |
 
 | 入力・状況 | 期待結果 |
 |---|---|

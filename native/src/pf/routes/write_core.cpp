@@ -13,6 +13,7 @@
 #include "pf/routes/domain_schemas.hpp"
 #include "pf/routes/layout_schemas.hpp"
 #include "pf/routes/object_schemas.hpp"
+#include "pf/routes/route_util.hpp"
 #include "pf/routes/spec_schemas.hpp"
 #include "pf/routes/transition_schemas.hpp"
 
@@ -71,11 +72,6 @@ std::optional<Json> select_domain(Connection& db, const std::string& did, const 
 	if (pid) stmt.bind_all(did, *pid, 1);
 	else stmt.bind_all(did, 1);
 	return stmt.first([](const db::Row& row) { return db::read_row(row, db::domains()); });
-}
-
-const Json* field(const Json& data, const char* key) {
-	const auto it = data.find(key);
-	return it == data.end() ? nullptr : &*it;
 }
 
 Reply create_domain(const AppContext& app, RequestContext& ctx) {
@@ -286,7 +282,7 @@ Reply delete_object(const AppContext& app, RequestContext& ctx) {
 	return json_reply(Json{ { "ok", true } });
 }
 
-//全件消してから一度の INSERT で入れ直す (Node 版と同じ。途中で失敗すれば消えたまま 500)
+//全件消してから一度の INSERT で入れ直す。失敗すれば前の属性が残る
 Reply replace_object_attrs(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -296,28 +292,30 @@ Reply replace_object_attrs(const AppContext& app, RequestContext& ctx) {
 	require_object_in_project(db, pid, oid);
 	const Json data = parse_body(ctx, *object_attrs_bulk_schema());
 	const Json& attrs = data.at("attrs");
-	auto del = db.prepare("DELETE FROM \"object_attrs\" WHERE \"object_attrs\".\"object_id\" = ?");
-	del.bind_text(1, oid);
-	del.run();
-	if (!attrs.empty()) {
-		std::string sql = "INSERT INTO \"object_attrs\" (\"id\", \"object_id\", \"key\", \"value\", \"inherited_from\", \"updated_at\") VALUES ";
-		for (std::size_t n = 0; n < attrs.size(); ++n) {
-			//value が無い要素は Drizzle が default を入れる (NOT NULL なので失敗する)
-			sql += n == 0 ? "" : ", ";
-			sql += attrs[n].contains("value") ? "(default, ?, ?, ?, default, default)" : "(default, ?, ?, default, default, default)";
-		}
+	std::vector<std::string> keys;
+	for (const Json& a : attrs) {
+		const Json* value = field(a, "value");
+		if (!value || value->is_null()) throw AppError::bad_request("attr_value_required");
+		keys.push_back(a.at("key").get<std::string>());
+	}
+	if (has_duplicate(keys)) throw AppError::bad_request("attr_key_duplicated");
+	in_transaction(db, [&] {
+		lock_row(db, "objects", oid);
+		auto del = db.prepare("DELETE FROM \"object_attrs\" WHERE \"object_attrs\".\"object_id\" = ?");
+		del.bind_text(1, oid);
+		del.run();
+		if (attrs.empty()) return;
+		std::string sql = "INSERT INTO \"object_attrs\" (\"object_id\", \"key\", \"value\") VALUES ";
+		for (std::size_t n = 0; n < attrs.size(); ++n) sql += n == 0 ? "(?, ?, ?)" : ", (?, ?, ?)";
 		auto insert = db.prepare(sql);
 		int i = 1;
 		for (const Json& a : attrs) {
 			insert.bind_text(i++, oid);
 			insert.bind_text(i++, a.at("key").get<std::string>());
-			if (const Json* v = field(a, "value")) {
-				if (v->is_null()) insert.bind_null(i++);
-				else insert.bind_text(i++, lapilli::json::stringify(*v));
-			}
+			insert.bind_text(i++, lapilli::json::stringify(a.at("value")));
 		}
 		insert.run();
-	}
+	});
 	record_audit(db, { pid, "object.attrs_replace", "object", oid, Json{ { "count", attrs.size() } } });
 	auto rows = db.prepare(db::select_from(db::object_attrs()) + " WHERE \"object_attrs\".\"object_id\" = ?");
 	rows.bind_text(1, oid);
@@ -462,7 +460,7 @@ Json select_placements(Connection& db, const std::string& lid) {
 }
 
 //一括 replace。id が今の配置にあれば UPDATE、無ければ INSERT (planner/owner のみ)、本文に無い配置は DELETE (planner/owner のみ)。
-//Node 版と同じく 1 件ずつ書く (途中で失敗すればそこまでの書き込みは残る)
+//全部を 1 つにまとめて書く (途中で失敗すれば、どれも書かなかったことになる)
 Reply replace_placements(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -473,83 +471,93 @@ Reply replace_placements(const AppContext& app, RequestContext& ctx) {
 	const Json data = parse_body(ctx, *layout_objects_bulk_schema());
 	const bool is_planner = role == "owner" || role == "planner";
 
-	struct Existing {
-		std::string id;
-		bool lock_transform;
-	};
-	std::vector<Existing> existing;
-	{
-		auto stmt = db.prepare("SELECT \"id\", \"lock_transform\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ?");
-		stmt.bind_text(1, lid);
-		stmt.for_each([&](const db::Row& row) { existing.push_back({ std::string(row.text(0)), row.text(1) == "t" }); });
-	}
-	const auto find = [&](const std::string& id) -> const Existing* {
-		for (const Existing& e : existing)
-			if (e.id == id) return &e;
-		return nullptr;
-	};
-	const auto placed = [&](const Json& item) {
-		const Json* id = field(item, "id");
-		return id && !id->get<std::string>().empty() ? find(id->get<std::string>()) : nullptr;
-	};
 	const Json& items = data.at("items");
-	//新しく置く物は同じ project の、親は同じ画面の物に限る。書く前に全件を見る
-	for (const Json& item : items) {
-		if (const Json* parent = field(item, "parent_layout_object_id"); parent && !parent->is_null() && !find(parent->get<std::string>()))
-			throw AppError::bad_request("parent_not_in_layout");
-		if (is_planner && !placed(item)) {
-			auto stmt = db.prepare("SELECT 1 FROM \"objects\" WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?");
-			stmt.bind_all(item.at("object_id").get<std::string>(), pid, 1);
-			if (!stmt.first([](const db::Row&) { return true; })) throw AppError::bad_request("object_not_in_project");
+	in_transaction(db, [&] {
+		lock_row(db, "layouts", lid);
+		struct Existing {
+			std::string id;
+			bool lock_transform;
+			std::string object_id;
+		};
+		std::vector<Existing> existing;
+		{
+			auto stmt = db.prepare("SELECT \"id\", \"lock_transform\", \"object_id\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ?");
+			stmt.bind_text(1, lid);
+			stmt.for_each([&](const db::Row& row) { existing.push_back({ std::string(row.text(0)), row.text(1) == "t", std::string(row.text(2)) }); });
 		}
-	}
-	std::set<std::string> seen;
-	for (const Json& item : items) {
-		const Existing* before = placed(item);
-		if (before) {
-			if (before->lock_transform && !is_planner) throw AppError::forbidden("placement_locked_for_designer");
-			Json patch = Json::object();
-			for (const char* key : { "position", "rotation", "scale", "parent_layout_object_id", "ordinal" })
-				if (const Json* v = field(item, key)) patch[key] = *v;
-			if (const Json* v = field(item, "lock_transform"); v && is_planner) patch["lock_transform"] = *v;
-			run_update(db, "layout_objects", patch,
-				{ { "position", "position", true }, { "rotation", "rotation", true }, { "scale", "scale", true },
-					{ "parent_layout_object_id", "parent_layout_object_id", false }, { "lock_transform", "lock_transform", false },
-					{ "ordinal", "ordinal", false } },
-				now_timestamp(), "\"layout_objects\".\"id\" = ?", { before->id });
-			seen.insert(before->id);
-		} else {
-			//新規 INSERT は planner/owner のみ
-			if (!is_planner) throw AppError::forbidden("insert_requires_planner");
-			const std::string new_id = new_ulid();
-			const auto value_or = [&](const char* key, Json fallback) {
-				const Json* v = field(item, key);
-				return v && !v->is_null() ? *v : fallback;
-			};
-			auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
-				"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-			insert.bind_text(1, new_id);
-			insert.bind_text(2, lid);
-			insert.bind_text(3, item.at("object_id").get<std::string>());
-			bind_value(insert, 4, value_or("position", Json::array({ 0, 0, 0 })), true);
-			bind_value(insert, 5, value_or("rotation", Json::array({ 0, 0, 0 })), true);
-			bind_value(insert, 6, value_or("scale", Json::array({ 1, 1, 1 })), true);
-			bind_value(insert, 7, value_or("parent_layout_object_id", nullptr));
-			bind_value(insert, 8, value_or("lock_transform", false));
-			bind_value(insert, 9, value_or("ordinal", 0));
-			insert.run();
-			seen.insert(new_id);
+		const auto find = [&](const std::string& id) -> const Existing* {
+			for (const Existing& e : existing)
+				if (e.id == id) return &e;
+			return nullptr;
+		};
+		const auto placed = [&](const Json& item) {
+			const Json* id = field(item, "id");
+			return id && !id->get<std::string>().empty() ? find(id->get<std::string>()) : nullptr;
+		};
+		//新しく置く物は同じ project の、親は同じ画面の物に限る。書く前に全件を見る
+		for (const Json& item : items) {
+			if (const Json* parent = field(item, "parent_layout_object_id"); parent && !parent->is_null() && !find(parent->get<std::string>()))
+				throw AppError::bad_request("parent_not_in_layout");
+			if (is_planner && !placed(item)) {
+				auto stmt = db.prepare("SELECT 1 FROM \"objects\" WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?");
+				stmt.bind_all(item.at("object_id").get<std::string>(), pid, 1);
+				if (!stmt.first([](const db::Row&) { return true; })) throw AppError::bad_request("object_not_in_project");
+			}
 		}
-	}
-	//削除 — planner/owner のみ
-	if (is_planner) {
-		for (const Existing& e : existing) {
-			if (seen.contains(e.id)) continue;
-			auto del = db.prepare("DELETE FROM \"layout_objects\" WHERE \"layout_objects\".\"id\" = ?");
-			del.bind_text(1, e.id);
-			del.run();
+		//残す配置と新しく置く物を合わせて、同じ物は画面に 1 つまで
+		std::set<std::string> kept;
+		std::vector<std::string> objects;
+		for (const Json& item : items) {
+			if (const Existing* e = placed(item)) kept.insert(e->id);
+			else objects.push_back(item.at("object_id").get<std::string>());
 		}
-	}
+		for (const Existing& e : existing)
+			if (kept.contains(e.id)) objects.push_back(e.object_id);
+		if (is_planner && has_duplicate(objects)) throw AppError::bad_request("object_placed_twice");
+		//削除 — planner/owner のみ。同じ物を置き直せるように、足す前に消す
+		if (is_planner) {
+			for (const Existing& e : existing) {
+				if (kept.contains(e.id)) continue;
+				auto del = db.prepare("DELETE FROM \"layout_objects\" WHERE \"layout_objects\".\"id\" = ?");
+				del.bind_text(1, e.id);
+				del.run();
+			}
+		}
+		for (const Json& item : items) {
+			const Existing* before = placed(item);
+			if (before) {
+				if (before->lock_transform && !is_planner) throw AppError::forbidden("placement_locked_for_designer");
+				Json patch = Json::object();
+				for (const char* key : { "position", "rotation", "scale", "parent_layout_object_id", "ordinal" })
+					if (const Json* v = field(item, key)) patch[key] = *v;
+				if (const Json* v = field(item, "lock_transform"); v && is_planner) patch["lock_transform"] = *v;
+				run_update(db, "layout_objects", patch,
+					{ { "position", "position", true }, { "rotation", "rotation", true }, { "scale", "scale", true },
+						{ "parent_layout_object_id", "parent_layout_object_id", false }, { "lock_transform", "lock_transform", false },
+						{ "ordinal", "ordinal", false } },
+					now_timestamp(), "\"layout_objects\".\"id\" = ?", { before->id });
+			} else {
+				//新規 INSERT は planner/owner のみ
+				if (!is_planner) throw AppError::forbidden("insert_requires_planner");
+				const auto value_or = [&](const char* key, Json fallback) {
+					const Json* v = field(item, key);
+					return v && !v->is_null() ? *v : fallback;
+				};
+				auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
+					"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+				insert.bind_text(1, new_ulid());
+				insert.bind_text(2, lid);
+				insert.bind_text(3, item.at("object_id").get<std::string>());
+				bind_value(insert, 4, value_or("position", Json::array({ 0, 0, 0 })), true);
+				bind_value(insert, 5, value_or("rotation", Json::array({ 0, 0, 0 })), true);
+				bind_value(insert, 6, value_or("scale", Json::array({ 1, 1, 1 })), true);
+				bind_value(insert, 7, value_or("parent_layout_object_id", nullptr));
+				bind_value(insert, 8, value_or("lock_transform", false));
+				bind_value(insert, 9, value_or("ordinal", 0));
+				insert.run();
+			}
+		}
+	});
 	record_audit(db, { pid, "layout.placements_replace", "layout", lid, Json{ { "count", items.size() } } });
 	return json_reply(Json{ { "layout_objects", select_placements(db, lid) } });
 }
@@ -687,6 +695,23 @@ void insert_spec_acceptance(Connection& db, const std::string& sid, const Json& 
 	insert.run();
 }
 
+//同じ対象を二度結べない
+void require_distinct_targets(const Json& targets) {
+	std::vector<std::string> keys;
+	for (const Json& t : targets) keys.push_back(t.at("kind").get<std::string>() + " " + t.at("ref_id").get<std::string>());
+	if (has_duplicate(keys)) throw AppError::bad_request("target_duplicated");
+}
+
+//level が manual 以外なら expression が要る
+void require_expressions(const Json& items) {
+	for (const Json& item : items) {
+		const Json* level = field(item, "level");
+		const Json* expression = field(item, "expression");
+		const bool has_expression = expression && expression->is_string() && !expression->get<std::string>().empty();
+		if (level && level->get<std::string>() != "manual" && !has_expression) throw AppError::bad_request("expression_required_for_non_manual");
+	}
+}
+
 Reply create_spec(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -694,6 +719,9 @@ Reply create_spec(const AppContext& app, RequestContext& ctx) {
 	require_role(db, pid, edit_roles());
 	const Json data = parse_body(ctx, *spec_create_schema());
 	const Json* targets = field(data, "targets");
+	const Json* acceptance = field(data, "acceptance");
+	if (targets) require_distinct_targets(*targets);
+	if (acceptance) require_expressions(*acceptance);
 	//domain の target が 1 つも無ければ domain_required (Node 版と同じ)
 	require_project_domains(db, pid, targets ? domain_refs(*targets) : std::vector<std::string>{});
 
@@ -722,9 +750,11 @@ Reply create_spec(const AppContext& app, RequestContext& ctx) {
 	bind_value(insert, 11, value_or("contracts", Json::array()), true);
 	bind_value(insert, 12, value_or("status", "draft"));
 	insert.bind_text(13, current_identity().user_id);
-	insert.run();
-	if (targets && !targets->empty()) insert_spec_targets(db, sid, *targets);
-	if (const Json* acceptance = field(data, "acceptance"); acceptance && !acceptance->empty()) insert_spec_acceptance(db, sid, *acceptance, false);
+	in_transaction(db, [&] {
+		insert.run();
+		if (targets && !targets->empty()) insert_spec_targets(db, sid, *targets);
+		if (acceptance && !acceptance->empty()) insert_spec_acceptance(db, sid, *acceptance, false);
+	});
 	record_audit(db, { pid, "spec.create", "spec", sid, Json{ { "code", code }, { "title", data.at("title") } } });
 	const auto row = select_by_id(db, db::specs(), sid);
 	Json body = Json::object();
@@ -751,8 +781,10 @@ Reply update_spec(const AppContext& app, RequestContext& ctx) {
 	if (!before) throw AppError::not_found();
 	const Json& version = before->at("version");
 	const Json& prev = data.at("prev_version");
-	if (lapilli::json::js_number_value(version) != lapilli::json::js_number_value(prev))
-		throw AppError::conflict("version_conflict", Json{ { "server_version", version }, { "provided_version", prev } });
+	const auto conflict = [&](const Json& now) {
+		return AppError::conflict("version_conflict", Json{ { "server_version", now }, { "provided_version", prev } });
+	};
+	if (lapilli::json::js_number_value(version) != lapilli::json::js_number_value(prev)) throw conflict(version);
 	const double next = lapilli::json::js_number_value(version) + 1;
 
 	std::string set = "\"version\" = ?, \"updated_at\" = ?";
@@ -769,14 +801,20 @@ Reply update_spec(const AppContext& app, RequestContext& ctx) {
 		values.emplace_back(v, c.jsonb);
 	}
 	const std::string scope = "(\"specs\".\"id\" = ? AND \"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL)";
-	auto update = db.prepare("UPDATE \"specs\" SET " + set + " WHERE " + scope);
+	//版を条件に入れて書く。読んだ後に別の更新が入っていたら 1 行も当たらない
+	auto update = db.prepare("UPDATE \"specs\" SET " + set + " WHERE " + scope + " AND \"specs\".\"version\" = ? RETURNING \"id\"");
 	int i = 1;
 	update.bind_number(i++, next);
 	update.bind_text(i++, now_timestamp());
 	for (const auto& [v, jsonb] : values) bind_value(update, i++, *v, jsonb);
 	update.bind_text(i++, sid);
 	update.bind_text(i++, pid);
-	update.run();
+	update.bind_number(i++, lapilli::json::js_number_value(version));
+	if (!update.first([](const db::Row&) { return true; })) {
+		const auto now = select_spec_in_project(db, pid, sid);
+		if (!now) throw AppError::not_found();
+		throw conflict(now->at("version"));
+	}
 	record_audit(db, { pid, "spec.update", "spec", sid, Json{ { "from_version", version }, { "to_version", next } } });
 	const auto row = select_spec_in_project(db, pid, sid);
 	//行が無ければ Node 版は { spec: undefined } → {}
@@ -804,13 +842,17 @@ Reply replace_spec_targets(const AppContext& app, RequestContext& ctx) {
 	require_role(db, pid, edit_roles());
 	const std::string sid = path_param(ctx, "sid");
 	const Json data = parse_body(ctx, *spec_targets_replace_schema());
-	require_spec_in_project(db, pid, sid);
 	const Json& targets = data.at("targets");
+	require_distinct_targets(targets);
+	require_spec_in_project(db, pid, sid);
 	if (const auto refs = domain_refs(targets); !refs.empty()) require_project_domains(db, pid, refs);
-	auto del = db.prepare("DELETE FROM \"spec_targets\" WHERE \"spec_targets\".\"spec_id\" = ?");
-	del.bind_text(1, sid);
-	del.run();
-	if (!targets.empty()) insert_spec_targets(db, sid, targets);
+	in_transaction(db, [&] {
+		lock_row(db, "specs", sid);
+		auto del = db.prepare("DELETE FROM \"spec_targets\" WHERE \"spec_targets\".\"spec_id\" = ?");
+		del.bind_text(1, sid);
+		del.run();
+		if (!targets.empty()) insert_spec_targets(db, sid, targets);
+	});
 	record_audit(db, { pid, "spec.targets_replace", "spec", sid, Json{ { "count", targets.size() } } });
 	auto rows = db.prepare(db::select_from(db::spec_targets()) + " WHERE \"spec_targets\".\"spec_id\" = ?");
 	rows.bind_text(1, sid);
@@ -827,18 +869,24 @@ Reply replace_spec_acceptance(const AppContext& app, RequestContext& ctx) {
 	const std::string sid = path_param(ctx, "sid");
 	const Json data = parse_body(ctx, *spec_acceptance_replace_schema());
 	const Json& items = data.at("items");
-	//level が manual 以外なら expression が要る
-	for (const Json& item : items) {
-		const Json* level = field(item, "level");
-		const Json* expression = field(item, "expression");
-		const bool has_expression = expression && expression->is_string() && !expression->get<std::string>().empty();
-		if (level && level->get<std::string>() != "manual" && !has_expression) throw AppError::bad_request("expression_required_for_non_manual");
-	}
+	require_expressions(items);
+	std::vector<std::string> ids;
+	for (const Json& item : items)
+		if (const Json* id = field(item, "id")) ids.push_back(id->get<std::string>());
+	if (has_duplicate(ids)) throw AppError::bad_request("acceptance_id_duplicated");
 	require_spec_in_project(db, pid, sid);
-	auto del = db.prepare("DELETE FROM \"spec_acceptance\" WHERE \"spec_acceptance\".\"spec_id\" = ?");
-	del.bind_text(1, sid);
-	del.run();
-	if (!items.empty()) insert_spec_acceptance(db, sid, items, true);
+	for (const std::string& id : ids) {
+		auto taken = db.prepare("SELECT 1 FROM \"spec_acceptance\" WHERE (\"id\" = ? AND \"spec_id\" <> ?)");
+		taken.bind_all(id, sid);
+		if (taken.first([](const db::Row&) { return true; })) throw AppError::conflict("acceptance_id_taken");
+	}
+	in_transaction(db, [&] {
+		lock_row(db, "specs", sid);
+		auto del = db.prepare("DELETE FROM \"spec_acceptance\" WHERE \"spec_acceptance\".\"spec_id\" = ?");
+		del.bind_text(1, sid);
+		del.run();
+		if (!items.empty()) insert_spec_acceptance(db, sid, items, true);
+	});
 	record_audit(db, { pid, "spec.acceptance_replace", "spec", sid, Json{ { "count", items.size() } } });
 	auto rows = db.prepare(db::select_from(db::spec_acceptance()) + " WHERE \"spec_acceptance\".\"spec_id\" = ? ORDER BY \"spec_acceptance\".\"ordinal\" ASC");
 	rows.bind_text(1, sid);
@@ -869,9 +917,10 @@ void validate_transition_refs(Connection& db, const std::string& pid, const std:
 }
 
 //一意の索引 (同じ起点と条件など) に当たったら 409 transition_exists
-void run_transition_write(db::Statement& stmt) {
+//RETURNING で行が返ったか (版の条件に当たらなければ false)
+bool run_transition_write(db::Statement& stmt) {
 	try {
-		stmt.run();
+		return stmt.first([](const db::Row&) { return true; }).has_value();
 	} catch (const std::runtime_error& e) {
 		std::string message = e.what();
 		std::transform(message.begin(), message.end(), message.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -898,7 +947,7 @@ Reply create_transition(const AppContext& app, RequestContext& ctx) {
 	validate_transition_refs(db, pid, from, source, to);
 	const std::string tid = new_ulid();
 	auto insert = db.prepare("INSERT INTO \"transitions\" (\"id\", \"project_id\", \"from_layout_id\", \"source_object_id\", \"to_layout_id\", "
-		"\"trigger\", \"condition\", \"label\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+		"\"trigger\", \"condition\", \"label\", \"ordinal\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING \"id\"");
 	insert.bind_text(1, tid);
 	insert.bind_text(2, pid);
 	insert.bind_text(3, from);
@@ -949,7 +998,8 @@ Reply update_transition(const AppContext& app, RequestContext& ctx) {
 		set += std::string(", \"") + key + "\" = ?";
 		values.push_back(v);
 	}
-	auto update = db.prepare("UPDATE \"transitions\" SET " + set + " WHERE \"transitions\".\"id\" = ?");
+	//版を条件に入れて書く。読んだ後に別の更新が入っていたら 1 行も当たらない
+	auto update = db.prepare("UPDATE \"transitions\" SET " + set + " WHERE (\"transitions\".\"id\" = ? AND \"transitions\".\"version\" = ?) RETURNING \"id\"");
 	int i = 1;
 	update.bind_text(i++, from);
 	bind_value(update, i++, source ? Json(*source) : Json(nullptr));
@@ -958,7 +1008,12 @@ Reply update_transition(const AppContext& app, RequestContext& ctx) {
 	update.bind_text(i++, now_timestamp());
 	for (const Json* v : values) bind_value(update, i++, *v);
 	update.bind_text(i++, tid);
-	run_transition_write(update);
+	update.bind_number(i++, lapilli::json::js_number_value(version));
+	if (!run_transition_write(update)) {
+		const auto now = select_by_id(db, db::transitions(), tid);
+		if (!now) throw AppError::not_found();
+		throw AppError::conflict("version_mismatch", Json{ { "current", now->at("version") } });
+	}
 	record_audit(db, { pid, "transition.update", "transition", tid, data });
 	const auto row = select_by_id(db, db::transitions(), tid);
 	return json_reply(row ? Json{ { "transition", *row } } : Json::object());
@@ -1040,15 +1095,6 @@ Reply create_widget(const AppContext& app, RequestContext& ctx) {
 	const std::string widget = data.at("widget").get<std::string>();
 	std::string label = lapilli::text::js_trim(data.at("label").get<std::string>());
 	if (label.empty()) label = widget;	//zod の min(1) を通った後なので、空になるのは空白だけのとき
-	auto object = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"placeholder_shape\", \"placeholder_color\") "
-		"VALUES (?, ?, ?, ?, ?, ?)");
-	object.bind_all(oid, pid, domain_id, label, "plane", "#4f7cff");
-	object.run();
-	auto attrs = db.prepare("INSERT INTO \"object_attrs\" (\"id\", \"object_id\", \"key\", \"value\", \"inherited_from\", \"updated_at\") "
-		"VALUES (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default)");
-	attrs.bind_all(oid, "widget", lapilli::json::stringify(Json(widget)), oid, "label", lapilli::json::stringify(Json(label)), oid, "action",
-		lapilli::json::stringify(data.at("action")));
-	attrs.run();
 	std::optional<double> last;
 	{
 		auto stmt = db.prepare("SELECT \"ordinal\" FROM \"layout_objects\" WHERE \"layout_objects\".\"layout_id\" = ? ORDER BY \"layout_objects\".\"ordinal\" DESC LIMIT ?");
@@ -1056,11 +1102,22 @@ Reply create_widget(const AppContext& app, RequestContext& ctx) {
 		last = stmt.first([](const db::Row& row) { return row.number(0); });
 	}
 	const std::string placement = new_ulid();
-	auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
-		"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\", \"created_at\", \"updated_at\") VALUES (?, ?, ?, ?, ?, ?, default, default, ?, default, default)");
-	insert.bind_all(placement, lid, oid, "[0,0,0]", "[0,0,0]", "[1,1,1]");
-	insert.bind_number(7, (last ? *last : -1) + 1);
-	insert.run();
+	in_transaction(db, [&] {
+		auto object = db.prepare("INSERT INTO \"objects\" (\"id\", \"project_id\", \"domain_id\", \"label\", \"placeholder_shape\", \"placeholder_color\") "
+			"VALUES (?, ?, ?, ?, ?, ?)");
+		object.bind_all(oid, pid, domain_id, label, "plane", "#4f7cff");
+		object.run();
+		auto attrs = db.prepare("INSERT INTO \"object_attrs\" (\"id\", \"object_id\", \"key\", \"value\", \"inherited_from\", \"updated_at\") "
+			"VALUES (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default), (default, ?, ?, ?, default, default)");
+		attrs.bind_all(oid, "widget", lapilli::json::stringify(Json(widget)), oid, "label", lapilli::json::stringify(Json(label)), oid, "action",
+			lapilli::json::stringify(data.at("action")));
+		attrs.run();
+		auto insert = db.prepare("INSERT INTO \"layout_objects\" (\"id\", \"layout_id\", \"object_id\", \"position\", \"rotation\", \"scale\", "
+			"\"parent_layout_object_id\", \"lock_transform\", \"ordinal\", \"created_at\", \"updated_at\") VALUES (?, ?, ?, ?, ?, ?, default, default, ?, default, default)");
+		insert.bind_all(placement, lid, oid, "[0,0,0]", "[0,0,0]", "[1,1,1]");
+		insert.bind_number(7, (last ? *last : -1) + 1);
+		insert.run();
+	});
 	Json meta = Json{ { "layout_id", lid } };
 	for (auto it = data.begin(); it != data.end(); ++it) meta[it.key()] = it.value();
 	record_audit(db, { pid, "widget.create", "layout_object", placement, meta });

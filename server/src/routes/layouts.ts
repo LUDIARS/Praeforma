@@ -8,6 +8,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
+import { hasDuplicate, writeTogether } from '../db/write-together.ts';
 import { layouts, layoutObjects, cameras } from '../db/schema/layout.ts';
 import { objects } from '../db/schema/object.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
@@ -232,8 +233,6 @@ export function makeLayoutRouter(): Hono {
       .from(layoutObjects)
       .where(eq(layoutObjects.layoutId, lid));
     const existingById = new Map(existing.map((r) => [r.id, r]));
-    const seenIds = new Set<string>();
-
     // 新しく置く物は同じ project の、 親は同じ画面の物に限る。 書く前に全件を見る
     for (const item of parsed.data.items) {
       if (item.parent_layout_object_id != null && !existingById.has(item.parent_layout_object_id))
@@ -247,31 +246,39 @@ export function makeLayoutRouter(): Hono {
       if (!object) throw AppError.badRequest('object_not_in_project');
     }
 
-    for (const item of parsed.data.items) {
-      if (item.id && existingById.has(item.id)) {
-        const before = existingById.get(item.id)!;
-        if (before.lockTransform && !isPlanner) {
-          throw AppError.forbidden('placement_locked_for_designer');
-        }
-        const patch: Record<string, unknown> = { updatedAt: new Date() };
-        if (item.position !== undefined) patch.position = item.position;
-        if (item.rotation !== undefined) patch.rotation = item.rotation;
-        if (item.scale !== undefined) patch.scale = item.scale;
-        if (item.parent_layout_object_id !== undefined)
-          patch.parentLayoutObjectId = item.parent_layout_object_id;
-        if (item.lock_transform !== undefined && isPlanner)
-          patch.lockTransform = item.lock_transform;
-        if (item.ordinal !== undefined) patch.ordinal = item.ordinal;
-        await getDb().update(layoutObjects).set(patch).where(eq(layoutObjects.id, item.id));
-        seenIds.add(item.id);
-      } else {
-        // 新規 INSERT は planner/owner のみ (= designer は既存 placement を動かすだけ)
-        if (!isPlanner) throw AppError.forbidden('insert_requires_planner');
-        const newId = ulid();
-        await getDb()
-          .insert(layoutObjects)
-          .values({
-            id: newId,
+    // 残す配置と新しく置く物を合わせて、 同じ物は画面に 1 つまで
+    const kept = new Set(parsed.data.items.flatMap((item) => (item.id && existingById.has(item.id) ? [item.id] : [])));
+    const added = parsed.data.items.filter((item) => !(item.id && existingById.has(item.id)));
+    if (isPlanner && hasDuplicate([...existing.filter((e) => kept.has(e.id)).map((e) => e.objectId), ...added.map((item) => item.object_id)]))
+      throw AppError.badRequest('object_placed_twice');
+
+    await writeTogether((db) => {
+      const writes: PromiseLike<unknown>[] = [];
+      // 削除 — planner/owner のみ。 同じ物を置き直せるように、 足す前に消す
+      if (isPlanner)
+        for (const row of existing)
+          if (!kept.has(row.id)) writes.push(db.delete(layoutObjects).where(eq(layoutObjects.id, row.id)));
+      for (const item of parsed.data.items) {
+        const before = item.id ? existingById.get(item.id) : undefined;
+        if (before) {
+          if (before.lockTransform && !isPlanner) {
+            throw AppError.forbidden('placement_locked_for_designer');
+          }
+          const patch: Record<string, unknown> = { updatedAt: new Date() };
+          if (item.position !== undefined) patch.position = item.position;
+          if (item.rotation !== undefined) patch.rotation = item.rotation;
+          if (item.scale !== undefined) patch.scale = item.scale;
+          if (item.parent_layout_object_id !== undefined)
+            patch.parentLayoutObjectId = item.parent_layout_object_id;
+          if (item.lock_transform !== undefined && isPlanner)
+            patch.lockTransform = item.lock_transform;
+          if (item.ordinal !== undefined) patch.ordinal = item.ordinal;
+          writes.push(db.update(layoutObjects).set(patch).where(eq(layoutObjects.id, before.id)));
+        } else {
+          // 新規 INSERT は planner/owner のみ (= designer は既存 placement を動かすだけ)
+          if (!isPlanner) throw AppError.forbidden('insert_requires_planner');
+          writes.push(db.insert(layoutObjects).values({
+            id: ulid(),
             layoutId: lid,
             objectId: item.object_id,
             position: item.position ?? [0, 0, 0],
@@ -280,20 +287,11 @@ export function makeLayoutRouter(): Hono {
             parentLayoutObjectId: item.parent_layout_object_id ?? null,
             lockTransform: item.lock_transform ?? false,
             ordinal: item.ordinal ?? 0,
-          });
-        seenIds.add(newId);
-      }
-    }
-
-    // 削除 — planner/owner のみ
-    if (isPlanner) {
-      for (const before of existing) {
-        if (!seenIds.has(before.id)) {
-          await getDb().delete(layoutObjects).where(eq(layoutObjects.id, before.id));
+          }));
         }
       }
-    }
-
+      return writes;
+    }, { table: 'layouts', id: lid });
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
