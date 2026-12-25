@@ -52,6 +52,7 @@ export async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 // ── types (server の DTO に対応) ──────────────────────────────────────────
+// DB の行をそのまま返す口は camelCase。 送る本文と、 組み立てて返す口 (studio のグラフ、 anatomia の候補) は snake_case。
 
 export interface MeResponse {
   userId: string;
@@ -66,38 +67,37 @@ export interface Project {
   name: string;
   description: string | null;
   orgId: string;
-  owner_user_id: string;
+  ownerUserId: string;
   platforms: string[];
-  default_layout_id: string | null;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
+  defaultLayoutId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
   /** 最新の git コミット時刻 (リポジトリを見られないプロジェクトは null)。 */
   gitUpdatedAt?: string | null;
 }
 
 export interface ProjectMember {
   id: string;
-  project_id: string;
-  user_id: string;
+  projectId: string;
+  userId: string;
   role: 'owner' | 'planner' | 'designer' | 'programmer' | 'reviewer' | 'viewer';
-  display_name: string | null;
-  joined_at: string;
+  displayName: string | null;
+  joinedAt: string;
 }
 
 export interface Domain {
   id: string;
-  project_id: string;
+  projectId: string;
   name: string;
   description: string | null;
   color: string;
   icon: string | null;
-  parent_id: string | null;
-  max_count: number | null;
-  required_attrs: Array<{ name: string; type: string }>;
+  parentId: string | null;
+  maxCount: number | null;
+  requiredAttrs: Array<{ name: string; type: string }>;
 }
 
-// objects の route は Drizzle の row をそのまま返すので camelCase が wire 契約。
 export interface PfObject {
   id: string;
   projectId: string;
@@ -111,13 +111,13 @@ export interface PfObject {
 
 export interface Layout {
   id: string;
-  project_id: string;
+  projectId: string;
   name: string;
   description: string | null;
   kind: 'world-3d' | 'world-2d' | 'ui-2d';
-  is_default: boolean;
+  isDefault: boolean;
   /** Anatomia の解析シーン候補から登録したときの解析元シーン ID。手入力は null。 */
-  anatomia_scene_id?: string | null;
+  anatomiaSceneId?: string | null;
 }
 
 /** Anatomia の解析シーンから作ったシーン登録候補 (GET /anatomia/scene-proposals)。 */
@@ -141,19 +141,19 @@ export interface SceneProposalList {
 
 export interface LayoutObject {
   id: string;
-  layout_id: string;
-  object_id: string;
+  layoutId: string;
+  objectId: string;
   position: number[];
   rotation: number[];
   scale: number[];
-  parent_layout_object_id: string | null;
-  lock_transform: boolean;
+  parentLayoutObjectId: string | null;
+  lockTransform: boolean;
   ordinal: number;
 }
 
 export interface Spec {
   id: string;
-  project_id: string;
+  projectId: string;
   code: string;
   title: string;
   description: string | null;
@@ -171,34 +171,34 @@ export interface Spec {
 
 export interface Reference {
   id: string;
-  project_id: string;
-  target_kind: string;
-  target_id: string;
+  projectId: string;
+  targetKind: string;
+  targetId: string;
   kind: string;
   url: string;
   title: string;
   description: string | null;
-  display_mode: 'link' | 'webview' | 'markdown';
+  displayMode: 'link' | 'webview' | 'markdown';
   ordinal: number;
 }
 
 export interface Feedback {
   id: string;
-  project_id: string;
-  layout_id: string | null;
-  object_id: string | null;
-  layout_object_id: string | null;
-  scene_path: string | null;
-  world_position: number[] | null;
-  screen_position: number[] | null;
+  projectId: string;
+  layoutId: string | null;
+  objectId: string | null;
+  layoutObjectId: string | null;
+  scenePath: string | null;
+  worldPosition: number[] | null;
+  screenPosition: number[] | null;
   title: string;
   body: string | null;
   priority: 'low' | 'medium' | 'high' | 'critical';
   category: string;
   state: 'open' | 'in-progress' | 'resolved' | 'wont-fix';
   labels: string[];
-  created_by: string;
-  created_at: string;
+  createdBy: string;
+  createdAt: string;
 }
 
 // ── studio (要件定義モード) types ──────────────────────────────────────────
@@ -263,19 +263,22 @@ export interface GraphRun {
 
 // ── endpoints ─────────────────────────────────────────────────────────────
 
+/** 一覧 API のページを最後までたどる。 */
+async function listAll<T>(path: string): Promise<{ items: T[] }> {
+  const items: T[] = [];
+  for (;;) {
+    const page = await req<{ items: T[]; total: number }>(`${path}?limit=200&offset=${items.length}`);
+    items.push(...page.items);
+    if (!page.items.length || items.length >= page.total) return { items };
+  }
+}
+
 export const api = {
   me: () => req<MeResponse>('/api/auth/me'),
 
   // projects
-  /** 見られる全プロジェクト (一覧 API のページを最後までたどる)。 */
-  listProjects: async (): Promise<{ items: Project[] }> => {
-    const items: Project[] = [];
-    for (;;) {
-      const page = await req<{ items: Project[]; total: number }>(`/api/projects?limit=200&offset=${items.length}`);
-      items.push(...page.items);
-      if (!page.items.length || items.length >= page.total) return { items };
-    }
-  },
+  /** 見られる全プロジェクト。 */
+  listProjects: () => listAll<Project>('/api/projects'),
   listProjectIndex: (filters: { query: string; team: string }, offset: number, signal?: AbortSignal) =>
     req<{ items: Project[]; total: number; teams: string[] }>(`/api/projects?${new URLSearchParams({ q: filters.query, team: filters.team, offset: String(offset), limit: '50' })}`, { signal }),
   getProject: (pid: string) => req<{ project: Project }>(`/api/projects/${pid}`),
@@ -293,7 +296,7 @@ export const api = {
     }),
 
   // objects
-  listObjects: (pid: string) => req<{ items: PfObject[] }>(`/api/projects/${pid}/objects`),
+  listObjects: (pid: string) => listAll<PfObject>(`/api/projects/${pid}/objects`),
   createObject: (
     pid: string,
     body: {
@@ -317,14 +320,14 @@ export const api = {
     req<{ layout: Layout }>(`/api/projects/${pid}/layouts`, { method: 'POST', body: JSON.stringify(body) }),
   listSceneProposals: (pid: string) =>
     req<SceneProposalList>(`/api/projects/${pid}/anatomia/scene-proposals`),
-  putLayoutObjects: (pid: string, lid: string, items: Array<Partial<LayoutObject> & { object_id: string }>) =>
+  putLayoutObjects: (pid: string, lid: string, items: import('./placement-inputs.ts').PlacementInput[]) =>
     req<{ layout_objects: LayoutObject[] }>(`/api/projects/${pid}/layouts/${lid}/objects`, {
       method: 'PUT',
       body: JSON.stringify({ items }),
     }),
 
   // specs
-  listSpecs: (pid: string) => req<{ items: Spec[] }>(`/api/projects/${pid}/specs`),
+  listSpecs: (pid: string) => listAll<Spec>(`/api/projects/${pid}/specs`),
   getSpec: (pid: string, sid: string) =>
     req<{ spec: Spec; targets: unknown[]; acceptance: unknown[]; term_issues: SpecTermIssue[] }>(`/api/projects/${pid}/specs/${sid}`),
   /** 楽観ロック付きの部分更新。prev_version が古ければ 409。 */
@@ -403,7 +406,7 @@ export const api = {
     if (opts.layout_object) q.set('layout_object', opts.layout_object);
     return req<{ items: Feedback[] }>(`/api/projects/${pid}/feedback?${q.toString()}`);
   },
-  createFeedback: (pid: string, body: Partial<Feedback> & { title: string }) =>
+  createFeedback: (pid: string, body: { title: string; body?: string; priority?: Feedback['priority']; layout_id?: string; object_id?: string; layout_object_id?: string }) =>
     req<{ feedback: Feedback }>(`/api/projects/${pid}/feedback`, {
       method: 'POST',
       body: JSON.stringify(body),

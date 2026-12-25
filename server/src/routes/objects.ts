@@ -67,10 +67,11 @@ export function makeObjectRouter(): Hono {
       .select()
       .from(objects)
       .where(and(...conds))
-      .orderBy(asc(objects.label))
+      .orderBy(asc(objects.label), asc(objects.id))
       .limit(page.limit)
       .offset(page.offset);
-    return c.json({ items, limit: page.limit, offset: page.offset });
+    const total = await getDb().$count(objects, and(...conds));
+    return c.json({ items, total, limit: page.limit, offset: page.offset });
   });
 
   r.get('/:oid', requireAuth, requireRole(ALL_ROLES), async (c) => {

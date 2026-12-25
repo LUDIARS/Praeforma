@@ -48,6 +48,8 @@ const Table& project_constraints();
 const Table& spec_fragments();
 const Table& data_designs();
 const Table& project_visuals();
+//画像の中身 (data_url、1 枚 4 MiB まで) を除いた列。一覧と、中身を使わない読み取り用
+const Table& project_visual_meta();
 const Table& ux_scenarios();
 const Table& ux_use_cases();
 const Table& ux_canvases();

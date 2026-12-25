@@ -221,7 +221,7 @@ reference-content
 | `layout_object` | `layoutObjectId` |
 | `state` | `state` ([指摘の状態](#指摘の状態))。決めた値でなくても拒否せず、0 件になる |
 
-応答は `{ items, limit, offset }`。固有のエラーは無い。
+応答は `{ items, total, limit, offset }` で、`total` は絞り込みに当たる全体の件数。並びは作った新しい順で、同じ時刻なら `id` の降順。固有のエラーは無い。
 
 | 入力・状況 | 期待結果 |
 |---|---|

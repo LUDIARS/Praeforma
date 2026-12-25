@@ -95,6 +95,14 @@ std::size_t column_index(const db::Table& table, std::string_view key) {
 
 std::string json_text(const Json& value) { return value.is_string() ? value.get<std::string>() : std::string(); }
 
+//絞り込みに当たる全体の件数 (ページを最後まで読む側が、終わりを見分けるため)
+int count_rows(Connection& db, const db::Table& table, const std::string& where, std::initializer_list<std::string> values) {
+	auto stmt = db.prepare("SELECT count(*)::int FROM \"" + table.name + "\" " + where);
+	int i = 1;
+	for (const auto& value : values) stmt.bind_text(i++, value);
+	return stmt.first([](const db::Row& row) { return std::stoi(std::string(row.text(0))); }).value_or(0);
+}
+
 //projects.ts: GET / (自分が member の project)
 Reply list_projects(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
@@ -268,7 +276,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 			const std::string where = domain.empty()
 				? "WHERE (\"project_id\" = ? AND \"deleted_at\" IS NULL)"
 				: "WHERE (\"project_id\" = ? AND \"deleted_at\" IS NULL AND \"domain_id\" = ?)";
-			auto stmt = db.prepare(sql(tables::objects(), where + " ORDER BY \"label\" ASC LIMIT ? OFFSET ?"));
+			auto stmt = db.prepare(sql(tables::objects(), where + " ORDER BY \"label\" ASC, \"id\" ASC LIMIT ? OFFSET ?"));
 			int i = 1;
 			stmt.bind_text(i++, pid);
 			if (!domain.empty()) stmt.bind_text(i++, domain);
@@ -276,6 +284,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 			bind_number(stmt, i++, page.offset);
 			Json body = Json::object();
 			body["items"] = all_rows(stmt, tables::objects());
+			body["total"] = domain.empty() ? count_rows(db, tables::objects(), where, { pid }) : count_rows(db, tables::objects(), where, { pid, domain });
 			body["limit"] = page.limit;
 			body["offset"] = page.offset;
 			return json_reply(body);
@@ -356,7 +365,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 			const std::string where = status.empty()
 				? "WHERE (\"project_id\" = ? AND \"deleted_at\" IS NULL)"
 				: "WHERE (\"project_id\" = ? AND \"deleted_at\" IS NULL AND \"status\" = ?)";
-			auto stmt = db.prepare(sql(tables::specs(), where + " ORDER BY \"updated_at\" DESC LIMIT ? OFFSET ?"));
+			auto stmt = db.prepare(sql(tables::specs(), where + " ORDER BY \"updated_at\" DESC, \"id\" DESC LIMIT ? OFFSET ?"));
 			int i = 1;
 			stmt.bind_text(i++, pid);
 			if (!status.empty()) stmt.bind_text(i++, status);
@@ -364,6 +373,7 @@ std::vector<portus::RouteDef> read_core_routes(const AppContext& app) {
 			bind_number(stmt, i++, page.offset);
 			Json body = Json::object();
 			body["items"] = all_rows(stmt, tables::specs());
+			body["total"] = status.empty() ? count_rows(db, tables::specs(), where, { pid }) : count_rows(db, tables::specs(), where, { pid, status });
 			body["limit"] = page.limit;
 			body["offset"] = page.offset;
 			return json_reply(body);

@@ -71,7 +71,7 @@ status: current
 ## ページ
 
 `limit` は既定 50、上限 200 (超えた分は 200 に丸める)。`offset` は既定 0。どちらも整数で渡す
-(小数は 400)。応答は `{ items, limit, offset }` を基本とする。
+(小数は 400)。応答は `{ items, limit, offset }` を基本とし、全体の件数を返す API は `total` を足す。
 違う形の API は、その節に書く。
 
 ## 版の食い違いの検出

@@ -1,7 +1,8 @@
 import React from 'react';
 import { useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type LayoutObject, type PfObject, type Domain } from '../lib/api.ts';
+import { api, type ApiError, type LayoutObject, type PfObject, type Domain } from '../lib/api.ts';
+import { placementInputs } from '../lib/placement-inputs.ts';
 import { PlacementCanvas, type PlacementItem, type PlacementState, type WirePartKind } from '../components/PlacementCanvas.tsx';
 import { Preview3D } from '../components/Preview3D.tsx';
 
@@ -17,6 +18,14 @@ const PARTS: Array<{ kind: WirePartKind; label: string; color: string; sx: numbe
   { kind: 'toggle', label: 'Toggle', color: '#f59e0b', sx: 1.4, sy: 0.6 },
   { kind: 'listbox', label: 'List box', color: '#14b8a6', sx: 3.5, sy: 3 },
 ];
+
+function placementSaveError(error: unknown): string {
+  const { status, body } = error as ApiError;
+  const code = (body as { error?: string } | null)?.error;
+  if (status === 403) return '保存できませんでした。鍵の付いた配置を動かしたか、編集する権限がありません。変更はこの画面に残っています。';
+  if (code === 'reference_conflict') return '保存できませんでした。消した配置を、フィードバックか遷移が使っています。変更はこの画面に残っています。';
+  return '保存できませんでした。変更はこの画面に残っています。時間をおいてやり直してください。';
+}
 
 export function LayoutEditorPage(): React.ReactElement {
   const { pid, lid } = useParams();
@@ -64,12 +73,12 @@ export function LayoutEditorPage(): React.ReactElement {
     setState({
       items: layoutQ.data.layout_objects.map((p) => ({
         id: p.id,
-        objectId: p.object_id,
+        objectId: p.objectId,
         x: p.position[0] ?? 0,
         y: p.position[1] ?? 0,
         sx: p.scale[0] ?? 1,
         sy: p.scale[1] ?? 1,
-        lock: p.lock_transform,
+        lock: p.lockTransform,
       })),
       selectedId: null,
     });
@@ -213,16 +222,7 @@ export function LayoutEditorPage(): React.ReactElement {
 
   const saveM = useMutation({
     mutationFn: async () => {
-      const items = state.items.map((it, index) => ({
-        id: it.id.startsWith('tmp_') ? undefined : it.id,
-        object_id: it.objectId,
-        position: [it.x, it.y, 0],
-        rotation: [0, 0, 0],
-        scale: [it.sx, it.sy, 1],
-        lock_transform: it.lock,
-        ordinal: index,
-      }));
-      return api.putLayoutObjects(pid!, lid!, items);
+      return api.putLayoutObjects(pid!, lid!, placementInputs(state.items, layoutQ.data?.layout_objects ?? []));
     },
     onSuccess: () => {
       setDirty(false);
@@ -302,6 +302,8 @@ export function LayoutEditorPage(): React.ReactElement {
           </button>
         </div>
       </div>
+
+      {saveM.error ? <p role="alert" className="err-text">{placementSaveError(saveM.error)}</p> : null}
 
       <div className="wireframe-layout">
         <aside className="panel wireframe-side">

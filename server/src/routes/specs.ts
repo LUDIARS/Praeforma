@@ -119,10 +119,11 @@ export function makeSpecRouter(onChange: MaterialChangeListener = ignoreMaterial
       .select()
       .from(specs)
       .where(and(...conds))
-      .orderBy(desc(specs.updatedAt))
+      .orderBy(desc(specs.updatedAt), desc(specs.id))
       .limit(page.limit)
       .offset(page.offset);
-    return c.json({ items, limit: page.limit, offset: page.offset });
+    const total = await getDb().$count(specs, and(...conds));
+    return c.json({ items, total, limit: page.limit, offset: page.offset });
   });
 
   r.get('/:sid', requireAuth, requireRole(ALL_ROLES), async (c) => {

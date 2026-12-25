@@ -160,9 +160,9 @@ export function ProjectShowPage(): React.ReactElement {
               {membersQ.data?.items.map((m) => (
                 <li key={m.id} className="item-row">
                   <div className="label">
-                    {m.display_name ?? m.user_id} <span className="role-badge">{m.role}</span>
+                    {m.displayName ?? m.userId} <span className="role-badge">{m.role}</span>
                   </div>
-                  <div className="meta">{m.user_id}</div>
+                  <div className="meta">{m.userId}</div>
                 </li>
               ))}
             </ul>
@@ -205,7 +205,7 @@ export function ProjectShowPage(): React.ReactElement {
             {layoutsQ.data?.items.map((l) => (
               <li key={l.id} className="item-row" data-focus={l.name}>
                 <Link to={`/projects/${pid}/layouts/${l.id}`}>{l.name}</Link>
-                <div className="meta">{l.kind} {l.is_default && '(default)'}</div>
+                <div className="meta">{l.kind} {l.isDefault && '(default)'}</div>
               </li>
             ))}
           </ul>
