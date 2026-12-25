@@ -441,6 +441,8 @@ Reply save_scene(Connection& db, const std::string& pid, const std::string& lid,
 
 bool zod_datetime_offset(const std::string& s) { return timestamp(s); }
 
+Json load_required_parts(Connection& db, const std::string& pid, const std::string& lid) { return parts(db, pid, lid); }
+
 bool persist_scene(Connection& db, const std::string& lid, const std::string& pid, const Json& document, double expected, const std::string& now) {
 	const std::string live = "SELECT l.id FROM layouts l JOIN projects p ON p.id=l.project_id WHERE l.id=? AND "
 							 "l.project_id=? AND l.deleted_at IS NULL AND p.deleted_at IS NULL";

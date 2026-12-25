@@ -1,6 +1,5 @@
 // Domain: spec-authoring
 #include "pf/routes/generation.hpp"
-#include "pf/routes/generation_prompts.hpp"
 #include "pf/routes/fragment_core.hpp"
 
 #include <cmath>
@@ -11,6 +10,7 @@
 #include "lapilli/js_math.hpp"
 #include "lapilli/json.hpp"
 #include "lapilli/text.hpp"
+#include "pf/areas/a11_structure/stages.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/db/schema.hpp"
 #include "pf/events/management.hpp"
@@ -1014,7 +1014,7 @@ Reply list_versions(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body);
 }
 
-zod::SchemaPtr reconstruction_schema() {
+zod::SchemaPtr make_plan_schema() {
 	using namespace zod;
 	auto change = object({{"specId", nullable(string())},
 						  {"domainId", string()->min(1)},
@@ -1044,11 +1044,10 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 	enforce_body_limit(ctx, external ? 4 * 1024 * 1024 : 32768);
 	require_live_project(*lease, pid);
 	require_edit(role, version_edit_roles());
-	static const auto plan_schema = reconstruction_schema();
 	Json data;
 	if (external) {
 		static const auto schema =
-			object({{"fragmentIds", array(string()->min(1), 1, 500)}, {"plan", plan_schema}})->strict();
+			object({{"fragmentIds", array(string()->min(1), 1, 500)}, {"plan", make_plan_schema()}})->strict();
 		data = parse_body(ctx, *schema, "invalid_reconstruction");
 	} else if (!lapilli::text::js_trim(ctx.body).empty()) {
 		auto body = request_json(ctx);
@@ -1062,42 +1061,18 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 	static generation::Active active;
 	generation::Guard guard(active, pid, "reconstruction_busy");
 	auto material = reconstruction_material(*lease, pid, field(data, "sprintId"), field(data, "fragmentIds"));
-	if (!external && material.at("fragments").empty())
-		throw AppError::bad_request("no_pending_fragments");
-	if (material.at("domains").empty() && (!external || !data.at("plan").at("changes").empty()))
-		throw AppError::bad_request("domain_required");
-	Json plan;
-	if (external)
-		plan = data.at("plan");
-	else {
-		auto input = lapilli::json::stringify(material);
-		if (lapilli::text::js_length(input) > 180000)
-			throw AppError("reconstruction_material_too_large", 413);
-		const LlmSlot slot;
+	if (!external) {
+		//段5 の組み立ての段を、今の口の順に呼ぶ (断片が無い、ドメインが無い、の順で断る)
+		structure::require_fragments(material);
+		structure::require_domains(material);
 		lease.give_back();
-		auto raw = generation::run(slot, generation::Mode::reconstruction, prompts::reconstruction + input, app);
-		Json value;
-		try {
-			value = generation::extract(raw);
-		} catch (const AppError&) {
-			throw AppError("invalid_reconstruction_response", 502);
-		}
-		auto parsed = safe_parse(*plan_schema, &value);
-		if (!parsed.success())
-			throw AppError("invalid_reconstruction_response", 502);
-		plan = *parsed.data;
-		lease = open_db(app);
+		return json_reply(Json{{"proposal", structure::propose(app, pid, material)}}, 201);
 	}
+	const Json& plan = data.at("plan");
+	if (!plan.at("changes").empty())
+		structure::require_domains(material);
 	validate_reconstruction(material, plan);
-	auto id = new_ulid();
-	Json proposal = {{"id", id}, {"material", material}, {"plan", plan}, {"confirmedVersion", nullptr}};
-	if (external)
-		proposal["fragmentScope"] = data.at("fragmentIds");
-	expect_affected(*lease,
-					"INSERT INTO spec_reconstructions(id,project_id,payload) SELECT ?,id,?::jsonb FROM projects WHERE id=? "
-					"AND deleted_at IS NULL",
-					{id, lapilli::json::stringify(proposal), pid});
-	return json_reply(Json{{"proposal", proposal}}, 201);
+	return json_reply(Json{{"proposal", save_reconstruction(*lease, pid, material, plan, &data.at("fragmentIds"))}}, 201);
 }
 
 Reply pending_reconstruction(const AppContext& app, RequestContext& ctx) {
@@ -1218,6 +1193,20 @@ Json load_reconstruction_material(Connection& db, const std::string& pid, const 
 	return reconstruction_material(db, pid, sprint_id, fragment_ids);
 }
 Json load_spec_head(Connection& db, const std::string& pid) { return head_json(read_spec_head(db, pid)); }
+
+const zod::Schema& reconstruction_plan_schema() {
+	static const auto schema = make_plan_schema();
+	return *schema;
+}
+void check_reconstruction_plan(const Json& material, const Json& plan) { validate_reconstruction(material, plan); }
+Json save_reconstruction(Connection& db, const std::string& pid, const Json& material, const Json& plan, const Json* scope) {
+	const std::string id = new_ulid();
+	Json proposal = {{"id", id}, {"material", material}, {"plan", plan}, {"confirmedVersion", nullptr}};
+	if (scope) proposal["fragmentScope"] = *scope;
+	expect_affected(db, "INSERT INTO spec_reconstructions(id,project_id,payload) SELECT ?,id,?::jsonb FROM projects WHERE id=? AND deleted_at IS NULL",
+		{ id, lapilli::json::stringify(proposal), pid });
+	return proposal;
+}
 
 std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 	std::vector<portus::RouteDef> r;

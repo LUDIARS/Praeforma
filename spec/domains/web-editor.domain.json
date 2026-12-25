@@ -18,6 +18,9 @@
   "templateRules": [],
   "membership": [
     {
+      "pathPattern": "(^|/)server/src/lib/__tests__/placement-inputs\\.test\\.ts$"
+    },
+    {
       "pathPattern": "(^|/)web/(?!src/(?:components/flow/|pages/ScreenFlowPage\\.tsx$|lib/screen-flow-api\\.ts$|styles/screen-flow\\.css$))(?:.*/)?[^/]+$"
     }
   ]

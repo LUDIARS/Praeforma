@@ -28,6 +28,8 @@ git submodule update --init lib/lapilli
 cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native
 ctest --test-dir build-native --output-on-failure
+# DB を使う C++ のテスト (DB_TEST_CASE)。使い捨ての Postgres を立てて渡す
+node native/tests/db-tests.mjs --bin build-native [--pg-bindir /usr/lib/postgresql/16/bin]
 
 # Node 版との応答突き合わせ (npm ci と npm run build:web の後)。使い捨ての Postgres クラスタを立てて migration を当てる
 node native/tests/parity/local-parity.mjs --native build-native/praeforma-native [--pg-bindir /usr/lib/postgresql/16/bin]

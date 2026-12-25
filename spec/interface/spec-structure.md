@@ -13,7 +13,8 @@ status: current
 [fragment-cleanup-todo.md](../feature/fragment-cleanup-todo.md)、[scene-map.md](../feature/scene-map.md) にある。
 
 各節に書いていない項目とエラーは [共通の決まり](api/README.md) に従う。口の `…` は `/api/projects/{pid}` を指す。
-実装は `native/src/pf/routes/fragment_core.cpp`。
+実装は `native/src/pf/routes/fragment_core.cpp`。体系の組み立ての段は `native/src/pf/areas/a11_structure/stages.cpp` にあり、
+今の口 `POST …/spec-versions/reconstructions` もその段を呼ぶ。
 
 **体系は案であり、人が確定するまで仕様は変わらない。** 案を作る API は、案を保存して終わる。仕様を書き換えるのは
 [`spec.proposal.confirm`](#specproposalconfirm) と [`spec.proposal.decide`](#specproposaldecide) だけで、どちらも人の操作で呼ぶ。
