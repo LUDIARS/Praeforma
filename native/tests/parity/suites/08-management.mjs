@@ -66,9 +66,9 @@ async function ccFlow(kit) {
   await ccSend('layout', { target_kind: 'layout', target_id: title.id }, 201);
   await pause();
   await ccSend('transition', { target_kind: 'transition', target_id: tap.id }, 201);
-  // 前の版の Concordia の形も読む。同じ run は一意制約で 500
+  // 前の版の Concordia の形も読む。同じ run は一意制約で 409
   state.invoke = (res) => replyJson(res, 200, { run_id: 'run-1' });
-  await ccSend('duplicate run', { target_kind: 'spec', target_id: 'S-1' }, 500);
+  await ccSend('duplicate run', { target_kind: 'spec', target_id: 'S-1' }, 409);
   // 相手の失敗
   const failures = [
     ['error json', 502, (res) => replyJson(res, 409, { error: 'busy', n: 1.50, deep: [null, true] })],

@@ -26,6 +26,7 @@ import { requireRole } from '../middleware/require-role.ts';
 import { fetchDomainOrganization } from '../lib/anatomia-domain-organization.ts';
 import { fetchStudioGraph, type AnatomiaGraphOptions } from '../lib/anatomia-graph/client.ts';
 import { AppError } from '../lib/errors.ts';
+import { isUniqueViolation } from '../lib/db-errors.ts';
 import { withWaitSlot } from '../lib/wait-slots.ts';
 import { analyzeLayoutImage, type ImageLayoutCandidate } from '../lib/ux-image-analysis.ts';
 import {
@@ -72,14 +73,6 @@ async function recordRunFailure(work: Promise<unknown>, analysisId: string): Pro
   } catch (e) {
     console.error(`[ux-design] failed to mark run ${analysisId} as error: ${String(e)}`);
   }
-}
-
-function isUniqueConflict(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const value = error as { code?: unknown; cause?: unknown };
-  return value.code === '23505'
-    || value.code === 'SQLITE_CONSTRAINT_UNIQUE'
-    || (value.cause !== error && isUniqueConflict(value.cause));
 }
 
 function asBoundarySnapshots(
@@ -356,7 +349,7 @@ export function makeUxDesignRouter(options: {
         decidedBy: identity.userId,
       });
     } catch (error) {
-      if (isUniqueConflict(error)) throw AppError.conflict('ux_boundary_already_decided');
+      if (isUniqueViolation(error)) throw AppError.conflict('ux_boundary_already_decided');
       throw error;
     }
     await recordAudit({ projectId: pid, actor: identity, action: 'ux_boundary.decide', targetKind: 'ux_boundary_proposal', targetId: proposalId, meta: { action: data.action, status: nextStatus } });
@@ -413,7 +406,7 @@ export function makeUxDesignRouter(options: {
       if (!rows[0]) throw AppError.internal('ux_evidence_insert_failed');
       created = rows[0];
     } catch (error) {
-      if (isUniqueConflict(error)) throw AppError.conflict('ux_evidence_already_recorded');
+      if (isUniqueViolation(error)) throw AppError.conflict('ux_evidence_already_recorded');
       throw error;
     }
     return c.json({ evidence: { ...created, isStale: false } }, 201);
@@ -457,7 +450,7 @@ export function makeUxDesignRouter(options: {
       if (!rows[0]) throw AppError.internal('ux_evidence_insert_failed');
       created = rows[0];
     } catch (error) {
-      if (isUniqueConflict(error)) throw AppError.conflict('ux_evidence_already_recorded');
+      if (isUniqueViolation(error)) throw AppError.conflict('ux_evidence_already_recorded');
       throw error;
     }
     return c.json({ evidence: { ...created, isStale: false } }, 201);

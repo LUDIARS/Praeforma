@@ -26,7 +26,7 @@ API を定める。要件は [domain-definition-links.md](../feature/domain-defi
 - 消した project を 404 `project_not_found` にするのは `domain.proposal.*` と `domain.membership.*` だけである。ほかの API は、
   メンバーなら消した project も読み書きできる。
 - 「要求の大きさ」が無い API の上限は、サービス全体の 16 MiB だけである。
-- `limit` と `offset` の小数は、400 ではなく 500 `internal_error` になる。
+- `limit` と `offset` の小数は、400 `invalid_limit` か `invalid_offset` になる。
 
 この領域で繰り返し使う形:
 
@@ -154,7 +154,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 400 | `domain_required` | `targets` に `domain` が一つも無い | 不可 | ドメインを足す |
 | 400 | `domain_not_available` | ドメインが無い、別の project のもの | 不可 | ドメインを読み直す |
 | 409 | `spec_code_exists` | 同じ `code` の仕様がある (消したものを含む) | 不可 | `code` を変える |
-| 500 | `internal_error` | 同じ `code` を同時に登録した。何も残らない | 不可 | 一覧を読み直し、`code` を変える |
+| 409 | `already_exists` | 同じ `code` を同時に登録した。何も残らない | 不可 | 一覧を読み直し、`code` を変える |
 
 `ref_id` には、同じ project の対象の番号を入れる。
 
@@ -265,7 +265,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 404 | `not_found` | 仕様が無い、消した、別の project | 不可 | 一覧を読み直す |
 | 400 | `acceptance_id_duplicated` | 同じ `id` が二度ある。元の条件は残る | 不可 | `id` を直す |
 | 409 | `acceptance_id_taken` | ほかの仕様の条件が、その `id` を使っている。元の条件は残る | 不可 | `id` を省くか、変える |
-| 500 | `internal_error` | 受け入れの結果がある条件を消す。元の条件は残る | 不可 | 結果のある条件は差し替えられない |
+| 409 | `reference_conflict` | 受け入れの結果がある条件を消す。元の条件は残る | 不可 | 結果のある条件は差し替えられない |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -338,7 +338,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 400 | `bad_body` | 要求の形が違う | 不可 | 要求を直す |
 | 400 | `domain_not_available` | 親が無い、別の project のもの | 不可 | 親を選び直す |
 | 409 | `domain_name_exists` | 同じ名前がある | 不可 | 名前を変える |
-| 500 | `internal_error` | 同じ名前を同時に登録した | 不可 | 一覧を読み直す |
+| 409 | `already_exists` | 同じ名前を同時に登録した | 不可 | 一覧を読み直す |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -364,7 +364,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 | 400 | `domain_parent_self` | 自分を親にした | 不可 | 親を選び直す |
 | 400 | `domain_not_available` | 親が無い、別の project のもの | 不可 | 親を選び直す |
 | 404 | `not_found` | ドメインが無い、別の project | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | 名前がほかのドメインと同じ | 不可 | 名前を変える |
+| 409 | `already_exists` | 名前がほかのドメインと同じ | 不可 | 名前を変える |
 
 自分を親にすることだけを拒み、二つ以上のドメインでできる輪は確かめない。
 
@@ -387,7 +387,7 @@ Actio は、検査を通した `spec` の項目と、`targets`、`acceptance` �
 
 | 状態 | `error` | 条件 | 再試行 | 復旧 |
 |---|---|---|---|---|
-| 500 | `internal_error` | そのドメインのオブジェクトがある (消したものを含む) | 不可 | オブジェクトを別のドメインへ移す。消したオブジェクトは移せない |
+| 409 | `reference_conflict` | そのドメインのオブジェクトがある (消したものを含む) | 不可 | オブジェクトを別のドメインへ移す。消したオブジェクトは移せない |
 
 | 入力・状況 | 期待結果 |
 |---|---|

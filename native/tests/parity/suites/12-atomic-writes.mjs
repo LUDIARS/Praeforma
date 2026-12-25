@@ -43,7 +43,7 @@ async function run(kit) {
   // 属性
   await put('attrs', `${P}/objects/${a.id}/attrs`, { attrs: [{ key: 'hp', value: 10 }, { key: 'mp', value: 5 }] }, 200);
   for (const [label, attrs, status] of [
-    ['fails on the second', [{ key: 'hp', value: 1 }, { key: NUL, value: 2 }], 500],
+    ['fails on the second', [{ key: 'hp', value: 1 }, { key: NUL, value: 2 }], 400],
     ['null value', [{ key: 'hp', value: 1 }, { key: 'mp', value: null }], 400],
     ['no value', [{ key: 'hp' }], 400],
     ['same key twice', [{ key: 'hp', value: 1 }, { key: 'hp', value: 2 }], 400],
@@ -51,13 +51,13 @@ async function run(kit) {
 
   // 仕様の対象
   for (const [label, targets, status] of [
-    ['fails on the second', [{ kind: 'object', ref_id: a.id }, { kind: 'object', ref_id: NUL }], 500],
+    ['fails on the second', [{ kind: 'object', ref_id: a.id }, { kind: 'object', ref_id: NUL }], 400],
     ['same target twice', [onDomain, onDomain], 400],
   ]) await refused('targets', () => put(`targets ${label}`, `${S}/targets`, { targets }, status));
 
   // 受け入れ条件
   for (const [label, items, status] of [
-    ['fails on the second', [{ text: '新' }, { text: NUL }], 500],
+    ['fails on the second', [{ text: '新' }, { text: NUL }], 400],
     ['same id twice', [{ id: 'x', text: '新' }, { id: 'x', text: '新 2' }], 400],
     ['id of another spec', [{ text: '新' }, { id: 'acc-other', text: '横取り' }], 409],
     ['no expression', [{ text: '新', level: 'event' }], 400],
@@ -65,7 +65,7 @@ async function run(kit) {
 
   // 仕様の登録
   for (const [label, extra, status] of [
-    ['fails on the acceptance', { acceptance: [{ text: '条件' }, { text: NUL }] }, 500],
+    ['fails on the acceptance', { acceptance: [{ text: '条件' }, { text: NUL }] }, 400],
     ['same target twice', { targets: [onDomain, onDomain] }, 400],
     ['no expression', { acceptance: [{ text: '条件', level: 'assertion' }] }, 400],
   ]) await refused('specs', () => post(`spec ${label}`, `${P}/specs`, { code: 'S-3', title: '半端', targets: [onDomain], ...extra }, status));
@@ -76,7 +76,7 @@ async function run(kit) {
   const placed = JSON.parse((await put('placements', L, { items: [{ object_id: a.id, ordinal: 0 }, { object_id: b.id, ordinal: 1 }] }, 200)).body).layout_objects;
   const keepA = { id: placed[0].id, object_id: a.id, position: [9, 9, 9] };
   for (const [label, items, status] of [
-    ['fails on the second', [keepA, { object_id: c.id, ordinal: LATE }], 500],
+    ['fails on the second', [keepA, { object_id: c.id, ordinal: LATE }], 400],
     ['same new object twice', [keepA, { object_id: c.id }, { object_id: c.id }], 400],
     ['new one of a kept object', [keepA, { object_id: a.id }], 400],
   ]) await refused('placements', () => put(`placements ${label}`, L, { items }, status));
@@ -89,7 +89,7 @@ async function run(kit) {
   const R = `${P}/acceptance/runs/${run.id}/results`;
   await post('results', R, { results: items.map((i) => ({ acceptance_id: i.id, status: 'pass' })) }, 200);
   const failed = (extra) => items.map((i, n) => ({ acceptance_id: i.id, status: 'fail', ...(n === 1 ? extra : {}) }));
-  await refused('results', () => post('results fails on the second', R, { results: failed({ error_message: NUL }) }, 500));
+  await refused('results', () => post('results fails on the second', R, { results: failed({ error_message: NUL }) }, 400));
   await refused('results', () => post('results same condition twice', R, { results: [...failed({}), failed({})[0]] }, 400));
 
   // 同じ版を読んだ人たちが同時に保存する。応答の順は決まらないので、記録せずに数だけを見る

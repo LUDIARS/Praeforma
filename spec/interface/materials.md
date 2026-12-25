@@ -221,7 +221,7 @@ reference-content
 | `layout_object` | `layoutObjectId` |
 | `state` | `state` ([指摘の状態](#指摘の状態))。決めた値でなくても拒否せず、0 件になる |
 
-応答は `{ items, limit, offset }`。`limit` か `offset` に小数を入れると 500 `internal_error` になる。固有のエラーは無い。
+応答は `{ items, limit, offset }`。固有のエラーは無い。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -461,7 +461,7 @@ Unity の拡張は `Origin` を付けないので、個人用モードでは 403
 | 項目 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `storage_url` | 文字列 | 必須 | 空、null、0、偽でなければ通る。形は見ない |
-| `size_bytes` | 整数 | 任意 | 整数でなければ 500。**省くと null で上書きする** |
+| `size_bytes` | 整数 | 任意 | 整数でなければ 400 `invalid_value`。**省くと null で上書きする** |
 | `checksum_sha256` | 文字列 | 任意 | 形は見ない。**省くと null で上書きする** |
 
 応答は `{ asset }`。
@@ -470,7 +470,7 @@ Unity の拡張は `Origin` を付けないので、個人用モードでは 403
 |---|---|---|---|---|
 | 400 | `storage_url_required` | `storage_url` が無い、本文が JSON でない | 不可 | 要求を直す |
 | 404 | `not_found` | 素材が無い | 不可 | 一覧を読み直す |
-| 500 | `internal_error` | `size_bytes` が整数でない | 不可 | 要求を直す |
+| 400 | `invalid_value` | `size_bytes` が整数でない | 不可 | 要求を直す |
 
 | 入力・状況 | 期待結果 |
 |---|---|

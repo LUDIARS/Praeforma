@@ -30,6 +30,7 @@ import { AppError } from '../lib/errors.ts';
 import { withWaitSlot } from '../lib/wait-slots.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { publishManagementChange } from '../lib/management-events.ts';
+import { databaseRefusal } from '../lib/db-errors.ts';
 import { chatOnce } from '../lib/llm.ts';
 import { loadExportModel } from '../lib/export/load-model.ts';
 import type { ExportModel } from '../lib/export/model.ts';
@@ -148,6 +149,7 @@ async function runTurn(
   const userId = ulid();
   await db.insert(specMessages).values({ id: userId, conversationId, role: 'user', content: userMessage, proposals: [] });
 
+  const assistantId = ulid();
   let reply: ConversationReply;
   try {
     const model = await loadExportModel(pid);
@@ -164,6 +166,13 @@ async function runTurn(
     });
     const { raw, text } = await chatOnce(claudeBin, prompt);
     reply = normalizeReply(raw, text);
+    await db.insert(specMessages).values({
+      id: assistantId,
+      conversationId,
+      role: 'assistant',
+      content: reply.content,
+      proposals: reply.proposals,
+    });
   } catch (e) {
     // 返答を得られなかった往復は履歴に残さない (次回プロンプトが片側だけの会話になる)。
     try {
@@ -171,16 +180,10 @@ async function runTurn(
     } catch {
       /* best effort */
     }
+    // 保存できない文字 (NUL など) は、 要求ではなく返答の誤り
+    if (databaseRefusal(e)?.status === 400) throw new AppError('llm_bad_json', 502, { reason: 'unsupported_text' });
     throw e;
   }
-  const assistantId = ulid();
-  await db.insert(specMessages).values({
-    id: assistantId,
-    conversationId,
-    role: 'assistant',
-    content: reply.content,
-    proposals: reply.proposals,
-  });
   await db.update(specConversations).set({ updatedAt: new Date() }).where(eq(specConversations.id, conversationId));
   return { userId, assistantId, content: reply.content, proposals: reply.proposals };
 }

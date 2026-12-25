@@ -85,9 +85,9 @@ TEST_CASE("ドメイン候補の検査") {
 TEST_CASE("失敗の文言は String(error) と同じ") {
 	CHECK_EQ(error_string(std::runtime_error("postgres: ERROR:  duplicate key value violates unique constraint \"x\"\nDETAIL:  Key (a)=(b) already exists.")),
 		std::string("error: duplicate key value violates unique constraint \"x\""));
-	CHECK(is_unique_violation(std::runtime_error("postgres: ERROR:  Duplicate key")));
+	CHECK(pf::db::is_unique_violation(pf::db::PgError("postgres: FEHLER:  doppelter Schluesselwert", "23505")));
 	//DETAIL に出る利用者の値では判定しない
-	CHECK(!is_unique_violation(std::runtime_error("postgres: ERROR:  check failed\nDETAIL:  Failing row contains (unique).")));
+	CHECK(!pf::db::is_unique_violation(pf::db::PgError("postgres: ERROR:  check failed\nDETAIL:  Failing row contains (unique).", "23514")));
 	CHECK_EQ(error_string(JsTypeError("label.slice")), std::string("TypeError: label.slice is not a function"));
 	const Json number = 5;
 	CHECK_EQ(thrown([&] { slice_head(&number, 1, "x"); }), std::string("TypeError: x is not a function"));

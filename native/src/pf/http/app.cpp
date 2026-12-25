@@ -29,7 +29,7 @@ portus::Json health_body(const AppContext& app) {
 		{ "service", "praeforma" },
 		{ "version", app.version },
 		{ "port", app.config.port },
-		{ "db", app.db.ok ? "connected" : "down" },
+		{ "db", app.db.ok && (!app.db_monitor || app.db_monitor->reachable()) ? "connected" : "down" },
 		{ "storage", "postgres" },
 		//繋がらない理由は main.cpp が起動時のログに出す。認証なしの口なので、接続先を含みうる文言は返さない (RULE_SRE.md §2.1)
 		{ "localMode", app.config.local_mode },

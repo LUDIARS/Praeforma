@@ -1,6 +1,7 @@
 // Domain: native-server
 #include "pf/http/middleware.hpp"
 
+#include "pf/db/pg.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
 #include "pf/http/responses.hpp"
@@ -61,6 +62,18 @@ portus::Middleware local_cors(const AppConfig& config) {
 	};
 }
 
+std::optional<AppError> database_refusal(const std::exception& e) {
+	const auto* pg = dynamic_cast<const db::PgError*>(&e);
+	if (!pg) return std::nullopt;
+	const std::string& state = pg->sqlstate();
+	if (state == "23505") return AppError::conflict("already_exists");
+	if (state == "23503") return AppError::conflict("reference_conflict");
+	if (state == "40001" || state == "40P01") return AppError::conflict("write_conflict");
+	//読めない値、範囲を超えた数、NUL などの使えない文字
+	if (state == "22P02" || state == "22003" || state == "22021" || state == "22P05") return AppError::bad_request("invalid_value");
+	return std::nullopt;
+}
+
 portus::Middleware app_errors(portus::Logger log) {
 	return [log](portus::RequestContext& ctx, const portus::Next& next) -> portus::Reply {
 		try {
@@ -69,6 +82,10 @@ portus::Middleware app_errors(portus::Logger log) {
 			return json_reply(e.to_json(), e.status());
 		} catch (const std::exception& e) {
 			//値や SQL の引数は出さない (例外の文と経路だけ)
+			if (const auto refused = database_refusal(e)) {
+				log.warn("[refused by the database]", portus::Json::object({ { "path", ctx.path }, { "err", std::string(e.what()) } }));
+				return json_reply(refused->to_json(), refused->status());
+			}
 			log.error("[unhandled]", portus::Json::object({ { "path", ctx.path }, { "err", std::string(e.what()) } }));
 			return json_reply(lapilli::Json{ { "error", "internal_error" } }, 500);
 		}

@@ -13,6 +13,7 @@ import { layouts, layoutObjects } from '../db/schema/layout.ts';
 import { specs, specTargets, specAcceptance } from '../db/schema/spec.ts';
 import { transitions, type Proposal } from '../db/schema/screen-flow.ts';
 import { AppError } from './errors.ts';
+import { isUniqueViolation } from './db-errors.ts';
 import { insertTransition, TRIGGER_PATTERN } from '../routes/transitions.ts';
 
 export interface AppliedResult {
@@ -60,7 +61,7 @@ async function ensureUiDomain(pid: string): Promise<string> {
   } catch (e) {
     // read-then-insert なので、 UI 要素を続けて作ると uq_domains_project_name で衝突しうる。
     // 衝突は「誰かが先に作った」なのでそれを使う。
-    if (!/unique|duplicate/i.test(String(e))) throw e;
+    if (!isUniqueViolation(e)) throw e;
     const [existing] = await getDb()
       .select({ id: domains.id })
       .from(domains)
@@ -158,7 +159,7 @@ async function applySpec(pid: string, userId: string, p: Extract<Proposal, { kin
       ]);
       return sid;
     } catch (e) {
-      if (attempt >= SPEC_CODE_ATTEMPTS || !/unique|duplicate/i.test(String(e))) throw e;
+      if (attempt >= SPEC_CODE_ATTEMPTS || !isUniqueViolation(e)) throw e;
     }
   }
 }

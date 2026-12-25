@@ -37,7 +37,9 @@ status: current
 要求の項目は無い。応答は
 `{ ok: true, service: "praeforma", version, port, db ("connected" か "down"), storage: "postgres", localMode }`。
 
-- **`db` は起動の時の結果で、後から切れても変わらない。** `ok` は常に `true`、状態は常に 200 で、DB が使えないことは番号に出ない。
+- `db` は、裏で 5 秒ごとに確かめた最後の結果 (1 回は 2 秒で諦める)。要求のたびには確かめないので、DB が遅くても応答は遅れない。
+- `ok` は常に `true`、状態は常に 200。この口が答えるのは「このサービスが応答できるか」だけで、DB が使えないことは番号に出ない (AIFormat `RULE_SRE.md` 2.2)。
+- DB に繋がらずに起動したときは、DB が戻っても `down` のまま。ほかの口も、再起動するまで 500 `db_unavailable` で断る。
 - 認証の無い口なので、DB に繋がらない理由は返さない。理由は起動の時のログにある。
 
 固有のエラーは無い。
@@ -45,6 +47,7 @@ status: current
 | 入力・状況 | 期待結果 |
 |---|---|
 | DB に繋がらずに起動した | 200 `ok: true`、`db: "down"` |
+| 動いている間に DB が止まる | およそ 7 秒までに `db: "down"`。戻れば `connected` に変わる |
 | 個人用モードで、許可していない `Origin` から読む | 403 `local_origin_rejected` |
 
 ## auth.identity.read
@@ -235,7 +238,7 @@ status: current
 | 入力・状況 | 期待結果 |
 |---|---|
 | 同じ利用者を二度足す | 二度目は 409 |
-| 同じ利用者を同時に二度足す | 一方は 201、もう一方は 409 か 500 `internal_error`。メンバーは一つ |
+| 同じ利用者を同時に二度足す | 一方は 201、もう一方は 409。メンバーは一つ |
 
 ## project.member.update
 

@@ -163,10 +163,10 @@ async function conversations(kit) {
   await cli.missing(() => begin('cli missing for a new conversation', 'project', 'x', 503));
   cli.next('');
   await post('empty reply', M, { message: '空の返答' });
-  await kit.request('NUL in the message', { method: 'POST', path: M, raw: '{"message":"a\\u0000b"}', status: 500 });
+  await kit.request('NUL in the message', { method: 'POST', path: M, raw: '{"message":"a\\u0000b"}', status: 400 });
   cli.next('{"content":"a\\u0000b"}');
-  await post('NUL in the reply', M, { message: '発言だけ残る' }, 500);
-  await kit.request('lone surrogate in the message', { method: 'POST', path: M, raw: '{"message":"a\\ud83db"}', status: 500 });
+  await post('NUL in the reply', M, { message: '発言だけ残る' }, 502);
+  await kit.request('lone surrogate in the message', { method: 'POST', path: M, raw: '{"message":"a\\ud83db"}', status: 502 });
 
   // ── Anatomia の失敗は「未設定」と言わない ──
   cli.says('続き', []);
@@ -289,7 +289,7 @@ async function proposals(kit) {
   await post('no flag', {}, 400);
   await post('text flag', { includeAnatomia: 'true' }, 400);
   await post('extra key', { includeAnatomia: true, more: 1 }, 400);
-  await kit.request('body too large', { method: 'POST', path: D, raw: `{"includeAnatomia":false${' '.repeat(1024)}}`, status: 500 });
+  await kit.request('body too large', { method: 'POST', path: D, raw: `{"includeAnatomia":false${' '.repeat(1024)}}`, status: 413 });
   await run('no core domain', 409);
   await run('no core domain and no repo', 409, true);
   await get('repo unset', 409, '?includeAnatomia=true');

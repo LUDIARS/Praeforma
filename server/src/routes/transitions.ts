@@ -16,6 +16,7 @@ import { type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
 import { AppError } from '../lib/errors.ts';
+import { isUniqueViolation } from '../lib/db-errors.ts';
 import { recordAudit } from '../lib/audit.ts';
 
 const ALL_ROLES: readonly ProjectRole[] = ['owner', 'planner', 'designer', 'programmer', 'reviewer', 'viewer'];
@@ -84,7 +85,7 @@ export async function insertTransition(
       ordinal: data.ordinal,
     });
   } catch (e) {
-    if (/unique|duplicate/i.test(String(e))) throw AppError.conflict('transition_exists');
+    if (isUniqueViolation(e)) throw AppError.conflict('transition_exists');
     throw e;
   }
   return id;
@@ -171,7 +172,7 @@ export function makeTransitionRouter(): Hono {
       written = await getDb().update(transitions).set(patch)
         .where(and(eq(transitions.id, tid), eq(transitions.version, before.version))).returning({ id: transitions.id });
     } catch (e) {
-      if (/unique|duplicate/i.test(String(e))) throw AppError.conflict('transition_exists');
+      if (isUniqueViolation(e)) throw AppError.conflict('transition_exists');
       throw e;
     }
     if (written.length === 0) {

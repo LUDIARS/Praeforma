@@ -922,9 +922,7 @@ bool run_transition_write(db::Statement& stmt) {
 	try {
 		return stmt.first([](const db::Row&) { return true; }).has_value();
 	} catch (const std::runtime_error& e) {
-		std::string message = e.what();
-		std::transform(message.begin(), message.end(), message.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		if (message.find("unique") != std::string::npos || message.find("duplicate") != std::string::npos)
+		if (db::is_unique_violation(e))
 			throw AppError::conflict("transition_exists");
 		throw;
 	}
@@ -1068,9 +1066,7 @@ std::string ensure_ui_domain(Connection& db, const std::string& pid) {
 	try {
 		insert.run();
 	} catch (const std::runtime_error& e) {
-		std::string message = e.what();
-		std::transform(message.begin(), message.end(), message.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		if (message.find("unique") == std::string::npos && message.find("duplicate") == std::string::npos) throw;
+		if (!db::is_unique_violation(e)) throw;
 		if (const auto existing = find()) return *existing;
 		throw;
 	}

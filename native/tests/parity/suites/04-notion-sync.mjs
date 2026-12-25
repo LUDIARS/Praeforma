@@ -175,7 +175,7 @@ async function settings(kit) {
   for (const [name, body] of Object.entries(invalid)) await p.call(`invalid: ${name}`, 'PUT', '', 400, { body });
   await p.call('invalid: not JSON', 'PUT', '', 400, { raw: '{' });
   await p.call('invalid: empty', 'PUT', '', 400);
-  await p.call('body limit', 'PUT', '', 500, { body: { ...valid, team: 'x'.repeat(4096) } });
+  await p.call('body limit', 'PUT', '', 413, { body: { ...valid, team: 'x'.repeat(4096) } });
   await p.call('compact upper id with prefix', 'PUT', '', 200, { body: { ...valid, dataSourceId: ` collection://${board(1).replaceAll('-', '').toUpperCase()} `, team: ` ${'😀'.repeat(50)} ` } });
   await p.call('replace', 'PUT', '', 200, { body: valid });
   await p.run('empty board');

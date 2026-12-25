@@ -200,7 +200,7 @@ export default [
       const anatomia = await fakeUpstream((req, res) => replyJson(res, 200, { views: [] }));
       const cli = fakeCli(work, 'claude', async () => {
         const fs = require('node:fs');
-        while (!fs.existsSync(process.argv[1] + '.go')) await new Promise((ok) => setTimeout(ok, 20));
+        for (let i = 0; i < 3000 && !fs.existsSync(process.argv[1] + '.go'); i += 1) await new Promise((ok) => setTimeout(ok, 20));
         return { err: 'stop', code: 7 };
       });
       return { cli, release: `${cli.bin}.go`, env: { PRAEFORMA_CLAUDE_BIN: cli.bin, PRAEFORMA_ANATOMIA_URL: anatomia.url }, cleanup: anatomia.close };

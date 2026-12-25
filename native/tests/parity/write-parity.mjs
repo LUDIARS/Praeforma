@@ -751,7 +751,7 @@ const steps = [
     check: r => assert.deepEqual(r.bytes, Buffer.from('iVBORw0KGgoA/w==', 'base64')) },
   { label: 'map foreign capture', method: 'GET', path: c => `${c.P}/scene-map/scenes/${c.uxScene}/capture`, status: 404 },
   { label: 'map denied', method: 'PUT', path: c => `${c.D}/scene-map/positions`, body: {}, status: 403 },
-  { label: 'map limit', method: 'PUT', path: c => `${c.U}/scene-map/positions`, raw: ' '.repeat(65537), status: 500 },
+  { label: 'map limit', method: 'PUT', path: c => `${c.U}/scene-map/positions`, raw: ' '.repeat(65537), status: 413 },
   { label: 'map invalid', method: 'PUT', path: c => `${c.U}/scene-map/positions`, body: { positions: [{ layoutId: '', x: 100001, y: 0, extra: true }] }, status: 400 },
   { label: 'map duplicate', method: 'PUT', path: c => `${c.U}/scene-map/positions`, body: c => ({ positions: [c.uxScene, ' '+c.uxScene].map(layoutId => ({ layoutId, x: 1, y: 0 })) }), status: 400 },
   { label: 'map save', method: 'PUT', path: c => `${c.U}/scene-map/positions`, status: 200,

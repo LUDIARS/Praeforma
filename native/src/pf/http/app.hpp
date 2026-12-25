@@ -8,6 +8,7 @@
 
 #include "pf/auth/identity.hpp"
 #include "pf/config.hpp"
+#include "pf/db/monitor.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
 #include "portus/http.hpp"
@@ -24,6 +25,7 @@ struct AppContext {
 	AppConfig config;
 	DbState db;
 	std::shared_ptr<db::Pool> pool;	//db.ok のときだけある
+	std::shared_ptr<db::Monitor> db_monitor;	//db.ok のときだけある
 	std::string version;
 	std::optional<std::filesystem::path> repo_root;
 	//一覧を git の更新順に並べるため (個人用モードでは常にある。無ければリポジトリ無しと同じ)

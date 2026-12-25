@@ -337,12 +337,12 @@ ux-anatomia-evidence
 |---|---|---|---|---|
 | 400 | `bad_body` | 要求の形が違う | 不可 | 要求を直す |
 | 400 | `scenario_visual_direction_required` | `expression` で `visualDirection` が空 | 不可 | 指示を書く |
-| 500 | `internal_error` | **同じ名前のシナリオがある** | 不可 | 一覧を読み、名前を変える |
+| 409 | `already_exists` | **同じ名前のシナリオがある** | 不可 | 一覧を読み、名前を変える |
 
 | 入力・状況 | 期待結果 |
 |---|---|
 | 必須の項目だけを送る | 201。続けて全体を読むと、キャンバスは空 |
-| 同じ要求を二度送る | 二度目は 500 `internal_error`。シナリオは一つのまま |
+| 同じ要求を二度送る | 二度目は 409 `already_exists`。シナリオは一つのまま |
 
 ## ux.scenario.update
 
@@ -370,13 +370,13 @@ ux-anatomia-evidence
 | 403 | `ux_scenario_status_requires_review_role` | `designer` が `status` を送った | 不可 | `owner` か `planner` に頼む |
 | 404 | `ux_scenario_not_found` | シナリオが無い、別の project の物 | 不可 | 一覧を読み直す |
 | 409 | `ux_scenario_revision_conflict` | 番号が違う | 不可 | 読み直して出し直す |
-| 500 | `internal_error` | ほかのシナリオと同じ名前にした | 不可 | 名前を変える |
+| 409 | `already_exists` | ほかのシナリオと同じ名前にした | 不可 | 名前を変える |
 
 ### シナリオの状態
 
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
-| Ø | 作成 | シナリオとキャンバスを足す | `draft` | 201 | 二度目は 500 (名前の重なり) |
+| Ø | 作成 | シナリオとキャンバスを足す | `draft` | 201 | 二度目は 409 `already_exists` (名前の重なり) |
 | `draft` | `status: "reviewed"`。`owner` か `planner`、番号が合う | 印と番号を書く | `reviewed` | `{ scenario }` | 二度目は 409 |
 | `reviewed` | `status: "draft"`。同上 | 印と番号を書く | `draft` | `{ scenario }` | 二度目は 409 |
 | `draft`、`reviewed` | `status` を送らない更新。番号が合う | 本文と番号を書く | **変更なし。確認済みの後に本文を直しても `reviewed` のまま** | `{ scenario }` | 二度目は 409 |
@@ -436,7 +436,7 @@ ux-anatomia-evidence
 | `trigger` | 文字列 | 必須 | 1〜2000 字 (同上) |
 | `preconditions`、`failureOutcomes` | 文字列の配列 | 任意 | 100 件まで。一つは 1〜2000 字 |
 | `interruptionRecovery` | 文字列 | 任意 | 4000 字まで |
-| `ordinal` | 整数 | 任意 | 0 以上 (既定 0)。2147483647 を超えると 500 になる |
+| `ordinal` | 整数 | 任意 | 0 以上 (既定 0)。2147483647 を超えると 400 `invalid_value` になる |
 
 応答は 201 `{ use_case }`。更新の応答の `useCase` とは、名前が違う。同じ要求を二度送ると、二つできる。
 
@@ -745,7 +745,7 @@ ux-anatomia-evidence
 |---|---|---|---|---|
 | 400 | `invalid_data_design` | 形が違う (`detail` は `{ formErrors, fieldErrors }`)、または意味の決まりに反する `error` がある (`detail` は `{ issues }`) | 不可 | 設計を直す |
 | 409 | `data_design_revision_conflict` | 番号が違う、初めての保存が同時に来た | 不可 | 読み直す |
-| 500 | `internal_error` | 本文が 1 MiB を超える | 不可 | 設計を減らす |
+| 413 | `payload_too_large` | 本文が 1 MiB を超える | 不可 | 設計を減らす |
 
 | 入力・状況 | 期待結果 |
 |---|---|

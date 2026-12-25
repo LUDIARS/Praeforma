@@ -22,15 +22,17 @@ import { makeDomainProposalRouter } from './routes/domain-proposals.ts';
 import { noStoreResponses } from './middleware/no-store.ts';
 import { resolveServiceVersion } from './service-version.ts';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
 import { serve, type ServerType } from '@hono/node-server';
 import { attachCollab } from './ws/collab.ts';
 import { nativeForward } from './middleware/native-forward.ts';
 import { nativeOwnsBackground, parseNativeUrl, sceneWritesForwarded } from './lib/native-forward.ts';
 
 import { loadConfig } from './config.ts';
-import { initDb, initLocalDb, getDbState, markDbUnavailable } from './db/connection.ts';
+import { initDb, initLocalDb, getDbState, isDbReachable, markDbUnavailable, watchDb } from './db/connection.ts';
 import { startPaseto } from './auth/paseto.ts';
 import { requireAuth, getIdentity, enableLocalAuth } from './middleware/require-auth.ts';
+import { databaseRefusal } from './lib/db-errors.ts';
 import { AppError } from './lib/errors.ts';
 import { isAllowedLocalOrigin, requiresOriginHeader } from './lib/local-access.ts';
 import { makeReferenceRouter } from './routes/references.ts';
@@ -85,6 +87,7 @@ const dbState = sqliteStorage
     // 個人用モードで Postgres を選んだのに接続先が無いときは、既定の接続先へ黙って繋がない。
     ? markDbUnavailable('PRAEFORMA_DATABASE_URL is required when PRAEFORMA_LOCAL_STORAGE=postgres')
     : await initDb(config.databaseUrl);
+if (!sqliteStorage) watchDb();
 
 if (config.localMode) {
   // 仕様書レビュー用ローカルモード: Cernere を使わず固定の匿名ローカルユーザを注入。
@@ -150,6 +153,13 @@ app.onError((err, c) => {
   if (err instanceof AppError) {
     return c.json(err.toJSON(), err.status as 400 | 401 | 403 | 404 | 409 | 500);
   }
+  // bodyLimit の既定は HTTPException(413)
+  if (err instanceof HTTPException && err.status === 413) return c.json({ error: 'payload_too_large' }, 413);
+  const refused = databaseRefusal(err);
+  if (refused) {
+    console.warn(`[refused by the database] ${c.req.path}: ${String(err)}`);
+    return c.json(refused.toJSON(), refused.status as 400 | 409);
+  }
   console.error('[unhandled]', err);
   return c.json({ error: 'internal_error' }, 500);
 });
@@ -163,7 +173,7 @@ app.get('/api/health', (c) => {
     // 「ビルドしたが再起動していない」 を機械的に検出できない。
     version: resolveServiceVersion(),
     port: config.port,
-    db: s.ok ? (sqliteStorage ? 'sqlite' : 'connected') : 'down',
+    db: s.ok && isDbReachable() ? (sqliteStorage ? 'sqlite' : 'connected') : 'down',
     storage: sqliteStorage ? 'sqlite' : 'postgres',
     // 繋がらない理由は起動時のログに出す。認証なしの口なので、接続先を含みうる文言は返さない (RULE_SRE.md §2.1)
     localMode: config.localMode,

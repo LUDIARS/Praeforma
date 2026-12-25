@@ -53,9 +53,9 @@ async function graphs(kit) {
   const add = (label, status, body) => kit.request(`node ${label}`, { method: 'POST', path: `${p.S}/graph/nodes`, status, body });
   const manual = JSON.parse((await add('manual', 201, { ...target, label: '手で足した' })).body).node.id;
   const keyed = JSON.parse((await add('keyed', 201, { ...target, label: 'Z', node_key: 'k1', node_type: 'spec', x: 1 })).body).node.id;
-  await add('same key', 500, { ...target, label: 'Z', node_key: 'k1' });
+  await add('same key', 409, { ...target, label: 'Z', node_key: 'k1' });
   await add('unknown target', 201, { target_kind: 'transition', target_id: '無い', label: 'L' });
-  await add('NUL in the label', 500, { ...target, label: 'a\u0000b' });
+  await add('NUL in the label', 400, { ...target, label: 'a\u0000b' });
   for (const [label, body] of [['empty', {}], ['label', { ...target, label: '' }], ['long', { ...target, label: 'x'.repeat(301) }], ['type', { ...target, label: 'x', node_type: 'x' }],
     ['key', { ...target, label: 'x', node_key: '' }]]) await add(`invalid ${label}`, 400, body);
   await patch('missing', 'gone', 404, { status: 'linked' });

@@ -115,10 +115,13 @@ Page parse_pagination(const portus::RequestContext& ctx) {
 	const std::string raw_limit = query_param(ctx, "limit");
 	const std::string raw_offset = query_param(ctx, "offset");
 	Page page;
-	page.limit = raw_limit.empty() ? default_limit : lapilli::js_math::js_min(lapilli::js_math::js_to_number(raw_limit), max_limit);
+	//Number.isSafeInteger
+	const auto safe_integer = [](double n) { return std::trunc(n) == n && std::fabs(n) <= 9007199254740991.0; };
+	const double limit = raw_limit.empty() ? default_limit : lapilli::js_math::js_to_number(raw_limit);
 	page.offset = raw_offset.empty() ? 0 : lapilli::js_math::js_to_number(raw_offset);
-	if (!std::isfinite(page.limit) || page.limit <= 0) throw AppError::bad_request("invalid_limit");
-	if (!std::isfinite(page.offset) || page.offset < 0) throw AppError::bad_request("invalid_offset");
+	if (!safe_integer(limit) || limit <= 0) throw AppError::bad_request("invalid_limit");
+	if (!safe_integer(page.offset) || page.offset < 0) throw AppError::bad_request("invalid_offset");
+	page.limit = std::min(limit, max_limit);
 	return page;
 }
 

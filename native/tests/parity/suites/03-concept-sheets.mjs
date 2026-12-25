@@ -164,7 +164,7 @@ async function local(kit) {
   await generate('not json, then good', P, uuid(1), { expectedRevision: 2, visualIds: [v3.id], instructions: '筋書き:notjson' });
   await idle(P, 'not json, then good');
   t.calls('not json, then good');
-  for (const [rv, status] of [['1', 200], ['2', 200], ['3', 200], ['4', 404], ['0', 400], ['-1', 400], ['1.5', 400], ['abc', 400], ['1e0', 200], ['0x2', 200], ['%201', 200], ['99999999999', 500]]) await req(`version ${rv}`, 'GET', S(`/${uuid(1)}/versions/${rv}`), status);
+  for (const [rv, status] of [['1', 200], ['2', 200], ['3', 200], ['4', 404], ['0', 400], ['-1', 400], ['1.5', 400], ['abc', 400], ['1e0', 200], ['0x2', 200], ['%201', 200], ['99999999999', 400]]) await req(`version ${rv}`, 'GET', S(`/${uuid(1)}/versions/${rv}`), status);
   await req('sheet of another project', 'GET', `${Q}/concept-sheets/${uuid(1)}`, 404);
   await generate('stale revision', P, uuid(1), { expectedRevision: 2, visualIds: 'keep' }, 409);
   await generate('create over an existing sheet', P, uuid(1), { expectedRevision: 0, visualIds: [v1.id] }, 409);
@@ -278,7 +278,7 @@ async function local(kit) {
   await req('delete a used visual', 'DELETE', `${P}/visuals/${v3.id}?expectedRevision=${used.revision}`, 200);
   await req('version with a deleted visual', 'GET', S(`/${uuid(1)}/versions/3`), 200);
   await t.tables('before delete');
-  for (const [query, status] of [['', 400], ['?expectedRevision=', 400], ['?expectedRevision=0', 400], ['?expectedRevision=1.5', 400], ['?expectedRevision=abc', 400], ['?expectedRevision=1', 409], ['?expectedRevision=99999999999', 500], ['?expectedRevision=4&expectedRevision=1', 200]]) {
+  for (const [query, status] of [['', 400], ['?expectedRevision=', 400], ['?expectedRevision=0', 400], ['?expectedRevision=1.5', 400], ['?expectedRevision=abc', 400], ['?expectedRevision=1', 409], ['?expectedRevision=99999999999', 400], ['?expectedRevision=4&expectedRevision=1', 200]]) {
     await req(`delete ${query}`, 'DELETE', S(`/${uuid(1)}${query}`), status);
   }
   await req('delete again', 'DELETE', S(`/${uuid(1)}?expectedRevision=4`), 404);

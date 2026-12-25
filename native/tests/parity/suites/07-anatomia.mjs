@@ -158,11 +158,11 @@ async function definitions(kit) {
   await put('domain of another project', base, 404, { did: 'd-other' });
   await put('revision before scene', { ...base, expectedRevision: 1, sceneIds: ['s-del'] }, 409);
   for (const scene of ['s-del', 's-other', 'nowhere', 'nul\u0000']) {
-    await put(`scene ${JSON.stringify(scene)}`, { ...base, sceneIds: ['s1', scene], anatomiaDomain: 'nowhere' }, scene.includes('\u0000') ? 500 : 400);
+    await put(`scene ${JSON.stringify(scene)}`, { ...base, sceneIds: ['s1', scene], anatomiaDomain: 'nowhere' }, 400);
   }
   await put('link before definition', { ...base, anatomiaDomain: 'Player' }, 409);
   await put('keep the link before definition', { ...base, anatomiaDomain: 'Player' }, 200, { did: 'd-linked' });
-  await put('value with nul', { ...base, value: 'a\u0000b' }, 500);
+  await put('value with nul', { ...base, value: 'a\u0000b' }, 400);
   await put('first save', base, 200);
   await put('same revision again', base, 409);
   for (const [repo, status] of FAILURES) {
@@ -265,8 +265,8 @@ async function unity(kit) {
   await editor.bind('unknown spec', 'nowhere', 'Assets/a.unity', 404);
   await editor.bind('foreign spec', 'foreign', 'Assets/a.unity', 404);
   await editor.bind('deleted spec', 'gone', 'Assets/a.unity', 404);
-  await editor.bind('nul in the spec id', 'a\u0000b', 'Assets/a.unity', 500);
-  await editor.unbind('nul in the spec id to remove', 'a\u0000b', 500);
+  await editor.bind('nul in the spec id', 'a\u0000b', 'Assets/a.unity', 400);
+  await editor.unbind('nul in the spec id to remove', 'a\u0000b', 400);
 
   // ページ送り
   const get = (label, query, status, guid = GUID) => kit.request(`scene ${label}`, { method: 'GET', path: `${U}/unity-scene-specs/${guid}${query}`, status });
@@ -294,13 +294,13 @@ async function unity(kit) {
   await put('empty', { raw: '' }, 400);
   await put('path before guid', { body: { scenePath: 'x' } }, 400, `${U}/unity-scene-specs/x/b`);
   await put('guid before spec', { body: { scenePath: 'Assets/a.unity' } }, 400, `${U}/unity-scene-specs/x/nowhere`);
-  // 8192 バイトちょうどは読む (中身の検査で 400)、超えると 500
+  // 8192 バイトちょうどは読む (中身の検査で 400)、超えると 413
   const sized = (bytes) => ({ raw: `{"scenePath":"${'x'.repeat(bytes - 16)}"}` });
   assert.equal(sized(8192).raw.length, 8192);
   await put('8192 bytes', sized(8192), 400);
-  await put('8193 bytes', sized(8193), 500);
+  await put('8193 bytes', sized(8193), 413);
   await put('8193 bytes to an unknown project', sized(8193), 403, `/api/projects/nowhere/unity-scene-specs/${GUID}/b`);
-  await kit.request('unbind with 8193 bytes', { method: 'DELETE', path: `${U}/unity-scene-specs/${GUID}/b`, status: 500, ...sized(8193),
+  await kit.request('unbind with 8193 bytes', { method: 'DELETE', path: `${U}/unity-scene-specs/${GUID}/b`, status: 413, ...sized(8193),
     // Node の http は DELETE の本文の長さを自分では付けない
     headers: { 'content-length': '8193' } });
 

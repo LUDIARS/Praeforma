@@ -27,7 +27,5 @@ std::optional<std::string> pg_value(const lapilli::Json& value);
 lapilli::Json slice_head(const lapilli::Json* value, long long end, const std::string& expression);
 //Postgres の失敗 (db/pg の "postgres: ERROR:  本文\nDETAIL: ...") を String(error) と同じ "error: 本文" にする。ほかはそのまま
 std::string error_string(const std::exception& e);
-//error_string に unique か duplicate がある (/unique|duplicate/i)
-bool is_unique_violation(const std::exception& e);
 
 }
