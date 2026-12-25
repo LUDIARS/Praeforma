@@ -36,6 +36,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/service_version.cpp
 	src/pf/anatomia/client.cpp
 	src/pf/areas/areas.cpp
+	src/pf/chain/ledger.cpp
 	src/pf/cli/cli.cpp
 	src/pf/cli/db_init.cpp
 	src/pf/cli/migrate.cpp
@@ -145,7 +146,7 @@ function(praeforma_native_sources)
 	endforeach()
 endfunction()
 
-foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary v8_json_error wait_slots)
+foreach(name local_access config service_version db_rows text git input app live_review foundation cli acceptance_summary v8_json_error wait_slots chain_ledger)
 	praeforma_native_test(${name} ${name}_tests.cpp)
 endforeach()
 

@@ -17,7 +17,7 @@ if (!values.bin) {
 }
 
 // 実行ファイルの名前 → ソース。ソースの DB_TEST_CASE の数だけ「ran」が出ることを確かめる
-const tests = { structure: 'areas/11_structure_tests.cpp' };
+const tests = { structure: 'areas/11_structure_tests.cpp', chain_ledger: 'chain_ledger_tests.cpp' };
 
 const base = mkdtempSync(join(tmpdir(), 'pf-db-tests-'));
 const pg = await startPostgres(join(base, 'pg'), values['pg-bindir']);
