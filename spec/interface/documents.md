@@ -150,7 +150,7 @@ concept-sheet
 
 - 深さは 3。単位の数は最大 6。渡された `call` の深さが 6 を超えるか、`unitLimit` が 6 より小さければ `CHAIN_LIMIT_EXCEEDED`。
 - 並列に進む単位は無い。二度目の `attempt` は、一度目が `check-failed` のときだけ足す。起動できない、時間切れ、途中で止まった
-  ときは足さずに `design` を終える。時間切れなら `design` も `timed_out` とする。
+  ときは足さずに `design` を終える。時間切れなら `design` も `failed` (`llm-timed-out`) とする。
 - `design` の結果は確定前の案である。`save` が失敗すると、紙面はどこにも残らない。紙面の HTML は大きいので結果に入れず、
   保存した後に [`concept-sheet.read`](#concept-sheetread) で読む。
 - `save` は、キャッチコピーの穴埋め、版の追加、記録を一つのトランザクションで書く (今は穴埋めだけ先に確定する)。
@@ -449,7 +449,7 @@ manual-draft
 | LLM に 40 秒かかる | 1 秒で `pending`。`material` の結果が入っている。`draft`、`save` の順に push で届き、根が `succeeded` |
 | 一度目の案に「データベース」が入っている | `attempt` の 1 は `check-failed` で、`issues` に置き換える言葉が入る。2 が通れば根は `succeeded` |
 | 資料が足りず、AI が断る | `attempt` は `insufficient-material`、`reason` に理由。`save` は `skipped`、根は `failed`。案は変わらない |
-| LLM が 120 秒で終わらない | `attempt` と `draft` は `timed_out`、`save` は `skipped`、根は `failed` |
+| LLM が 120 秒で終わらない | `attempt` と `draft` は `failed` (`llm-timed-out`)、`save` は `skipped`、根は `failed` |
 | ほかの project で 2 本が動いている | `CHAIN_BUSY` |
 
 ### 切り替え

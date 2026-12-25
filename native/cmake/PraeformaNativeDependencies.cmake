@@ -1,5 +1,5 @@
 #Praeforma native の依存。取得するものは commit で固定する
-#  - Lorica:  入力上限とハードニング (Lapilli native と同じ cab4f12)。Portus の find_package(Lorica CONFIG) を OVERRIDE_FIND_PACKAGE で満たす
+#  - Lorica:  入力上限とハードニング。Portus の find_package(Lorica CONFIG) を OVERRIDE_FIND_PACKAGE で満たす
 #  - Portus:  HTTP / WebSocket サーバ (cpp/ だけを使う)
 #  - Lapilli: lib/lapilli サブモジュール (Node 側と同じ commit) の native/ の Lapilli::core
 #             (JSON.stringify / Number() と同じ挙動の JSON・数値。nlohmann_json を固定版で取得)
@@ -19,7 +19,7 @@ set(LORICA_BUILD_CONTRACTS OFF CACHE BOOL "" FORCE)
 set(LORICA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(lorica
 	GIT_REPOSITORY https://github.com/LUDIARS/Lorica.git
-	GIT_TAG cab4f12086e30484f249d1b4aa479bf7cdec13a9
+	GIT_TAG bf6e494bb709b9c567e1f73c40968e35553dffe1
 	OVERRIDE_FIND_PACKAGE)
 FetchContent_MakeAvailable(lorica)
 if(NOT COMMAND lorica_harden_target)
@@ -33,8 +33,8 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #9。残り全部のルート {name:*}・strict_paths・PASETO の検証と鍵の定期取得を含む)
-	GIT_TAG 19a7c0296f0438aa464f672c4009bf8b78fa5049
+	#main (PR #22 まで。チェーンの台帳 portus/chain_host.hpp を含む)
+	GIT_TAG 8be546e82a6d934cf300f0c26adbbf832355fbac
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 

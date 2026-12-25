@@ -114,8 +114,17 @@ LLM (`claude` の子プロセス) を待つ単位は、次の `error.kind` を�
 | `llm-unavailable` | 真 | 起動できない | `llm_unavailable`、`llm_spawn_failed`、`*_writer_unavailable` |
 | `llm-failed` | 真 | 終了コードが 0 でない、出力が大きすぎる | `llm_failed`、`llm_output_too_large`、`*_generation_failed`、`*_generation_too_large` |
 | `llm-bad-output` | 真 | 出力が決めた形でない | `llm_no_json`、`llm_bad_json`、`invalid_*_response` など |
+| `llm-timed-out` | 真 | 上限の 120 秒を過ぎた | `llm_timeout`、`*_generation_timeout` |
 
-上限の 120 秒を過ぎた単位は `timed_out` とする (今は 504)。
+どの単位でも、次の三つを共通に使う。
+
+| `error.kind` | `retryable` | 条件 |
+|---|---|---|
+| `upstream-timed-out` | 真 | LLM と Anatomia のほかの相手が、単位の上限までに答えない |
+| `result-too-large` | 偽 | 結果が、チェーンの一つの値の上限 (256 KiB) を超える |
+| `internal-error` | 真 | DB の失敗など、上のどれでもない |
+
+状態の `timed_out` は、チェーン全体の完了の期限で打ち切ったときだけに使う。単位ごとの上限を過ぎたときは `failed` とする。
 
 Anatomia を呼ぶ単位は、次を共通に使う。
 

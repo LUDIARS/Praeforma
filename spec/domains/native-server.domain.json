@@ -5,7 +5,8 @@
     "spec/plan/native-migration.md",
     "spec/plan/native-migration/00-foundation.md",
     "spec/plan/native-migration/11-tools.md",
-    "spec/feature/postgres-primary.md"
+    "spec/feature/postgres-primary.md",
+    "spec/schema/service-chains.md"
   ],
   "presetRules": [],
   "templateRules": [],
@@ -26,10 +27,13 @@
       "pathPattern": "(^|/)native/src/pf/areas/areas\\.(?:cpp|hpp)$"
     },
     {
+      "pathPattern": "(^|/)native/src/pf/chain/[^/]+$"
+    },
+    {
       "pathPattern": "(^|/)native/src/pf/routes/(?:route_util|image_data)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text|v8_json_error|wait_slots)_tests\\.cpp$"
+      "pathPattern": "(^|/)native/tests/(?:app|chain_ledger|cli|config|db_rows|foundation|input|service_version|text|v8_json_error|wait_slots)_tests\\.cpp$"
     },
     {
       "pathPattern": "(^|/)native/tests/(?:check|test_db)\\.hpp$"

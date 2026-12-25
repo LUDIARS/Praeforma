@@ -15,6 +15,7 @@ status: current
 各節に書いていない項目とエラーは [共通の決まり](api/README.md) に従う。口の `…` は `/api/projects/{pid}` を指す。
 実装は `native/src/pf/routes/fragment_core.cpp`。体系の組み立ての段は `native/src/pf/areas/a11_structure/stages.cpp` にあり、
 今の口 `POST …/spec-versions/reconstructions` もその段を呼ぶ。
+段を一つのチェーンとして動かす部品は同じフォルダの `compose.cpp`。口にはまだ載せていない。
 
 **体系は案であり、人が確定するまで仕様は変わらない。** 案を作る API は、案を保存して終わる。仕様を書き換えるのは
 [`spec.proposal.confirm`](#specproposalconfirm) と [`spec.proposal.decide`](#specproposaldecide) だけで、どちらも人の操作で呼ぶ。
@@ -146,7 +147,7 @@ spec-structure
 | `structure` の代役が 0.1 秒で答え、全体が 1 秒以内に終わる | `succeeded` の応答一つ。push は無い |
 | LLM に 30 秒かかり、シーンが 5 つある | 1 秒で `pending`。`spec-check` と `fragments` の結果が入っている。体系の案、シーンの地図、5 つの詳細の順に push で届き、根が `succeeded` になる |
 | 未処理の断片が無い | `fragments` は `no-pending-fragments` で `failed`、`structure` と `scene-graph` は `skipped`、根は `failed`。案は増えない |
-| LLM が 120 秒で終わらない | `structure` は `timed_out`、`scene-graph` は `skipped`、根は `failed`。`fragments` の結果は残り、案は増えない |
+| LLM が 120 秒で終わらない | `structure` は `failed` (`llm-timed-out`)、`scene-graph` は `skipped`、根は `failed`。`fragments` の結果は残り、案は増えない |
 | Anatomia が止まっている | `code-scenes` は `anatomia-unreachable` で `failed`、根は `succeeded`。地図と詳細は届く |
 | 詳細の途中でシーンが一つ消される | その `scene-detail` だけが `failed`。`failedScenes` に 1 件 |
 | 案ができた後、確定せずに仕様を読む | 仕様、版、断片の処理の状態は、呼ぶ前と同じ |
