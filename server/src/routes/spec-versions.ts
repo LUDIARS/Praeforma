@@ -10,6 +10,7 @@ import { reconstructionMaterial,readSpecHead } from '../lib/reconstruction-mater
 import { validateReconstruction,writeReconstruction } from '../lib/reconstruction-writer.ts';
 import { confirmReconstruction,recordSpecRelease } from '../lib/reconstruction-commit.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { reconstructionScopeSchema,parseOptionalJson } from '../lib/spec-sprint-input.ts';
 import { readSprint } from '../lib/spec-sprint-store.ts';
 import { sprintProposal,applyDecision } from '../lib/reconstruction-decision.ts';
@@ -37,7 +38,7 @@ export function makeSpecVersionRouter(binary:string,writer:Writer=writeReconstru
     if(active.has(pid))throw new AppError('reconstruction_busy',429);active.add(pid);
     try {
       const material=await reconstructionMaterial(pid,{sprintId});if(!material.fragments.length)throw AppError.badRequest('no_pending_fragments');if(!material.domains.length)throw AppError.badRequest('domain_required');
-      const plan=await writer(binary,material);const id=ulid();
+      const plan=await withWaitSlot('llm',()=>writer(binary,material));const id=ulid();
       const proposal:ReconstructionProposal={id,material,plan,confirmedVersion:null};
       await versionBatch([{sql:'INSERT INTO spec_reconstructions(id,project_id,payload) SELECT ?,id,? FROM projects WHERE id=? AND deleted_at IS NULL',args:[id,JSON.stringify(proposal),pid],affected:1}]);
       return c.json({proposal},201);

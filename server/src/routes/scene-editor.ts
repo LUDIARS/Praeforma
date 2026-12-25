@@ -10,6 +10,7 @@ import { requireRole } from '../middleware/require-role.ts';
 import type { ProjectRole } from '../db/schema/project.ts';
 import { projects } from '../db/schema/project.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { seedScene } from '../lib/scene-seed.ts';
 import { readRequiredParts } from '../lib/scene-required-parts.ts';
@@ -70,14 +71,15 @@ export function makeSceneEditorRouter(claudeBin: string): Hono {
     try {
       const form=await c.req.parseBody(); const image=form.image;
       if (!image || typeof image==='string' || image.size>2*1024*1024) throw AppError.badRequest('image_required_max_2mb');
-      let runtime;
+      let runtime: Parameters<typeof analyzeLayoutImage>[3];
       if (form.runtime) {
         if (typeof form.runtime !== 'string' || form.runtime.length>600_000) throw AppError.badRequest('invalid_runtime');
         let input: unknown; try { input=JSON.parse(form.runtime); } catch { throw AppError.badRequest('invalid_runtime'); }
         const parsed=runtimeSnapshotSchema.safeParse(input); if (!parsed.success) throw AppError.badRequest('invalid_runtime',parsed.error.flatten());
         runtime=parsed.data;
       }
-      const result=await analyzeLayoutImage(claudeBin,new Uint8Array(await image.arrayBuffer()),image.type,runtime);
+      const bytes=new Uint8Array(await image.arrayBuffer());
+      const result=await withWaitSlot('llm',()=>analyzeLayoutImage(claudeBin,bytes,image.type,runtime));
       return c.json(result);
     } finally { activeAnalyses.delete(key); }
   });

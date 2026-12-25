@@ -423,7 +423,7 @@ manual-draft
   `check-failed` とし、`llm-bad-output` は使わない。
 - `draft` の結果は、保存する前の案の大きさだけである。本文は [`manual.read`](#manualread) の `proposal` で読む。
 - 生成の間に元の仕様が変わったら、`source-changed` で保存しない。
-- LLM を待つ間は、DB の接続を持たない。**今は要求の初めから終わりまで接続を持つので、直してから載せる。**
+- LLM を待つ間は、DB の接続を持たない (今も持たない)。
 
 ### 応答とエラー
 
@@ -457,7 +457,7 @@ manual-draft
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/manuals/generate`。本文は 400000 バイトまで。終わるまで答えず (最長で LLM 二回分の 240 秒)、201 `{ id, revision }` を返す |
-| 今のエラー | 400 `invalid_manual_source`、404 `manual_spec_not_found`、409 `manual_revision_conflict`、`manual_source_changed`、413 `manual_source_too_large`、422 `manual_insufficient_material` (`detail.reason`)、`manual_quality_check_failed` (`detail.issues`)、429 `manual_generation_busy`、502 `manual_generation_failed`、`manual_generation_too_large`、503 `manual_writer_unavailable`、504 `manual_generation_timeout` |
+| 今のエラー | 400 `invalid_manual_source`、404 `manual_spec_not_found`、409 `manual_revision_conflict`、`manual_source_changed`、413 `manual_source_too_large`、422 `manual_insufficient_material` (`detail.reason`)、`manual_quality_check_failed` (`detail.issues`)、429 `manual_generation_busy`、`llm_busy`、502 `manual_generation_failed`、`manual_generation_too_large`、503 `manual_writer_unavailable`、504 `manual_generation_timeout` |
 | 今の相手 | 画面 (`web/src/components/manuals/ManualWorkspace.tsx`、`ManualEditor.tsx`) |
 | 変わること | 1 秒で受付が分かる。通らなかった点が、直しの前から見える。取り消せる |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

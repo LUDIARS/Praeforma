@@ -75,9 +75,9 @@ std::string string_or_empty(const Json& v) {
 	return v.is_string() ? v.get<std::string>() : "";
 }
 
-Json suggest(const AppContext& app, Connection& db, const std::string& pid, const std::string& lid) {
+Json suggest(const AppContext& app, db::Pool::Lease lease, const std::string& pid, const std::string& lid) {
 	using namespace zod;
-	auto stmt = db.prepare(R"SQL(SELECT s.id,s.code,s.title,s.description FROM specs s
+	auto stmt = lease->prepare(R"SQL(SELECT s.id,s.code,s.title,s.description FROM specs s
     WHERE s.project_id=? AND s.deleted_at IS NULL AND s.status!='obsolete' AND s.priority!='wont'
     AND EXISTS (SELECT 1 FROM spec_targets t WHERE t.spec_id=s.id AND ((t.kind='layout' AND t.ref_id=?)
       OR (t.kind='object' AND EXISTS (SELECT 1 FROM layout_objects p WHERE p.layout_id=? AND p.object_id=t.ref_id))))
@@ -90,12 +90,14 @@ Json suggest(const AppContext& app, Connection& db, const std::string& pid, cons
 							{"title", std::string(r.text(2))},
 							{"description", r.is_null(3) ? Json() : Json(std::string(r.text(3)))}});
 	});
+	lease.give_back();
 	if (rows.empty())
 		return out;
 	auto material = lapilli::json::stringify(rows);
 	if (lapilli::text::js_length(material) > 120000)
 		throw AppError::bad_request("scene_specs_too_large");
-	auto response = generation::extract(generation::run(generation::Mode::parts, prompts::parts + material, app));
+	const LlmSlot slot;
+	auto response = generation::extract(generation::run(slot, generation::Mode::parts, prompts::parts + material, app));
 	auto part = object({{"specId", string()},
 						{"label", string()->trim()->min(1)->max(200)},
 						{"shape", enum_({"text", "image", "button", "input", "listbox", "box"})},
@@ -561,7 +563,8 @@ std::vector<portus::RouteDef> scene_editor_routes(const AppContext& app) {
 					static generation::Active analyses;
 					generation::Guard guard(analyses, pid, "scene_analysis_busy");
 					if (op == "suggest-parts")
-						return json_reply(suggest(app, db, pid, lid));
+						return json_reply(suggest(app, std::move(lease), pid, lid));
+					lease.give_back();
 					auto file = generation::multipart(ctx);
 					if (!file.image || file.image->size() > 2 * 1024 * 1024)
 						throw AppError::bad_request("image_required_max_2mb");
@@ -581,7 +584,8 @@ std::vector<portus::RouteDef> scene_editor_routes(const AppContext& app) {
 							throw AppError::bad_request("invalid_runtime", parsed.flatten());
 						runtime = *parsed.data;
 					}
-					return json_reply(generation::analyze(app, file, runtime));
+					const LlmSlot slot;
+					return json_reply(generation::analyze(slot, app, file, runtime));
 				}
 				if (op == "put") {
 					require_edit(role, edit);

@@ -1,6 +1,7 @@
 // 範囲のつなぎ目: 管理イベント (08) が、会話の提案の適用 (06)・Notion の取り込み (04)・定義の保存 (07) からも 1 回ずつ届くことと、
 // 外部の応答を待つ要求が並んでいても、ほかの要求に答えること。相手はすべてこのプロセスの中の代役。
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import { fakeCli, fakeUpstream, replyJson } from '../kit.mjs';
 import { send } from '../lib.mjs';
 import { fakeNotion } from './04-notion-sync.mjs';
@@ -61,8 +62,76 @@ async function busy(kit) {
   const health = await send(kit.targetPort, 'GET', '/api/health', {});
   const list = await send(kit.targetPort, 'GET', `/api/projects/${project.id}/domains`, kit.defaultHeaders);
   kit.record('answered while waiting', [health.status, list.status, Date.now() - started < 2000, slow.length]);
+  await kit.request('the 17th wait is refused', { method: 'GET', path: `/api/projects/${project.id}/anatomia/domains`, status: 429 });
   for (const answer of slow.splice(0)) answer();
   kit.record('waiting requests', (await Promise.all(waiting)).map((res) => res.status));
+}
+
+const PNG = Buffer.from('iVBORw0KGgoA/w==', 'base64').toString('latin1');
+const imageForm = (fields = {}) => Buffer.from([
+  ...Object.entries(fields).map(([name, value]) => `--pf-busy\r\ncontent-disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`),
+  `--pf-busy\r\ncontent-disposition: form-data; name="image"; filename="a.png"\r\ncontent-type: image/png\r\n\r\n${PNG}\r\n--pf-busy--\r\n`,
+].join(''), 'latin1');
+const FORM = { 'content-type': 'multipart/form-data; boundary=pf-busy' };
+
+/** LLM の枠 4 つを、答えない CLI で埋める。DB の接続を持ったまま待つ作りだと、接続が枠の数だけ増える。 */
+async function llmBusy(kit) {
+  const { cli, release } = kit.setup;
+  const { project } = await kit.seed('POST', '/api/projects', { name: 'LLM の混雑', org_id: 'org' });
+  const P = `/api/projects/${project.id}`;
+  await kit.db.query("UPDATE projects SET anatomia_repo = 'game' WHERE id = $1", [project.id]);
+  const { domain } = await kit.seed('POST', `${P}/domains`, { name: 'Core' });
+  const { layout } = await kit.seed('POST', `${P}/layouts`, { name: 'Scene' });
+  const { spec } = await kit.seed('POST', `${P}/specs`, { code: 'S-1', title: 'Message',
+    targets: [{ kind: 'domain', ref_id: domain.id }, { kind: 'layout', ref_id: layout.id }] });
+  await kit.seed('POST', `${P}/spec-fragments`, { content: '断片', sourceEventId: '00000000-0000-4000-8000-000000000002' });
+  const { scenario } = await kit.seed('POST', `${P}/ux-design/scenarios`, { name: 's', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' });
+  const UX = `${P}/ux-design/scenarios/${scenario.id}`;
+  await kit.seed('POST', `${UX}/use-cases`, { title: 'u', userIntent: 'u', trigger: 't', successOutcome: 's' });
+  const post = (path, body, headers = {}) => send(kit.targetPort, 'POST', path, { ...kit.defaultHeaders, ...headers },
+    Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  const get = (path) => send(kit.targetPort, 'GET', path, kit.defaultHeaders);
+  const connections = async () => Number((await kit.db.query('SELECT count(*) AS n FROM pg_stat_activity WHERE datname = current_database()')).rows[0].n);
+
+  await get(`${P}/domains`);
+  const before = await connections();
+  const waiting = [];
+  for (const [path, body, headers] of [
+    [`${P}/layouts/${layout.id}/scene-editor/suggest-parts`, {}],
+    [`${P}/manuals/generate`, { id: '00000000-0000-4000-8000-000000000001', expectedRevision: 0, specId: spec.id,
+      implementation: { reference: 'sample', version: '1', content: 'Sample message is on the screen.' } }],
+    [`${P}/spec-versions/reconstructions`, null],
+    [`${UX}/canvas/image-analysis`, imageForm({ expected_canvas_revision: '1' }), FORM],
+  ]) {
+    // 待たずに答えたら、その答えで落とす
+    const answer = post(path, body, headers);
+    waiting.push(answer);
+    await Promise.race([
+      kit.until(`${waiting.length} CLI calls`, () => cli.calls().length === waiting.length),
+      answer.then((res) => assert.fail(`${path} answered ${res.status} ${res.body}`)),
+    ]);
+  }
+
+  const started = Date.now();
+  const health = await send(kit.targetPort, 'GET', '/api/health', {});
+  const healthMs = Date.now() - started;
+  const list = await get(`${P}/domains`);
+  const after = await connections();
+  kit.record('answered while waiting for the LLM', [health.status, list.status, healthMs < 1000]);
+  assert.ok(after - before <= 1, `DB connections grew from ${before} to ${after}`);
+
+  // 5 つめからは、どの口も待たせずに断り、行を残さない
+  await kit.request('ingest is refused', { method: 'POST', path: `${P}/studio/ingest`, status: 429, body: { material: 'x' } });
+  await kit.request('requirements are refused', { method: 'POST', path: `${P}/studio/suggest`, status: 429, body: { target_kind: 'domain', target_id: domain.id } });
+  await kit.request('a new conversation is refused', { method: 'POST', path: `${P}/conversations`, status: 429, body: { target_kind: 'project', target_id: project.id, message: 'm' } });
+  await kit.request('the boundary analysis is refused', { method: 'POST', path: `${UX}/analysis`, status: 429, body: { expected_revision: 1 } });
+  await kit.dump('refused work leaves no rows', `SELECT (SELECT count(*) FROM spec_conversations WHERE project_id='${project.id}') AS conversations,
+    (SELECT count(*) FROM ux_analysis_runs WHERE scenario_id='${scenario.id}') AS analyses`);
+
+  writeFileSync(release, '');
+  kit.record('LLM requests', (await Promise.all(waiting)).map((res) => res.status));
+  kit.record('CLI calls', cli.calls().length);
+  await kit.request('a free slot is used again', { method: 'POST', path: `${P}/studio/ingest`, status: 502, body: { material: 'x' } });
 }
 
 export default [
@@ -91,5 +160,18 @@ export default [
       return { slow, env: { PRAEFORMA_ANATOMIA_URL: anatomia.url }, cleanup: anatomia.close };
     },
     run: busy,
+  },
+  {
+    name: '11-llm-busy',
+    async setup({ work }) {
+      const anatomia = await fakeUpstream((req, res) => replyJson(res, 200, { views: [] }));
+      const cli = fakeCli(work, 'claude', async () => {
+        const fs = require('node:fs');
+        while (!fs.existsSync(process.argv[1] + '.go')) await new Promise((ok) => setTimeout(ok, 20));
+        return { err: 'stop', code: 7 };
+      });
+      return { cli, release: `${cli.bin}.go`, env: { PRAEFORMA_CLAUDE_BIN: cli.bin, PRAEFORMA_ANATOMIA_URL: anatomia.url }, cleanup: anatomia.close };
+    },
+    run: llmBusy,
   },
 ];

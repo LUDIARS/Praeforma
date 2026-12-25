@@ -1,6 +1,7 @@
 // Domain: spec-authoring
 #pragma once
 #include "pf/http/app.hpp"
+#include "pf/http/wait_slots.hpp"
 #include "lapilli/json.hpp"
 #include <mutex>
 #include <set>
@@ -24,7 +25,8 @@ class Guard {
 };
 // plain: lib/llm.ts の runClaude (`-p --model X` だけ)。parts はそれに textOnly を付けた形
 enum class Mode { parts, boundary, vision, manual, reconstruction, plain };
-std::string run(Mode mode, const std::string& input, const http::AppContext& app);
+//枠は呼ぶ側が、保存や 1 回目の実行より前に取る (途中で断らないため)
+std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const http::AppContext& app);
 lapilli::Json extract(std::string_view raw);
 // JSON.parse。読めなければ llm_bad_json (detail は Node の String(e) と同じ reason と more)
 lapilli::Json parse_model_json(std::string_view text, const lapilli::Json& more = lapilli::Json::object());
@@ -35,5 +37,5 @@ struct Upload {
 	bool runtime_file = false;
 };
 Upload multipart(const portus::RequestContext&);
-lapilli::Json analyze(const http::AppContext&, const Upload&, const lapilli::Json& runtime = nullptr);
+lapilli::Json analyze(const http::LlmSlot&, const http::AppContext&, const Upload&, const lapilli::Json& runtime = nullptr);
 } // namespace pf::routes::generation

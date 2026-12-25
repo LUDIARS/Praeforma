@@ -12,6 +12,7 @@
 #include "lapilli/text.hpp"
 #include "pf/anatomia/client.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/http/wait_slots.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/net/outbound.hpp"
 #include "pf/numeric.hpp"
@@ -67,6 +68,7 @@ std::optional<std::uint64_t> array_index(const std::string& key) {
 std::string normalized(const std::string& name) { return text::js_to_lower(lapilli::text::js_trim(name)); }
 
 std::optional<Json> get_json(const std::string& path) {
+	const http::AnatomiaSlot slot;
 	net::Request request;
 	request.headers = { { "accept", "application/json" } };
 	if (const auto bearer = anatomia::token(); bearer && !bearer->empty()) request.headers.emplace_back("authorization", "Bearer " + *bearer);

@@ -14,6 +14,7 @@ import { manualGenerationSchema, manualSaveSchema } from '../lib/manual-input.ts
 import { readManualSpec, manualFreshness } from '../lib/manual-sources.ts';
 import { writeManual, digest } from '../lib/manual-writer.ts';
 import { AppError } from '../lib/errors.ts';
+import { withWaitSlot } from '../lib/wait-slots.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { parsePagination } from '../lib/pagination.ts';
 
@@ -79,8 +80,8 @@ export function makeManualRouter(binary: string, writer: typeof writeManual = wr
     generating.add(pid);
     try {
       const spec = await readManualSpec(pid,input.specId);
-      const generated = await writer(binary,{specification:spec.material,implementation:input.implementation,
-        existingDocument:before?.payload.document ?? null});
+      const generated = await withWaitSlot('llm',() => writer(binary,{specification:spec.material,implementation:input.implementation,
+        existingDocument:before?.payload.document ?? null}));
       if ((await readManualSpec(pid,input.specId)).digest !== spec.digest) throw AppError.conflict('manual_source_changed');
       const payload: ManualPayload = {document:before?.payload.document ?? null,proposal:generated.document,
         publishedSource:before?.payload.publishedSource ?? null,

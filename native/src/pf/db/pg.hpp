@@ -146,6 +146,8 @@ public:
 		Lease(Lease&&) noexcept = default;
 		Lease& operator=(Lease&&) noexcept = default;
 		~Lease();
+		//先に返す (外を待つ前に使う)。返した後は、借り直した Lease を代入するまで使わない
+		void give_back();
 		Connection& operator*() { return *conn_; }
 		Connection* operator->() { return conn_.get(); }
 

@@ -153,7 +153,7 @@ void insert_message(Connection& db, const std::string& id, const std::string& co
 }
 
 //1 往復。戻り値は { userId, assistantId, content, proposals }。CLI を待つ間は DB の接続を持たない
-Json run_turn(const AppContext& app, const std::string& pid, const std::string& conversation_id, const Target& target, const std::string& message) {
+Json run_turn(const http::LlmSlot& slot, const AppContext& app, const std::string& pid, const std::string& conversation_id, const Target& target, const std::string& message) {
 	const std::string user_id = http::new_ulid();
 	Json history;
 	{
@@ -173,7 +173,7 @@ Json run_turn(const AppContext& app, const std::string& pid, const std::string& 
 			if (role == "user" || role == "assistant") input.history.push_back({ role == "user", m.at("content").get<std::string>() });
 		}
 		resolve_anatomia(input);
-		reply = parse_reply(routes::generation::run(routes::generation::Mode::plain, build_prompt(input), app));
+		reply = parse_reply(routes::generation::run(slot, routes::generation::Mode::plain, build_prompt(input), app));
 	} catch (...) {
 		//返答を得られなかった往復は残さない (次の指示が片側だけの会話になる)
 		try {
@@ -210,11 +210,13 @@ HttpReply start_conversation(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid");
 	Json data, conversation;
 	Target target;
+	std::optional<http::LlmSlot> slot;	//会話を作る前に取る
 	{
 		auto lease = http::open_db(app);
 		http::require_role(*lease, pid, kEditRoles);
 		data = routes::parse_body(ctx, start_schema(), "bad_body");
 		target = resolve_target(*lease, pid, data.at("target_kind").get<std::string>(), data.at("target_id").get<std::string>());
+		slot.emplace();
 		auto existing = find_conversation(*lease, pid, target.kind, target.id);
 		if (!existing) {
 			const std::string cid = http::new_ulid();
@@ -226,7 +228,7 @@ HttpReply start_conversation(const AppContext& app, RequestContext& ctx) {
 		}
 		conversation = std::move(*existing);
 	}
-	const Json turn = run_turn(app, pid, conversation.at("id").get<std::string>(), target, data.at("message").get<std::string>());
+	const Json turn = run_turn(*slot, app, pid, conversation.at("id").get<std::string>(), target, data.at("message").get<std::string>());
 	Json body = Json{ { "conversation", conversation } };
 	for (auto it = turn.begin(); it != turn.end(); ++it) body[it.key()] = it.value();
 	return json_reply(body, 201);
@@ -243,7 +245,8 @@ HttpReply post_message(const AppContext& app, RequestContext& ctx) {
 		const Json conversation = require_conversation(*lease, pid, cid);
 		target = resolve_target(*lease, pid, conversation.at("targetKind").get<std::string>(), conversation.at("targetId").get<std::string>());
 	}
-	return json_reply(run_turn(app, pid, cid, target, data.at("message").get<std::string>()), 201);
+	const http::LlmSlot slot;
+	return json_reply(run_turn(slot, app, pid, cid, target, data.at("message").get<std::string>()), 201);
 }
 
 HttpReply apply_message(const AppContext& app, RequestContext& ctx) {

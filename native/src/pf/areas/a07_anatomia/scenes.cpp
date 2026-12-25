@@ -13,6 +13,7 @@
 
 #include "pf/anatomia/client.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/http/wait_slots.hpp"
 #include "pf/json/js_parse.hpp"
 #include "pf/net/outbound.hpp"
 #include "pf/text/collate.hpp"
@@ -122,6 +123,7 @@ Json fetch_scenes(const std::string& repo, int timeout_ms) {
 	const auto base = anatomia::base_url();
 	if (!base || base->empty()) throw AppError("anatomia_unconfigured", 503);
 	if (!anatomia::is_valid_repo(repo)) throw AppError::bad_request("bad_anatomia_repo");
+	const http::AnatomiaSlot slot;
 	net::Request request;
 	request.timeout_ms = timeout_ms;
 	portus::FetchResponse res;

@@ -1039,11 +1039,10 @@ zod::SchemaPtr reconstruction_schema() {
 Reply register_proposal(const AppContext& app, RequestContext& ctx, bool external) {
 	using namespace zod;
 	auto lease = open_db(app);
-	auto& db = *lease;
 	auto pid = path_param(ctx, "pid");
-	auto role = require_role(db, pid, all_roles());
+	auto role = require_role(*lease, pid, all_roles());
 	enforce_body_limit(ctx, external ? 4 * 1024 * 1024 : 32768);
-	require_live_project(db, pid);
+	require_live_project(*lease, pid);
 	require_edit(role, version_edit_roles());
 	static const auto plan_schema = reconstruction_schema();
 	Json data;
@@ -1058,11 +1057,11 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 			throw AppError::bad_request("invalid_reconstruction_scope");
 		data = *body;
 		if (!data.is_null())
-			read_sprint(db, pid, data.at("sprintId").get<std::string>());
+			read_sprint(*lease, pid, data.at("sprintId").get<std::string>());
 	}
 	static generation::Active active;
 	generation::Guard guard(active, pid, "reconstruction_busy");
-	auto material = reconstruction_material(db, pid, field(data, "sprintId"), field(data, "fragmentIds"));
+	auto material = reconstruction_material(*lease, pid, field(data, "sprintId"), field(data, "fragmentIds"));
 	if (!external && material.at("fragments").empty())
 		throw AppError::bad_request("no_pending_fragments");
 	if (material.at("domains").empty() && (!external || !data.at("plan").at("changes").empty()))
@@ -1074,7 +1073,9 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 		auto input = lapilli::json::stringify(material);
 		if (lapilli::text::js_length(input) > 180000)
 			throw AppError("reconstruction_material_too_large", 413);
-		auto raw = generation::run(generation::Mode::reconstruction, prompts::reconstruction + input, app);
+		const LlmSlot slot;
+		lease.give_back();
+		auto raw = generation::run(slot, generation::Mode::reconstruction, prompts::reconstruction + input, app);
 		Json value;
 		try {
 			value = generation::extract(raw);
@@ -1085,13 +1086,14 @@ Reply register_proposal(const AppContext& app, RequestContext& ctx, bool externa
 		if (!parsed.success())
 			throw AppError("invalid_reconstruction_response", 502);
 		plan = *parsed.data;
+		lease = open_db(app);
 	}
 	validate_reconstruction(material, plan);
 	auto id = new_ulid();
 	Json proposal = {{"id", id}, {"material", material}, {"plan", plan}, {"confirmedVersion", nullptr}};
 	if (external)
 		proposal["fragmentScope"] = data.at("fragmentIds");
-	expect_affected(db,
+	expect_affected(*lease,
 					"INSERT INTO spec_reconstructions(id,project_id,payload) SELECT ?,id,?::jsonb FROM projects WHERE id=? "
 					"AND deleted_at IS NULL",
 					{id, lapilli::json::stringify(proposal), pid});

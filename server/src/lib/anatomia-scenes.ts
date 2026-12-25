@@ -10,6 +10,7 @@
 // @spec Anatomia scene proposals
 
 import { AppError } from './errors.ts';
+import { withWaitSlot } from './wait-slots.ts';
 import { ANATOMIA_REPO_PATTERN, type AnatomiaDomainsOptions } from './anatomia-domains.ts';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -134,8 +135,9 @@ export async function fetchAnatomiaScenes(
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
   try {
-    res = await fetchImpl(url, { signal: ctrl.signal });
+    res = await withWaitSlot('anatomia', () => fetchImpl(url, { signal: ctrl.signal }));
   } catch (e) {
+    if (e instanceof AppError) throw e;
     throw new AppError('anatomia_unreachable', 502, { reason: String(e) });
   } finally {
     clearTimeout(timer);
