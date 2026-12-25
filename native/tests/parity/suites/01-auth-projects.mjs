@@ -162,6 +162,7 @@ async function multiUserProjects(kit) {
   const inAnHour = new Date(Date.now() + 3_600_000);
 
   // token の検証。書き込みは本文より先に見る
+  const later = (seconds) => new Date(Date.now() + seconds * 1000);
   const rejected = {
     'no header': {},
     'empty bearer': { authorization: 'Bearer ' },
@@ -179,7 +180,11 @@ async function multiUserProjects(kit) {
     'exp is a number': await bearer('user-owner', { exp: 4_102_444_800 }, { expiresIn: undefined }),
     'exp is not a date': await bearer('user-owner', { exp: 'tomorrow' }, { expiresIn: undefined }),
     'issued in the future': await bearer('user-owner', {}, { now: inAnHour }),
+    'issued 60 seconds ahead': await bearer('user-owner', {}, { now: later(60) }),
     'not active yet': await bearer('user-owner', {}, { notBefore: '1h' }),
+    'active in 60 seconds': await bearer('user-owner', { nbf: later(60).toISOString() }),
+    // 時計のずれを許すのは発行の時刻だけ。期限は 1 秒でも過ぎていれば断る
+    'expired a second ago': await bearer('user-owner', { exp: later(-1).toISOString() }, { expiresIn: undefined }),
     'service kind': await bearer('user-owner', { kind: 'service' }),
     'no kind': await bearer('user-owner', { kind: undefined }),
     'empty subject': await bearer(''),
@@ -196,6 +201,9 @@ async function multiUserProjects(kit) {
     'spaces around': { authorization: owner.authorization.replace('Bearer ', 'BEARER    ') },
     'no expiry': await bearer('user-owner', {}, { expiresIn: undefined }),
     'no issued-at': await bearer('user-owner', {}, { iat: false }),
+    // Cernere の時計が少し進んでいても、出したばかりの token を断らない (10 秒まで)
+    'issued 8 seconds ahead': await bearer('user-owner', {}, { now: later(8) }),
+    'active in 8 seconds': await bearer('user-owner', { nbf: later(8).toISOString() }),
     footer: await bearer('user-owner', {}, { footer: 'kid:k1' }),
     'claims of other types': await bearer('user-owner', { role: 3, displayName: { a: 1 }, projectKey: null }),
     'empty strings': await bearer('user-owner', { role: '', displayName: '', projectKey: '' }),

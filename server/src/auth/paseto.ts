@@ -6,6 +6,8 @@
 import { V4 } from 'paseto';
 
 const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+// Cernere の時計がこの幅まで進んでいても、出したばかりの token を断らない (C++ 版は Portus の kPasetoMaxFutureSkewMs)
+const CLOCK_SKEW = '10s';
 
 interface KeyEntry {
   key: Buffer;
@@ -76,10 +78,13 @@ export async function verifyPaseto(token: string): Promise<AuthIdentity | null> 
       const result = (await V4.verify(token, entry.key, {
         complete: true,
         audience: optsRef.audience || undefined,
+        clockTolerance: CLOCK_SKEW,
       })) as { payload?: Record<string, unknown> } | Record<string, unknown>;
       const payload = (
         'payload' in result && result.payload ? result.payload : result
       ) as Record<string, unknown>;
+      // clockTolerance は期限にも効くので、期限はずれを許さずに確かめ直す
+      if (typeof payload.exp === 'string' && new Date(payload.exp).getTime() <= Date.now()) return null;
       if (payload.kind !== 'user_for_project') {
         console.warn(`[paseto] rejected kind=${payload.kind} kid=${kid}`);
         return null;

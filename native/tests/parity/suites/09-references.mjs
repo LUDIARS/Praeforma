@@ -273,7 +273,7 @@ async function contentSetup() {
   const answer = (kind, pattern) => async (req, res) => {
     if (req.url.startsWith('/moved')) return replyJson(res, 200, { title: '移動先', results: [block('paragraph', '移動先')] });
     if (req.url === '/loop') return redirect(302, '/loop')(req, res);
-    return cases[kind][Number(pattern.exec(req.url)[1])][1](req, res);
+    return cases[kind][Number(req.url.match(pattern)[1])][1](req, res);
   };
   const notion = await fakeUpstream(answer('notion', /^\/v1\/blocks\/[^/]*?0*(\d+)\/children/), { headers: HEADERS });
   const google = await fakeUpstream(answer('google-docs', /^\/v1\/documents\/doc-(\d+)_x$/), { headers: HEADERS });
