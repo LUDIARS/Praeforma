@@ -46,7 +46,7 @@ struct Server {
 	portus::FetchResponse send(const std::string& method, const std::string& path, const std::string& authorization = "") const {
 		portus::FetchRequest req;
 		req.method = method;
-		req.timeout_ms = 5000;
+		req.timeout_ms = 60000;	//時間は確かめない。CI の PC が数秒止まっても、時間切れで落とさない
 		req.body = "{}";
 		req.headers.emplace_back("origin", "https://pf.test");
 		if (!authorization.empty()) req.headers.emplace_back("authorization", authorization);

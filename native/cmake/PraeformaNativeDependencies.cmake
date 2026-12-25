@@ -33,8 +33,8 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #22 まで。チェーンの台帳 portus/chain_host.hpp を含む)
-	GIT_TAG 8be546e82a6d934cf300f0c26adbbf832355fbac
+	#main (PR #26 まで。チェーンの台帳 portus/chain_host.hpp と、token の発行の時刻に許す 10 秒のずれを含む)
+	GIT_TAG 77c58a84169f15e68df170fa461f4e7eb5aeaf74
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 

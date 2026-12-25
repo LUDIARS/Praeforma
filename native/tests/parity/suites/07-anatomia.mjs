@@ -30,7 +30,7 @@ const SCENES = { stale: true, staleReasons: ['source revision changed', 3], scen
 /** 代役の Anatomia: /api/projects/<repo>/(domain-view|scenes) */
 function anatomia(hooks) {
   return fakeUpstream(async (req, res) => {
-    const m = /^\/api\/projects\/([^/]+)\/(domain-view|scenes)$/.exec(req.url);
+    const m = req.url.match(/^\/api\/projects\/([^/]+)\/(domain-view|scenes)$/);
     if (!m) return replyJson(res, 418, { url: req.url });
     const [repo, view] = [decodeURIComponent(m[1]), m[2]];
     if (repo === 'missing') return replyJson(res, 404, { error: 'not_found' });

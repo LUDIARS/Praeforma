@@ -18,7 +18,7 @@ status: current
 | 項目 | 既定 |
 |---|---|
 | 版 | 1。応答の項目の追加は互換、項目の削除と意味の変更は互換でない。版を運ぶ項目は今の HTTP には無い |
-| 認証 | 個人用モードは固定の利用者 `local-reviewer`。複数人モードは `Authorization: Bearer <PASETO V4>` (Cernere 発行)。`/api/health` だけは認証しない |
+| 認証 | 個人用モードは固定の利用者 `local-reviewer`。複数人モードは `Authorization: Bearer <PASETO V4>` (Cernere 発行)。発行の時刻 (`iat`) と有効になる時刻 (`nbf`) は 10 秒先まで通す。期限はずれを許さない。`/api/health` だけは認証しない |
 | 認可 | `{pid}` を持つ API は、`project_members` の役割で決める。役割は `owner`、`planner`、`designer`、`programmer`、`reviewer`、`viewer` |
 | `waitMs` | 1000 (宣言。計った値ではない) |
 | 使う相手 | `browser` は `web/` の画面 |
