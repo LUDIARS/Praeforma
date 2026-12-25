@@ -6,8 +6,10 @@
 
 import { spawnOneShot as spawn, resolveModel } from '@ludiars/one-shot';
 import { AppError } from './errors.ts';
+import { REPO_ROOT } from './runtime-paths.ts';
 
 const DEFAULT_TIMEOUT_MS = 120_000;
+const MAX_STDOUT_BYTES = 1024 * 1024;
 
 /**
  * `--model` を固定するためのプロセス全体設定 (memory: claude CLI を spawn する機能は
@@ -22,45 +24,63 @@ export function getClaudeModel(env: NodeJS.ProcessEnv = process.env): string {
   return resolveModel(pinnedModel || 'sonnet', 'claude', env);
 }
 
-/** claude CLI を non-interactive (`-p`) で叩き、 stdout を返す。 プロンプトは stdin 経由。 */
+/**
+ * どの用途でも同じ起動の形: 道具・コマンド・利用者の設定・MCP を使わせず、 会話を残さない。 作業フォルダはリポの根。
+ * 用途ごとの引数は extra で足す。 C++ 版の routes/generation.cpp と同じ並びにする。
+ */
+export function claudeArgs(extra: readonly string[] = []): string[] {
+  return ['-p', '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '',
+    '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', ...extra, '--model', getClaudeModel()];
+}
+export const CLAUDE_SPAWN = { shell: false, windowsHide: true, cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'] } satisfies Parameters<typeof spawn>[2];
+
+/** 起動できなかった理由。 実行ファイルの場所を含む文は返さず、 種類 (ENOENT など) だけにする。 */
+export function spawnFailure(error: unknown): { reason: string } {
+  return { reason: (error as NodeJS.ErrnoException | null)?.code ?? 'unknown' };
+}
+
+/** claude CLI を non-interactive (`-p`) で叩き、 stdout を返す。 プロンプトは stdin 経由。 標準エラーは読み捨てる。 */
 export function runClaude(
   claudeBin: string,
   prompt: string,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-  options: { textOnly?: boolean } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     let child;
     try {
-      const args = ['-p', '--model', getClaudeModel()];
-      if (options.textOnly) args.push('--tools', '', '--no-session-persistence');
-      child = spawn(claudeBin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(claudeBin, claudeArgs(), CLAUDE_SPAWN);
     } catch (e) {
-      reject(new AppError('llm_spawn_failed', 503, { reason: String(e) }));
+      reject(new AppError('llm_spawn_failed', 503, spawnFailure(e)));
       return;
     }
     let out = '';
-    let err = '';
+    let bytes = 0;
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new AppError('llm_timeout', 504, { timeoutMs }));
     }, timeoutMs);
 
-    child.stdout.on('data', (d) => {
-      out += String(d);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d: string) => {
+      bytes += Buffer.byteLength(d, 'utf8');
+      if (bytes <= MAX_STDOUT_BYTES) {
+        out += d;
+        return;
+      }
+      clearTimeout(timer);
+      child.kill('SIGKILL');
+      reject(new AppError('llm_output_too_large', 502));
     });
-    child.stderr.on('data', (d) => {
-      err += String(d);
-    });
+    child.stderr.on('data', () => {});
     child.on('error', (e) => {
       clearTimeout(timer);
       // ENOENT 等。 ここで mock に落とさない (無言 fallback 禁止)。
-      reject(new AppError('llm_unavailable', 503, { reason: String(e), bin: claudeBin }));
+      reject(new AppError('llm_unavailable', 503, spawnFailure(e)));
     });
     child.on('close', (code) => {
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new AppError('llm_failed', 502, { code, stderr: err.slice(0, 2000) }));
+        reject(new AppError('llm_failed', 502, { code }));
         return;
       }
       resolve(out);

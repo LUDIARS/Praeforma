@@ -23,7 +23,7 @@ class Guard {
 	Guard(const Guard&) = delete;
 	Guard& operator=(const Guard&) = delete;
 };
-// plain: lib/llm.ts の runClaude (`-p --model X` だけ)。parts はそれに textOnly を付けた形
+// 起動の形はどれも同じ。vision は画像を渡す引数が付き、writer (manual、reconstruction) は失敗のコードと出力の上限が違う
 enum class Mode { parts, boundary, vision, manual, reconstruction, plain };
 //枠は呼ぶ側が、保存や 1 回目の実行より前に取る (途中で断らないため)
 std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const http::AppContext& app);

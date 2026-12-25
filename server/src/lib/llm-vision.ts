@@ -1,10 +1,9 @@
 import { spawnOneShot as spawn } from '@ludiars/one-shot';
 import { AppError } from './errors.ts';
-import { getClaudeModel } from './llm.ts';
+import { CLAUDE_SPAWN, claudeArgs, spawnFailure } from './llm.ts';
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_STDOUT_BYTES = 5 * 1024 * 1024;
-const MAX_STDERR_BYTES = 64 * 1024;
 
 function resultText(value: unknown): unknown {
   if (!value || typeof value !== 'object') throw new AppError('llm_bad_json', 502);
@@ -28,30 +27,20 @@ export function runClaudeVision(
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const model = getClaudeModel();
-    const args = [
-      '-p',
+    const args = claudeArgs([
       '--input-format', 'stream-json',
       '--output-format', 'json',
       '--json-schema', JSON.stringify(input.jsonSchema),
-      '--tools', '',
-      '--no-session-persistence',
-      ...(model ? ['--model', model] : []),
-    ];
+    ]);
     let child;
     try {
-      child = spawn(claudeBin, args, {
-        cwd: process.cwd(),
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      child = spawn(claudeBin, args, CLAUDE_SPAWN);
     } catch (error) {
-      reject(new AppError('llm_spawn_failed', 503, { reason: String(error) }));
+      reject(new AppError('llm_spawn_failed', 503, spawnFailure(error)));
       return;
     }
     let settled = false;
     let stdout = '';
-    let stderr = '';
     const finishReject = (error: AppError): void => {
       if (settled) return;
       settled = true;
@@ -63,7 +52,6 @@ export function runClaudeVision(
       finishReject(new AppError('llm_timeout', 504, { timeoutMs }));
     }, timeoutMs);
     child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
       if (settled) return;
       stdout += chunk;
@@ -71,18 +59,16 @@ export function runClaudeVision(
         finishReject(new AppError('llm_output_too_large', 502));
       }
     });
-    child.stderr.on('data', (chunk: string) => {
-      if (Buffer.byteLength(stderr, 'utf8') < MAX_STDERR_BYTES) stderr += chunk;
-    });
+    child.stderr.on('data', () => {});
     child.on('error', (error) => {
-      finishReject(new AppError('llm_unavailable', 503, { reason: String(error), bin: claudeBin }));
+      finishReject(new AppError('llm_unavailable', 503, spawnFailure(error)));
     });
     child.on('close', (code) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new AppError('llm_failed', 502, { code, stderr: stderr.slice(0, MAX_STDERR_BYTES) }));
+        reject(new AppError('llm_failed', 502, { code }));
         return;
       }
       try {
@@ -92,7 +78,7 @@ export function runClaudeVision(
       }
     });
     child.stdin.on('error', (error) => {
-      finishReject(new AppError('llm_input_failed', 502, { reason: String(error) }));
+      finishReject(new AppError('llm_input_failed', 502, spawnFailure(error)));
     });
     const message = {
       type: 'user',

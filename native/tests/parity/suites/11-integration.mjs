@@ -1,9 +1,9 @@
 // 範囲のつなぎ目: 管理イベント (08) が、会話の提案の適用 (06)・Notion の取り込み (04)・定義の保存 (07) からも 1 回ずつ届くことと、
 // 外部の応答を待つ要求が並んでいても、ほかの要求に答えること。相手はすべてこのプロセスの中の代役。
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { fakeCli, fakeUpstream, replyJson } from '../kit.mjs';
-import { send } from '../lib.mjs';
+import { repoRoot, send } from '../lib.mjs';
 import { fakeNotion } from './04-notion-sync.mjs';
 import { describeEvents } from './08-management.mjs';
 
@@ -74,10 +74,9 @@ const imageForm = (fields = {}) => Buffer.from([
 ].join(''), 'latin1');
 const FORM = { 'content-type': 'multipart/form-data; boundary=pf-busy' };
 
-/** LLM の枠 4 つを、答えない CLI で埋める。DB の接続を持ったまま待つ作りだと、接続が枠の数だけ増える。 */
-async function llmBusy(kit) {
-  const { cli, release } = kit.setup;
-  const { project } = await kit.seed('POST', '/api/projects', { name: 'LLM の混雑', org_id: 'org' });
+/** LLM を使う口を全部呼べる project。calls は [名前, 経路, 本文, 見出し] */
+async function llmProject(kit, name) {
+  const { project } = await kit.seed('POST', '/api/projects', { name, org_id: 'org' });
   const P = `/api/projects/${project.id}`;
   await kit.db.query("UPDATE projects SET anatomia_repo = 'game' WHERE id = $1", [project.id]);
   const { domain } = await kit.seed('POST', `${P}/domains`, { name: 'Core' });
@@ -88,6 +87,24 @@ async function llmBusy(kit) {
   const { scenario } = await kit.seed('POST', `${P}/ux-design/scenarios`, { name: 's', actor: 'a', experience: 'e', goal: 'g', successOutcome: 's' });
   const UX = `${P}/ux-design/scenarios/${scenario.id}`;
   await kit.seed('POST', `${UX}/use-cases`, { title: 'u', userIntent: 'u', trigger: 't', successOutcome: 's' });
+  return { project, scenario, P, calls: {
+    parts: [`${P}/layouts/${layout.id}/scene-editor/suggest-parts`, {}],
+    manual: [`${P}/manuals/generate`, { id: '00000000-0000-4000-8000-000000000001', expectedRevision: 0, specId: spec.id,
+      implementation: { reference: 'sample', version: '1', content: 'Sample message is on the screen.' } }],
+    reconstruction: [`${P}/spec-versions/reconstructions`, null],
+    image: [`${UX}/canvas/image-analysis`, imageForm({ expected_canvas_revision: '1' }), FORM],
+    scene: [`${P}/layouts/${layout.id}/scene-editor/analyze`, imageForm(), FORM],
+    ingest: [`${P}/studio/ingest`, { material: 'x' }],
+    requirements: [`${P}/studio/suggest`, { target_kind: 'domain', target_id: domain.id }],
+    conversation: [`${P}/conversations`, { target_kind: 'project', target_id: project.id, message: 'm' }],
+    boundary: [`${UX}/analysis`, { expected_revision: 1 }],
+  } };
+}
+
+/** LLM の枠 4 つを、答えない CLI で埋める。DB の接続を持ったまま待つ作りだと、接続が枠の数だけ増える。 */
+async function llmBusy(kit) {
+  const { cli, release } = kit.setup;
+  const { project, scenario, P, calls } = await llmProject(kit, 'LLM の混雑');
   const post = (path, body, headers = {}) => send(kit.targetPort, 'POST', path, { ...kit.defaultHeaders, ...headers },
     Buffer.isBuffer(body) ? body : JSON.stringify(body));
   const get = (path) => send(kit.targetPort, 'GET', path, kit.defaultHeaders);
@@ -96,13 +113,7 @@ async function llmBusy(kit) {
   await get(`${P}/domains`);
   const before = await connections();
   const waiting = [];
-  for (const [path, body, headers] of [
-    [`${P}/layouts/${layout.id}/scene-editor/suggest-parts`, {}],
-    [`${P}/manuals/generate`, { id: '00000000-0000-4000-8000-000000000001', expectedRevision: 0, specId: spec.id,
-      implementation: { reference: 'sample', version: '1', content: 'Sample message is on the screen.' } }],
-    [`${P}/spec-versions/reconstructions`, null],
-    [`${UX}/canvas/image-analysis`, imageForm({ expected_canvas_revision: '1' }), FORM],
-  ]) {
+  for (const [path, body, headers] of [calls.parts, calls.manual, calls.reconstruction, calls.image]) {
     // 待たずに答えたら、その答えで落とす
     const answer = post(path, body, headers);
     waiting.push(answer);
@@ -121,17 +132,39 @@ async function llmBusy(kit) {
   assert.ok(after - before <= 1, `DB connections grew from ${before} to ${after}`);
 
   // 5 つめからは、どの口も待たせずに断り、行を残さない
-  await kit.request('ingest is refused', { method: 'POST', path: `${P}/studio/ingest`, status: 429, body: { material: 'x' } });
-  await kit.request('requirements are refused', { method: 'POST', path: `${P}/studio/suggest`, status: 429, body: { target_kind: 'domain', target_id: domain.id } });
-  await kit.request('a new conversation is refused', { method: 'POST', path: `${P}/conversations`, status: 429, body: { target_kind: 'project', target_id: project.id, message: 'm' } });
-  await kit.request('the boundary analysis is refused', { method: 'POST', path: `${UX}/analysis`, status: 429, body: { expected_revision: 1 } });
+  for (const name of ['ingest', 'requirements', 'conversation', 'boundary']) {
+    const [path, body] = calls[name];
+    await kit.request(`${name} is refused`, { method: 'POST', path, status: 429, body });
+  }
   await kit.dump('refused work leaves no rows', `SELECT (SELECT count(*) FROM spec_conversations WHERE project_id='${project.id}') AS conversations,
     (SELECT count(*) FROM ux_analysis_runs WHERE scenario_id='${scenario.id}') AS analyses`);
 
   writeFileSync(release, '');
   kit.record('LLM requests', (await Promise.all(waiting)).map((res) => res.status));
   kit.record('CLI calls', cli.calls().length);
-  await kit.request('a free slot is used again', { method: 'POST', path: `${P}/studio/ingest`, status: 502, body: { material: 'x' } });
+  await kit.request('a free slot is used again', { method: 'POST', path: calls.ingest[0], status: 502, body: calls.ingest[1] });
+}
+
+/** どの口も同じ形で CLI を起動し、失敗の応答に標準エラーと実行ファイルの場所を入れない。 */
+async function llmLaunch(kit) {
+  const { cli, where } = kit.setup;
+  const { calls } = await llmProject(kit, 'LLM の起動');
+  const ask = (label, [path, body, headers]) => kit.request(label, { method: 'POST', path, status: 502, headers,
+    ...(Buffer.isBuffer(body) ? { raw: body } : { body }), check: (res) => assert.ok(!res.body.includes('CLI の内情')) });
+  for (const [name, call] of Object.entries(calls)) {
+    await ask(`${name} fails`, call);
+    const { args } = cli.calls().at(-1);
+    kit.record(`${name} args`, args);
+    assert.deepEqual(args.slice(0, 10), ['-p', '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '',
+      '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'], name);
+    assert.equal(where(), realpathSync(repoRoot), name);
+  }
+  assert.equal(cli.calls().length, Object.keys(calls).length);
+  await ask('too much output', [calls.ingest[0], { material: '長すぎる出力' }]);
+  if (process.platform === 'win32') return; // 起動できない理由の種類が、シェル経由では変わる
+  rmSync(cli.file);
+  const [path, body] = calls.ingest;
+  await kit.request('no CLI', { method: 'POST', path, status: 503, body, check: (res) => assert.ok(!res.body.includes(cli.bin)) });
 }
 
 export default [
@@ -173,5 +206,18 @@ export default [
       return { cli, release: `${cli.bin}.go`, env: { PRAEFORMA_CLAUDE_BIN: cli.bin, PRAEFORMA_ANATOMIA_URL: anatomia.url }, cleanup: anatomia.close };
     },
     run: llmBusy,
+  },
+  {
+    name: '11-llm-launch',
+    async setup({ work }) {
+      const anatomia = await fakeUpstream((req, res) => replyJson(res, 200, { domains: [] }));
+      const cli = fakeCli(work, 'claude', async (args, text) => {
+        require('node:fs').writeFileSync(process.argv[1] + '.cwd', process.cwd());
+        return text.includes('長すぎる出力') ? { out: 'x'.repeat(1024 * 1024 + 1) } : { err: 'CLI の内情', code: 7 };
+      });
+      return { cli, where: () => readFileSync(`${cli.bin}.cwd`, 'utf8'), env: { PRAEFORMA_CLAUDE_BIN: cli.bin, PRAEFORMA_ANATOMIA_URL: anatomia.url },
+        cleanup: anatomia.close };
+    },
+    run: llmLaunch,
   },
 ];

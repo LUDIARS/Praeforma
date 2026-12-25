@@ -135,7 +135,7 @@ ux-boundary-analysis
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/ux-design/scenarios/{scenarioId}/analysis`。本文は `expected_revision`、`use_case_ids` (100 件まで)、`note`、`visibility` (`public` か `sensitive`。既定 `sensitive`。受け付けて記録するが、使わない)。LLM が終わるまで答えず、201 `{ analysis, proposals }` で案の全文を返す |
-| 今のエラー | 400 `bad_body`、`unknown_or_empty_use_case_selection`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、409 `ux_scenario_revision_conflict`、`anatomia_repo_unset`、`ux_analysis_stale`、429 `llm_busy`、`anatomia_busy`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、`llm_failed`、`llm_no_json`、`llm_bad_json`、`llm_boundary_reference_mismatch`、`ux_analysis_failed`、503 `anatomia_unconfigured`、`llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
+| 今のエラー | 400 `bad_body`、`unknown_or_empty_use_case_selection`、`bad_anatomia_repo`、404 `ux_scenario_not_found`、409 `ux_scenario_revision_conflict`、`anatomia_repo_unset`、`ux_analysis_stale`、429 `llm_busy`、`anatomia_busy`、502 `anatomia_unreachable`、`anatomia_upstream_failed`、`anatomia_bad_payload`、`llm_failed`、`llm_output_too_large`、`llm_no_json`、`llm_bad_json`、`llm_boundary_reference_mismatch`、`ux_analysis_failed`、503 `anatomia_unconfigured`、`llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout` |
 | 今の相手 | 画面 (`web/src/pages/UxCoreDesignPage.tsx`)。Node 版を前に置く構成では、Node 版の転送が 145 秒まで待つ (`server/src/lib/native-routes/core.ts`) |
 | 変わること | 1 秒で答えが返り、502 と 504 が無くなる。応答は案の番号と要約になり、全文は別に読む。`visibility` は無くす |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
