@@ -52,10 +52,16 @@ const zod::Schema& finish_schema() {
 	return *schema;
 }
 
+void require_run(Connection& db, const std::string& pid, const std::string& rid) {
+	if (!routes::in_project(db, "acceptance_runs", pid, rid)) throw AppError::not_found();
+}
+
 Reply post_events(const AppContext& app, EventBuffers& buffers, RequestContext& ctx) {
 	auto lease = open_db(app);
-	require_role(*lease, path_param(ctx, "pid"), run_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(*lease, pid, run_roles());
 	const Json input = parse_body(ctx, events_schema(), "bad_body");
+	require_run(*lease, pid, path_param(ctx, "rid"));
 	std::vector<BufferedEvent> events;
 	for (const Json& e : input.at("events")) events.push_back({ e.at("name").get<std::string>(), e.at("ts").get<double>() });
 	Json body = Json::object();
@@ -83,11 +89,14 @@ std::string to_json(const Evaluated& e) {
 Reply evaluate_events(const AppContext& app, const EventBuffers& buffers, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	require_role(db, path_param(ctx, "pid"), run_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, run_roles());
 	const std::string rid = path_param(ctx, "rid");
+	require_run(db, pid, rid);
 	Json items = Json::array();
-	auto select = db.prepare(db::select_from(db::spec_acceptance()) + " WHERE \"spec_acceptance\".\"level\" = ?");
-	select.bind_all("event");
+	auto select = db.prepare(db::select_from(db::spec_acceptance()) + " WHERE (\"spec_acceptance\".\"level\" = ? AND \"spec_acceptance\".\"spec_id\" IN "
+		"(SELECT \"id\" FROM \"specs\" WHERE (\"specs\".\"project_id\" = ? AND \"specs\".\"deleted_at\" IS NULL)))");
+	select.bind_all("event", pid);
 	select.for_each([&](const db::Row& r) { items.push_back(db::read_row(r, db::spec_acceptance())); });
 	const std::vector<BufferedEvent> events = buffers.get(rid);
 	std::vector<Evaluated> results;
@@ -128,7 +137,6 @@ Reply evaluate_events(const AppContext& app, const EventBuffers& buffers, Reques
 	return reply;
 }
 
-//無い run でも、監査ログを残してから 404 にする (Node 版と同じ)
 Reply finish_run(const AppContext& app, EventBuffers& buffers, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -136,6 +144,7 @@ Reply finish_run(const AppContext& app, EventBuffers& buffers, RequestContext& c
 	const std::string rid = path_param(ctx, "rid");
 	require_role(db, pid, run_roles());
 	const Json input = parse_body(ctx, finish_schema(), "bad_body");
+	require_run(db, pid, rid);
 	const Json* summary = field(input, "summary");
 	auto update = db.prepare("UPDATE \"acceptance_runs\" SET \"finished_at\" = ?, \"status\" = ?, \"summary\" = ?::jsonb WHERE \"acceptance_runs\".\"id\" = ?");
 	update.bind_all(now_timestamp(), input.at("status").get<std::string>(), summary ? lapilli::json::stringify(*summary) : std::string("{}"), rid);

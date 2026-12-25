@@ -65,7 +65,18 @@ async function graphs(kit) {
   await join('default', 201, { ...target, from_node: manual, to_node: keyed });
   await join('again', 201, { ...target, from_node: manual, to_node: keyed });
   await join('relation', 201, { ...target, from_node: keyed, to_node: manual, relation: 'depends' });
-  await join('missing node', 500, { ...target, from_node: manual, to_node: 'gone' });
+  await join('missing node', 400, { ...target, from_node: manual, to_node: 'gone' });
+  // 別の project の節と辺は、読めず、変えられず、つなげない
+  const O = `${other.S}/graph`, ot = { target_kind: 'scene', target_id: other.home.id };
+  const foreign = [];
+  for (const label of ['他 1', '他 2']) foreign.push((await kit.seed('POST', `${O}/nodes`, { ...ot, label })).node.id);
+  await kit.seed('POST', `${O}/edges`, { ...ot, from_node: foreign[0], to_node: foreign[1] });
+  const { rows: [foreignEdge] } = await kit.db.query('SELECT id FROM code_graph_edges WHERE from_node = $1', [foreign[0]]);
+  await patch('node of another project', foreign[0], 404, { label: '他から' });
+  await join('node of another project', 400, { ...target, from_node: manual, to_node: foreign[0] });
+  for (const path of [`nodes/${foreign[0]}`, `edges/${foreignEdge.id}`])
+    await kit.request(`delete ${path.split('/')[0]} of another project`, { method: 'DELETE', path: `${p.S}/graph/${path}`, status: 200 });
+  await kit.request('the other graph is untouched', { method: 'GET', path: `${O}?target_kind=scene&target_id=${other.home.id}`, status: 200 });
   await join('invalid', 400, { ...target, from_node: '', relation: 'x' });
   await view('with manual nodes', 'scene', p.home.id);
   const { rows: [edge] } = await kit.db.query("SELECT id FROM code_graph_edges WHERE source = 'manual' AND relation = 'depends'");

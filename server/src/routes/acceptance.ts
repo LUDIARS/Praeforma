@@ -11,7 +11,7 @@
 //     runs 系と違いローカルモードでも載せるため、 別の router (makeAcceptanceSummaryRouter)。
 
 import { Hono } from 'hono';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
@@ -23,7 +23,8 @@ import { AppError } from '../lib/errors.ts';
 import { parsePagination } from '../lib/pagination.ts';
 import { recordAudit } from '../lib/audit.ts';
 import { appendEvent, clearEvents, evalPattern, getEvents, type BufferedEvent } from '../lib/event-buffer.ts';
-import { specAcceptance } from '../db/schema/spec.ts';
+import { layouts } from '../db/schema/layout.ts';
+import { specAcceptance, specs } from '../db/schema/spec.ts';
 import {
   readAcceptanceResultStatuses,
   readAcceptanceRuns,
@@ -61,6 +62,29 @@ const resultsBulkSchema = z.object({
   results: z.array(resultSchema),
 });
 
+/** pid の run だけを通す。 別 project の run は無いものとして 404 にする。 */
+async function requireRun(pid: string, rid: string): Promise<void> {
+  const [run] = await getDb()
+    .select({ id: acceptanceRuns.id })
+    .from(acceptanceRuns)
+    .where(and(eq(acceptanceRuns.id, rid), eq(acceptanceRuns.projectId, pid)))
+    .limit(1);
+  if (!run) throw AppError.notFound();
+}
+
+/** 送った条件がどれも pid の仕様の物か (削除した仕様の条件も含む)。 */
+async function requireAcceptance(pid: string, ids: readonly string[]): Promise<void> {
+  for (const id of ids) {
+    const [row] = await getDb()
+      .select({ id: specAcceptance.id })
+      .from(specAcceptance)
+      .innerJoin(specs, eq(specs.id, specAcceptance.specId))
+      .where(and(eq(specAcceptance.id, id), eq(specs.projectId, pid)))
+      .limit(1);
+    if (!row) throw AppError.badRequest('acceptance_not_in_project');
+  }
+}
+
 export function makeAcceptanceRouter(): Hono {
   const r = new Hono();
 
@@ -86,6 +110,7 @@ export function makeAcceptanceRouter(): Hono {
   r.get('/runs/:rid', requireAuth, requireRole(ALL_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const rid = c.req.param('rid')!;
+    await requireRun(c.req.param('pid')!, rid);
     const [run] = await getDb()
       .select()
       .from(acceptanceRuns)
@@ -106,6 +131,12 @@ export function makeAcceptanceRouter(): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = startSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    const [layout] = await getDb()
+      .select({ id: layouts.id })
+      .from(layouts)
+      .where(and(eq(layouts.id, parsed.data.layout_id), eq(layouts.projectId, pid)))
+      .limit(1);
+    if (!layout) throw AppError.badRequest('layout_not_in_project');
     const rid = ulid();
     const id = getIdentity(c);
     await getDb()
@@ -143,6 +174,9 @@ export function makeAcceptanceRouter(): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = resultsBulkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    const pid = c.req.param('pid')!;
+    await requireRun(pid, rid);
+    await requireAcceptance(pid, parsed.data.results.map((r) => r.acceptance_id));
 
     if (parsed.data.results.length > 0) {
       // 既存 (run, acceptance) は上書きしたいので一度削除 → insert (= 単純に upsert)
@@ -189,6 +223,7 @@ export function makeAcceptanceRouter(): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = eventSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    await requireRun(c.req.param('pid')!, rid);
     for (const ev of parsed.data.events) {
       appendEvent(rid, ev as BufferedEvent);
     }
@@ -199,11 +234,19 @@ export function makeAcceptanceRouter(): Hono {
   r.post('/runs/:rid/evaluate-events', requireAuth, requireRole(RUN_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const rid = c.req.param('rid')!;
-    // event level の acceptance を一覧
+    const pid = c.req.param('pid')!;
+    await requireRun(pid, rid);
+    // この project の仕様の event level の acceptance を一覧
     const items = await getDb()
       .select()
       .from(specAcceptance)
-      .where(eq(specAcceptance.level, 'event'));
+      .where(and(
+        eq(specAcceptance.level, 'event'),
+        inArray(
+          specAcceptance.specId,
+          getDb().select({ id: specs.id }).from(specs).where(and(eq(specs.projectId, pid), isNull(specs.deletedAt))),
+        ),
+      ));
     const buf = getEvents(rid);
     const results: Array<{
       acceptance_id: string;
@@ -253,6 +296,7 @@ export function makeAcceptanceRouter(): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = finishSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    await requireRun(pid, rid);
 
     await getDb()
       .update(acceptanceRuns)

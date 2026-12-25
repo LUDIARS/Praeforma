@@ -80,10 +80,15 @@ status: current
 | `bad_op` | `op`、`target_kind`、`target_id` のどれかが無いか空 | 保つ |
 | `auth_required` | 最初の一通が `auth` でない、`token` が無い | 4001 で閉じる |
 | `invalid_token` | 証明を検証できない | 4002 で閉じる |
+| `forbidden` | project のメンバーでない、project が無い | 4003 で閉じる |
+| `forbidden` | `owner`、`planner`、`designer` でない人が `op` を送った | 保つ |
+| `db_unavailable` | DB に繋がらず、役割を引けない | 4013 で閉じる |
 
 | 番号 | 条件 | 相手がすること |
 |---|---|---|
 | 4001 `auth_required`、4002 `invalid_token` | 上の表 | 認証からやり直す |
+| 4003 `forbidden` | 上の表 | project の `owner` に頼む |
+| 4013 `db_unavailable` | 上の表 | 間を空けてつなぎ直す |
 | 1002、1007 | WebSocket の規則に合わない、文字の一通が UTF-8 でない | 送る側を直す |
 | 1009 | 一通が 100 MiB を超えた | 小さくする |
 | 1006 (閉じる通知が無い) | `pong` が来ない、下の溜まりの上限を超えた、Praeforma が止まった | 間を空けてつなぎ直す |
@@ -101,7 +106,8 @@ status: current
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
 | つないだだけ | `auth`。証明が正しい | `edit_sessions` に足す (書けなくても続ける) | 参加中 | `hello`、全員に `presence` | 不要 |
-| つないだだけ | `auth` でない JSON の一通、正しくない証明 | 無し | 閉じた | `error`、4001 か 4002 | つなぎ直す |
+| つないだだけ | `auth` でない JSON の一通、正しくない証明、メンバーでない、役割を引けない | 無し | 閉じた | `error`、4001、4002、4003、4013 | つなぎ直す |
+| 参加中 | `op`。`owner`、`planner`、`designer` でない | 無し | 参加中 | 送った人に `forbidden` | カーソルと受け取りは続く |
 | 参加中 | `op` | `edit_ops` に足し、ほかの参加者へ配る | 参加中 | 送った人へは無し | 出し直すと、もう一つ増えて配られる |
 | 参加中 | 切断、`pong` が来ない | `disconnected_at` を書く | 閉じた | 残りの全員に `presence` | つなぎ直すと、新しい `session_id` になる |
 | 参加中 | Praeforma が止まる | 無し。`disconnected_at` は空のまま残る | 閉じた | 1006 | 起動を待ってつなぎ直す |
@@ -112,5 +118,7 @@ status: current
 |---|---|
 | 二人が同じ project に入り、一人が `op` を送る | もう一人にだけ `op` が届き、`edit_ops` が一つ増える |
 | 最初に `cursor` を送る | `auth_required` の `error` の後、4001 で閉じる |
+| メンバーでない人が `auth` を送る | `forbidden` の `error` の後、4003 で閉じる |
+| `viewer` が `op` を送る | 本人にだけ `forbidden`。接続は続き、誰にも届かない |
 | DB に繋がらない間に `op` を送る | `id: null`、`created_at: null` で配られる |
 | 参加した後、何も返さない | 60 秒までに切れ、残りの人に `presence` が届く |

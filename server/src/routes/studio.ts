@@ -97,7 +97,8 @@ async function resolveTarget(
     if (t.sourceObjectId) {
       const [p] = await getDb().select({ objectId: layoutObjects.objectId }).from(layoutObjects).where(eq(layoutObjects.id, t.sourceObjectId)).limit(1);
       if (p) {
-        const [o] = await getDb().select({ label: objects.label }).from(objects).where(eq(objects.id, p.objectId)).limit(1);
+        const [o] = await getDb().select({ label: objects.label }).from(objects)
+          .where(and(eq(objects.id, p.objectId), eq(objects.projectId, pid))).limit(1);
         origin = o?.label ?? origin;
       }
     }
@@ -157,6 +158,13 @@ const suggestSchema = targetSchema.extend({
 const linkSchema = targetSchema.extend({
   query: z.string().max(2000).optional(),
 });
+
+/** pid の節か。 */
+async function hasNode(pid: string, nid: string): Promise<boolean> {
+  const rows = await getDb().select({ id: codeGraphNodes.id }).from(codeGraphNodes)
+    .where(and(eq(codeGraphNodes.id, nid), eq(codeGraphNodes.projectId, pid))).limit(1);
+  return rows.length > 0;
+}
 
 export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: string): Hono {
   const r = new Hono();
@@ -372,8 +380,9 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
     if (parsed.data.status !== undefined) patch.status = parsed.data.status;
     if (parsed.data.label !== undefined) patch.label = parsed.data.label;
     if (parsed.data.meta !== undefined) patch.meta = parsed.data.meta;
-    await getDb().update(codeGraphNodes).set(patch).where(eq(codeGraphNodes.id, nid));
-    const [row] = await getDb().select().from(codeGraphNodes).where(eq(codeGraphNodes.id, nid)).limit(1);
+    const scope = and(eq(codeGraphNodes.id, nid), eq(codeGraphNodes.projectId, c.req.param('pid')!));
+    await getDb().update(codeGraphNodes).set(patch).where(scope);
+    const [row] = await getDb().select().from(codeGraphNodes).where(scope).limit(1);
     if (!row) throw AppError.notFound();
     return c.json({ node: serializeNode(row) });
   });
@@ -411,6 +420,7 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
   r.delete('/graph/nodes/:nid', requireAuth, requireRole(EDIT_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const nid = c.req.param('nid')!;
+    if (!(await hasNode(c.req.param('pid')!, nid))) return c.json({ ok: true });
     // 端の edge を先に削除 (FK)
     await getDb().delete(codeGraphEdges).where(eq(codeGraphEdges.fromNode, nid));
     await getDb().delete(codeGraphEdges).where(eq(codeGraphEdges.toNode, nid));
@@ -430,6 +440,8 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
     const body = await c.req.json().catch(() => null);
     const parsed = edgeCreateSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    for (const nid of [parsed.data.from_node, parsed.data.to_node])
+      if (!(await hasNode(pid, nid))) throw AppError.badRequest('node_not_in_project');
     const graphKind = toGraphKind(parsed.data.target_kind);
     const eid = ulid();
     await getDb()
@@ -451,7 +463,8 @@ export function makeStudioRouter(anatomia: AnatomiaGraphOptions, claudeBin: stri
   r.delete('/graph/edges/:eid', requireAuth, requireRole(EDIT_ROLES), async (c) => {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const eid = c.req.param('eid')!;
-    await getDb().delete(codeGraphEdges).where(eq(codeGraphEdges.id, eid));
+    await getDb().delete(codeGraphEdges)
+      .where(and(eq(codeGraphEdges.id, eid), eq(codeGraphEdges.projectId, c.req.param('pid')!)));
     return c.json({ ok: true });
   });
 

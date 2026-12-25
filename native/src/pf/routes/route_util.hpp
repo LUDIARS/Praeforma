@@ -26,6 +26,9 @@ void require_edit(const std::string& role, const std::vector<std::string>& allow
 //削除されていない project か (無ければ 404 project_not_found)
 void require_live_project(db::Connection& db, const std::string& pid);
 
+//table の id の行が pid の project の物か (削除した行も含む)
+bool in_project(db::Connection& db, const std::string& table, const std::string& pid, const std::string& id);
+
 //bodyLimit({ maxSize }): 超えたら HTTPException(413) を投げ、app.onError が AppError でないので 500 internal_error にする
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size);
 

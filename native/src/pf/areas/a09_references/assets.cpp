@@ -52,6 +52,10 @@ const zod::Schema& link_schema() {
 	return *schema;
 }
 
+void require_asset(db::Connection& db, const std::string& pid, const std::string& aid) {
+	if (!routes::in_project(db, "assets", pid, aid)) throw AppError::not_found();
+}
+
 Reply list_assets(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	const std::string pid = path_param(ctx, "pid");
@@ -91,11 +95,10 @@ Reply create_asset(const AppContext& app, RequestContext& ctx) {
 //StubStorageSource#presignUpload。path の値は解いたまま入れる (符号化するのは filename だけ)
 Reply presign_asset(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid"), aid = path_param(ctx, "aid");
-	{
-		auto lease = open_db(app);
-		require_role(*lease, pid, upload_roles());
-	}
+	auto lease = open_db(app);
+	require_role(*lease, pid, upload_roles());
 	const Json data = routes::parse_body(ctx, presign_schema(), "bad_body");
+	require_asset(*lease, pid, aid);
 	const auto expires = std::chrono::system_clock::now() + std::chrono::hours(1);
 	return json_reply(Json{
 		{ "url", app.config.public_url + "/api/projects/" + pid + "/assets/" + aid + "/upload-stub" },
@@ -123,12 +126,15 @@ Reply finalize_asset(const AppContext& app, RequestContext& ctx) {
 	require_role(*lease, pid, upload_roles());
 	const auto body = request_json(ctx);
 	if (!has_storage_url(body)) throw AppError::bad_request("storage_url_required");
-	auto update = lease->prepare("UPDATE \"assets\" SET \"storage_url\" = ?, \"size_bytes\" = ?, \"checksum_sha256\" = ?, \"updated_at\" = ? WHERE \"id\" = ?");
+	require_asset(*lease, pid, aid);
+	auto update = lease->prepare("UPDATE \"assets\" SET \"storage_url\" = ?, \"size_bytes\" = ?, \"checksum_sha256\" = ?, \"updated_at\" = ? "
+		"WHERE (\"id\" = ? AND \"project_id\" = ?)");
 	bind_prepared(update, 1, body->at("storage_url"));
 	bind_prepared(update, 2, value_or(*body, "size_bytes", nullptr));
 	bind_prepared(update, 3, value_or(*body, "checksum_sha256", nullptr));
 	update.bind_text(4, now_timestamp());
 	update.bind_text(5, aid);
+	update.bind_text(6, pid);
 	update.run();
 	Json meta = Json::object();
 	if (body->contains("size_bytes")) meta["size_bytes"] = body->at("size_bytes");
@@ -140,10 +146,12 @@ Reply delete_asset(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	const std::string pid = path_param(ctx, "pid"), aid = path_param(ctx, "aid");
 	require_role(*lease, pid, upload_roles());
-	auto update = lease->prepare("UPDATE \"assets\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE \"id\" = ?");
+	require_asset(*lease, pid, aid);
+	auto update = lease->prepare("UPDATE \"assets\" SET \"updated_at\" = ?, \"deleted_at\" = ? WHERE (\"id\" = ? AND \"project_id\" = ?)");
 	update.bind_text(1, now_timestamp());
 	update.bind_text(2, now_timestamp());
 	update.bind_text(3, aid);
+	update.bind_text(4, pid);
 	update.run();
 	record_audit(*lease, { pid, "asset.delete", "asset", aid, std::nullopt });
 	return json_reply(Json{ { "ok", true } });
@@ -156,6 +164,8 @@ Reply link_asset(const AppContext& app, RequestContext& ctx) {
 	require_role(*lease, pid, upload_roles());
 	const Json data = routes::parse_body(ctx, link_schema(), "bad_body");
 	const std::string object_id = data.at("object_id").get<std::string>(), platform = data.at("platform").get<std::string>();
+	if (!routes::in_project(*lease, "objects", pid, object_id)) throw AppError::bad_request("object_not_in_project");
+	if (!routes::in_project(*lease, "assets", pid, data.at("asset_id").get<std::string>())) throw AppError::bad_request("asset_not_in_project");
 	auto remove = lease->prepare("DELETE FROM \"object_assets\" WHERE (\"object_id\" = ? AND \"platform\" = ?)");
 	remove.bind_text(1, object_id);
 	remove.bind_text(2, platform);

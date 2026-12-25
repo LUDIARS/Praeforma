@@ -107,7 +107,8 @@ std::string transition_name(Connection& db, const Json& transition) {
 	std::string origin = "(画面)";
 	if (const auto source = text_of(transition, "sourceObjectId"); source && !source->empty()) {
 		if (const auto placement = select_one(db, db::layout_objects(), "\"layout_objects\".\"id\" = ?", { *source })) {
-			const auto object = select_one(db, db::objects(), "\"objects\".\"id\" = ?", { placement->at("objectId").get<std::string>() });
+			const auto object = select_one(db, db::objects(), "(\"objects\".\"id\" = ? AND \"objects\".\"project_id\" = ?)",
+				{ placement->at("objectId").get<std::string>(), transition.at("projectId").get<std::string>() });
 			if (object) origin = text_of(*object, "label").value_or(origin);
 		}
 	}
@@ -315,7 +316,8 @@ Reply get_graph(const AppContext& app, RequestContext& ctx) {
 Reply update_node(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	require_role(db, path_param(ctx, "pid"), edit_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
 	const std::string id = path_param(ctx, "nid");
 	const Json data = parse_body(ctx, node_patch_schema(), "bad_body");
 	std::string set = "\"updated_at\" = ?";
@@ -326,9 +328,9 @@ Reply update_node(const AppContext& app, RequestContext& ctx) {
 		set += std::string(", \"") + key + "\" = ?";
 		values.push_back(value->is_string() ? value->get<std::string>() : stringify(*value));
 	}
-	values.push_back(id);
-	run(db, "UPDATE \"code_graph_nodes\" SET " + set + " WHERE \"id\" = ?", values);
-	const auto row = select_one(db, db::code_graph_nodes(), "\"code_graph_nodes\".\"id\" = ?", { id });
+	values.insert(values.end(), { id, pid });
+	run(db, "UPDATE \"code_graph_nodes\" SET " + set + " WHERE (\"id\" = ? AND \"project_id\" = ?)", values);
+	const auto row = select_one(db, db::code_graph_nodes(), "(\"code_graph_nodes\".\"id\" = ? AND \"code_graph_nodes\".\"project_id\" = ?)", { id, pid });
 	if (!row) throw AppError::not_found();
 	return json_reply(Json{ { "node", node_json(*row) } });
 }
@@ -352,8 +354,10 @@ Reply create_node(const AppContext& app, RequestContext& ctx) {
 Reply delete_node(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	require_role(db, path_param(ctx, "pid"), edit_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, edit_roles());
 	const std::string id = path_param(ctx, "nid");
+	if (!routes::in_project(db, "code_graph_nodes", pid, id)) return json_reply(Json{ { "ok", true } });
 	//端の辺を先に消す (外部キー)
 	run(db, "DELETE FROM \"code_graph_edges\" WHERE \"from_node\" = ?", { id });
 	run(db, "DELETE FROM \"code_graph_edges\" WHERE \"to_node\" = ?", { id });
@@ -367,6 +371,8 @@ Reply create_edge(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, edit_roles());
 	const Json data = parse_body(ctx, edge_create_schema(), "bad_body");
+	for (const char* key : { "from_node", "to_node" })
+		if (!routes::in_project(db, "code_graph_nodes", pid, data.at(key).get<std::string>())) throw AppError::bad_request("node_not_in_project");
 	save_edge(db, { pid, graph_kind(data.at("target_kind").get<std::string>()), data.at("target_id").get<std::string>(), "" },
 		data.at("from_node").get<std::string>(), data.at("to_node").get<std::string>(), text_or(data, "relation", "related"), "manual");
 	return json_reply(Json{ { "ok", true } }, 201);
@@ -374,8 +380,9 @@ Reply create_edge(const AppContext& app, RequestContext& ctx) {
 
 Reply delete_edge(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
-	require_role(*lease, path_param(ctx, "pid"), edit_roles());
-	run(*lease, "DELETE FROM \"code_graph_edges\" WHERE \"id\" = ?", { path_param(ctx, "eid") });
+	const std::string pid = path_param(ctx, "pid");
+	require_role(*lease, pid, edit_roles());
+	run(*lease, "DELETE FROM \"code_graph_edges\" WHERE (\"id\" = ? AND \"project_id\" = ?)", { path_param(ctx, "eid"), pid });
 	return json_reply(Json{ { "ok", true } });
 }
 

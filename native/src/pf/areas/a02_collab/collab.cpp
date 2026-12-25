@@ -43,6 +43,17 @@ void warn(const char* what, const std::exception& e) {
 	std::fprintf(stderr, "[collab] %s failed: %s\n", what, message.substr(0, message.find('\n')).c_str());
 }
 
+//project での役割。メンバーでなければ空 (HTTP の requireRole と同じ表を引く)
+std::optional<std::string> member_role(const http::AppContext& app, const std::string& project_id, const std::string& user_id) {
+	auto lease = http::open_db(app);
+	auto stmt = lease->prepare("SELECT \"role\" FROM \"project_members\" WHERE \"project_id\" = ? AND \"user_id\" = ? LIMIT ?");
+	stmt.bind_all(db_text(project_id), db_text(user_id), 1);
+	return stmt.first([](const db::Row& row) { return std::string(row.text(0)); });
+}
+
+//op を送れる役割
+bool can_edit(const std::string& role) { return role == "owner" || role == "planner" || role == "designer"; }
+
 class Connection;
 
 //project ごとの参加者。イベントループのスレッドだけが触る
@@ -187,19 +198,23 @@ private:
 	void authenticate(const Message& message) {
 		if (ws_->ready_state() != portus::WebSocket::OPEN) return;	//断った後に残っていたメッセージ
 		if (message.type != "auth" || !message.token) {
-			send(error_text("auth_required", "send auth first"));
-			ws_->close(4001, "auth_required");
-			return;
+			return refuse("auth_required", "send auth first", 4001);
 		}
 		run_background([self = shared_from_this(), token = *message.token, project_id = project_id_]() -> Then {
 			const http::AppContext& app = self->hub_->app;
 			auto identity = app.token_verifier ? app.token_verifier->verify(token) : std::nullopt;
 			if (!identity) {
-				return [self] {
-					self->send(error_text("invalid_token", "PASETO invalid"));
-					self->ws_->close(4002, "invalid_token");
-				};
+				return [self] { self->refuse("invalid_token", "PASETO invalid", 4002); };
 			}
+			//役割を引けないときは受けない
+			std::optional<std::string> role;
+			try {
+				role = self->hub_->options.role_of(project_id, identity->user_id);
+			} catch (const std::exception& e) {
+				warn("membership lookup", e);
+				return [self] { self->refuse("db_unavailable", "membership check unavailable", 4013); };
+			}
+			if (!role) return [self] { self->refuse("forbidden", "not a member of this project", 4003); };
 			const std::string session_id = http::new_ulid();
 			if (app.db.ok) {
 				try {
@@ -211,13 +226,19 @@ private:
 					warn("edit_session insert", e);
 				}
 			}
-			return [self, session_id, identity = std::move(*identity)] { self->join(session_id, identity); };
+			return [self, session_id, role = *role, identity = std::move(*identity)] { self->join(session_id, identity, role); };
 		});
 	}
 
-	void join(const std::string& session_id, const auth::Identity& identity) {
+	void refuse(const char* code, const char* message, int close_code) {
+		send(error_text(code, message));
+		ws_->close(close_code, code);
+	}
+
+	void join(const std::string& session_id, const auth::Identity& identity, const std::string& role) {
 		session_id_ = session_id;
 		identity_ = identity;
+		can_edit_ = can_edit(role);
 		joined_ = true;
 		hub_->projects[project_id_].push_back(shared_from_this());
 		send("{\"type\":\"hello\",\"session_id\":" + quote(session_id_) + "}");
@@ -237,6 +258,7 @@ private:
 
 	//edit_ops へ足して (失敗しても) 同じ project のほかの参加者へ配る
 	void record_op(Message message) {
+		if (!can_edit_) return send(error_text("forbidden", "role not allowed to send ops"));
 		const auto missing = [](const std::optional<std::string>& value) { return !value || value->empty(); };
 		if (missing(message.op) || missing(message.target_kind) || missing(message.target_id)) {
 			return send(error_text("bad_op", "op/target_kind/target_id required"));
@@ -305,6 +327,7 @@ private:
 	bool joined_ = false;	//auth が通り、参加者に入っている
 	std::string session_id_;
 	auth::Identity identity_;
+	bool can_edit_ = false;
 	std::string cursor_ = "null";	//JSON.stringify(cursor)
 	bool alive_ = true;
 	std::uint64_t ping_timer_ = 0;
@@ -348,7 +371,9 @@ std::optional<std::string> project_of(std::string_view target) {
 }
 
 portus::WebSocketUpgradeOptions make_upgrade(const http::AppContext& app, Runtime& runtime, Options options) {
-	auto hub = std::make_shared<Hub>(app, runtime, runtime.loop(), options);
+	if (!options.role_of)
+		options.role_of = [&app](const std::string& project_id, const std::string& user_id) { return member_role(app, project_id, user_id); };
+	auto hub = std::make_shared<Hub>(app, runtime, runtime.loop(), std::move(options));
 	runtime.on_stop([hub] { hub->loop.dispatch_sync([&] { hub->stopped = true; }); });
 	portus::WebSocketUpgradeOptions upgrade;
 	upgrade.path = "/ws/edit";

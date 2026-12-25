@@ -23,14 +23,20 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import type { Server as HttpServer } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { ulid } from 'ulid';
+import { and, eq } from 'drizzle-orm';
 import { getDb, getDbState } from '../db/connection.ts';
 import { editSessions, editOps } from '../db/schema/collab.ts';
+import { projectMembers, type ProjectRole } from '../db/schema/project.ts';
 import { verifyPaseto, type AuthIdentity } from '../auth/paseto.ts';
+
+/** op を送れる役割。 参加とカーソルは、 メンバーなら誰でもよい。 */
+const OP_ROLES: ReadonlySet<ProjectRole> = new Set(['owner', 'planner', 'designer']);
 
 interface Peer {
   sessionId: string;
   projectId: string;
   identity: AuthIdentity;
+  role: ProjectRole;
   ws: WebSocket;
   cursor: Record<string, unknown> | null;
   alive: boolean;
@@ -97,11 +103,27 @@ function rejectUpgrade(socket: Duplex): void {
   socket.end(`HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
 }
 
+/** project での役割。 メンバーでなければ undefined (HTTP の requireRole と同じ表を引く)。 */
+async function memberRole(projectId: string, userId: string): Promise<ProjectRole | undefined> {
+  if (!getDbState().ok) throw new Error('db_unavailable');
+  const [row] = await getDb()
+    .select({ role: projectMembers.role })
+    .from(projectMembers)
+    .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)))
+    .limit(1);
+  return row?.role as ProjectRole | undefined;
+}
+
+function refuse(ws: WebSocket, code: string, message: string, closeCode: number): void {
+  safeSend(ws, { type: 'error', code, message });
+  ws.close(closeCode, code);
+}
+
 function warnFailure(what: string): (e: unknown) => void {
   return (e) => console.warn(`[collab] ${what} failed:`, (e as Error).message);
 }
 
-export function attachCollab(httpServer: HttpServer): void {
+export function attachCollab(httpServer: HttpServer, roleOf: typeof memberRole = memberRole): void {
   // path で /ws/edit のみ受ける
   const wss = new WebSocketServer({ noServer: true });
 
@@ -145,14 +167,25 @@ export function attachCollab(httpServer: HttpServer): void {
       // 接続後最初の auth で identity を確定
       if (!peer) {
         if (msg.type !== 'auth' || typeof msg.token !== 'string') {
-          safeSend(ws, { type: 'error', code: 'auth_required', message: 'send auth first' });
-          ws.close(4001, 'auth_required');
+          refuse(ws, 'auth_required', 'send auth first', 4001);
           return;
         }
         const identity = await verifyPaseto(msg.token);
         if (!identity) {
-          safeSend(ws, { type: 'error', code: 'invalid_token', message: 'PASETO invalid' });
-          ws.close(4002, 'invalid_token');
+          refuse(ws, 'invalid_token', 'PASETO invalid', 4002);
+          return;
+        }
+        let role: ProjectRole | undefined;
+        try {
+          role = await roleOf(projectId, identity.userId);
+        } catch (e) {
+          // 役割を引けないときは受けない
+          warnFailure('membership lookup')(e);
+          refuse(ws, 'db_unavailable', 'membership check unavailable', 4013);
+          return;
+        }
+        if (!role) {
+          refuse(ws, 'forbidden', 'not a member of this project', 4003);
           return;
         }
         const sessionId = ulid();
@@ -160,6 +193,7 @@ export function attachCollab(httpServer: HttpServer): void {
           sessionId,
           projectId,
           identity,
+          role,
           ws,
           cursor: null,
           alive: true,
@@ -210,6 +244,10 @@ export function attachCollab(httpServer: HttpServer): void {
       }
 
       if (msg.type === 'op') {
+        if (!OP_ROLES.has(peer.role)) {
+          safeSend(ws, { type: 'error', code: 'forbidden', message: 'role not allowed to send ops' });
+          return;
+        }
         const op = typeof msg.op === 'string' ? msg.op : null;
         const targetKind = typeof msg.target_kind === 'string' ? msg.target_kind : null;
         const targetId = typeof msg.target_id === 'string' ? msg.target_id : null;
@@ -274,7 +312,7 @@ export function attachCollab(httpServer: HttpServer): void {
           await getDb()
             .update(editSessions)
             .set({ disconnectedAt: new Date() })
-            .where(eqEditSession(peer.sessionId));
+            .where(eq(editSessions.id, peer.sessionId));
         } catch (e) {
           console.warn('[collab] edit_session close update failed:', (e as Error).message);
         }
@@ -285,10 +323,4 @@ export function attachCollab(httpServer: HttpServer): void {
   });
 
   console.log('[collab] WebSocket attached at /ws/edit');
-}
-
-// 1 行 helper (= drizzle の eq import を増やしたくない)
-import { eq } from 'drizzle-orm';
-function eqEditSession(id: string) {
-  return eq(editSessions.id, id);
 }

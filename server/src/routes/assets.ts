@@ -6,6 +6,7 @@ import { ulid } from 'ulid';
 import { z } from 'zod';
 import { getDb, getDbState } from '../db/connection.ts';
 import { assets, objectAssets } from '../db/schema/asset.ts';
+import { objects } from '../db/schema/object.ts';
 import { type ProjectRole } from '../db/schema/project.ts';
 import { requireAuth, getIdentity } from '../middleware/require-auth.ts';
 import { requireRole } from '../middleware/require-role.ts';
@@ -36,6 +37,13 @@ const linkSchema = z.object({
   asset_id: z.string().min(1),
   transform_override: z.record(z.string(), z.unknown()).nullish(),
 });
+
+/** pid の素材だけを通す。 別 project の物は無いものとして 404 にする (消した素材は通す)。 */
+async function hasAsset(pid: string, aid: string): Promise<boolean> {
+  const rows = await getDb().select({ id: assets.id }).from(assets)
+    .where(and(eq(assets.id, aid), eq(assets.projectId, pid))).limit(1);
+  return rows.length > 0;
+}
 
 export function makeAssetRouter(publicUrl: string): Hono {
   const storage = new StubStorageSource(publicUrl);
@@ -97,6 +105,7 @@ export function makeAssetRouter(publicUrl: string): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = presignSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    if (!(await hasAsset(pid, aid))) throw AppError.notFound();
     const ps = await storage.presignUpload({
       projectId: pid,
       assetId: aid,
@@ -115,6 +124,7 @@ export function makeAssetRouter(publicUrl: string): Hono {
       | { storage_url?: string; size_bytes?: number; checksum_sha256?: string }
       | null;
     if (!body || !body.storage_url) throw AppError.badRequest('storage_url_required');
+    if (!(await hasAsset(pid, aid))) throw AppError.notFound();
     await getDb()
       .update(assets)
       .set({
@@ -123,7 +133,7 @@ export function makeAssetRouter(publicUrl: string): Hono {
         checksumSha256: body.checksum_sha256 ?? null,
         updatedAt: new Date(),
       })
-      .where(eq(assets.id, aid));
+      .where(and(eq(assets.id, aid), eq(assets.projectId, pid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -140,10 +150,11 @@ export function makeAssetRouter(publicUrl: string): Hono {
     if (!getDbState().ok) throw AppError.internal('db_unavailable');
     const pid = c.req.param('pid')!;
     const aid = c.req.param('aid')!;
+    if (!(await hasAsset(pid, aid))) throw AppError.notFound();
     await getDb()
       .update(assets)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(eq(assets.id, aid));
+      .where(and(eq(assets.id, aid), eq(assets.projectId, pid)));
     await recordAudit({
       projectId: pid,
       actor: getIdentity(c),
@@ -162,6 +173,10 @@ export function makeAssetRouter(publicUrl: string): Hono {
     const body = await c.req.json().catch(() => null);
     const parsed = linkSchema.safeParse(body);
     if (!parsed.success) throw AppError.badRequest('bad_body', parsed.error.flatten());
+    const [object] = await getDb().select({ id: objects.id }).from(objects)
+      .where(and(eq(objects.id, parsed.data.object_id), eq(objects.projectId, pid))).limit(1);
+    if (!object) throw AppError.badRequest('object_not_in_project');
+    if (!(await hasAsset(pid, parsed.data.asset_id))) throw AppError.badRequest('asset_not_in_project');
     // UNIQUE (object_id, platform) なので削除 → insert
     await getDb()
       .delete(objectAssets)

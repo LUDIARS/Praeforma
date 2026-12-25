@@ -106,14 +106,14 @@ Reply list_runs(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body);
 }
 
-//run は project を問わず id だけで引く (Node 版と同じ)
 Reply get_run(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	require_role(db, path_param(ctx, "pid"), all_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, all_roles());
 	const std::string rid = path_param(ctx, "rid");
+	if (!in_project(db, "acceptance_runs", pid, rid)) throw AppError::not_found();
 	Json run = run_by_id(db, rid);
-	if (run.is_null()) throw AppError::not_found("not_found");
 	Json body = Json::object();
 	body["run"] = std::move(run);
 	body["results"] = results_of(db, rid);
@@ -126,6 +126,7 @@ Reply start_run(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid");
 	require_role(db, pid, run_roles());
 	const Json input = parse_body(ctx, start_schema(), "bad_body");
+	if (!in_project(db, "layouts", pid, input.at("layout_id").get<std::string>())) throw AppError::bad_request("layout_not_in_project");
 	const std::string rid = new_ulid();
 	const Json* trigger = field(input, "trigger");
 	const Json* seed = present(input, "seed");
@@ -147,14 +148,26 @@ Reply start_run(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body, 201);
 }
 
+//送った条件がどれも pid の仕様の物か (削除した仕様の条件も含む)
+void require_acceptance_in_project(Connection& db, const std::string& pid, const Json& results) {
+	auto stmt = db.prepare("SELECT 1 FROM \"spec_acceptance\" a JOIN \"specs\" s ON s.\"id\" = a.\"spec_id\" WHERE a.\"id\" = ? AND s.\"project_id\" = ? LIMIT ?");
+	for (const Json& r : results) {
+		stmt.bind_all(r.at("acceptance_id").get<std::string>(), pid, 1);
+		if (!stmt.first([](const db::Row&) { return true; })) throw AppError::bad_request("acceptance_not_in_project");
+	}
+}
+
 //結果の送信: (run, acceptance) ごとに消してから 1 文でまとめて入れる (トランザクションは無い。Node 版と同じ)
 Reply post_results(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
-	require_role(db, path_param(ctx, "pid"), run_roles());
+	const std::string pid = path_param(ctx, "pid");
+	require_role(db, pid, run_roles());
 	const std::string rid = path_param(ctx, "rid");
 	const Json input = parse_body(ctx, results_schema(), "bad_body");
+	if (!in_project(db, "acceptance_runs", pid, rid)) throw AppError::not_found();
 	const Json& results = input.at("results");
+	require_acceptance_in_project(db, pid, results);
 	if (!results.empty()) {
 		for (const Json& r : results) {
 			auto del = db.prepare("DELETE FROM \"acceptance_results\" WHERE (\"acceptance_results\".\"run_id\" = ? AND \"acceptance_results\".\"acceptance_id\" = ?)");

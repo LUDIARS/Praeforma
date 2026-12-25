@@ -488,11 +488,24 @@ Reply replace_placements(const AppContext& app, RequestContext& ctx) {
 			if (e.id == id) return &e;
 		return nullptr;
 	};
-	std::set<std::string> seen;
-	const Json& items = data.at("items");
-	for (const Json& item : items) {
+	const auto placed = [&](const Json& item) {
 		const Json* id = field(item, "id");
-		const Existing* before = id && !id->get<std::string>().empty() ? find(id->get<std::string>()) : nullptr;
+		return id && !id->get<std::string>().empty() ? find(id->get<std::string>()) : nullptr;
+	};
+	const Json& items = data.at("items");
+	//新しく置く物は同じ project の、親は同じ画面の物に限る。書く前に全件を見る
+	for (const Json& item : items) {
+		if (const Json* parent = field(item, "parent_layout_object_id"); parent && !parent->is_null() && !find(parent->get<std::string>()))
+			throw AppError::bad_request("parent_not_in_layout");
+		if (is_planner && !placed(item)) {
+			auto stmt = db.prepare("SELECT 1 FROM \"objects\" WHERE (\"id\" = ? AND \"project_id\" = ? AND \"deleted_at\" IS NULL) LIMIT ?");
+			stmt.bind_all(item.at("object_id").get<std::string>(), pid, 1);
+			if (!stmt.first([](const db::Row&) { return true; })) throw AppError::bad_request("object_not_in_project");
+		}
+	}
+	std::set<std::string> seen;
+	for (const Json& item : items) {
+		const Existing* before = placed(item);
 		if (before) {
 			if (before->lock_transform && !is_planner) throw AppError::forbidden("placement_locked_for_designer");
 			Json patch = Json::object();

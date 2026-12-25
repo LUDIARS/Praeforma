@@ -32,7 +32,11 @@ before(async () => {
   token = await V4.sign({ kind: 'user_for_project', sub: 'u' }, privateKey, { audience: AUDIENCE, expiresIn: '10m' });
   for (let i = 0; i < 200 && !(await verifyPaseto(token)); i += 1) await new Promise((ok) => setTimeout(ok, 10));
   const server = createServer((_req, res) => res.end('ok'));
-  attachCollab(server);
+  // DB の代わりに、 利用者が居る project を決めておく
+  attachCollab(server, async (projectId) => {
+    if (projectId === 'down') throw new Error('db_unavailable');
+    return ({ p: 'owner', read: 'viewer' } as const)[projectId];
+  });
   port = await listen(server);
 });
 
@@ -49,8 +53,8 @@ after(() => {
 });
 
 /** つないで、届いたメッセージを順に読めるようにする。 */
-async function open() {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/edit?project=p`);
+async function open(project = 'p') {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/edit?project=${project}`);
   const received: Array<Record<string, unknown>> = [];
   let wake = () => {};
   const closed = new Promise<number>((ok) => ws.on('close', ok));
@@ -64,8 +68,8 @@ async function open() {
   return { ws, next, closed };
 }
 
-async function join() {
-  const peer = await open();
+async function join(project = 'p') {
+  const peer = await open(project);
   peer.ws.send(JSON.stringify({ type: 'auth', token }));
   assert.equal((await peer.next()).type, 'hello');
   assert.equal((await peer.next()).type, 'presence');
@@ -98,6 +102,20 @@ test('形の合わない値は、認証の前も後も接続を保つ', { timeou
   assert.equal((await peer.next()).type, 'presence');
   peer.ws.terminate();
   await peer.closed;
+});
+
+test('メンバーでない人は受けず、 編集の役割でない人の op を断る', { timeout: 10_000 }, async () => {
+  for (const [project, code, closeCode] of [['other', 'forbidden', 4003], ['down', 'db_unavailable', 4013]] as const) {
+    const peer = await open(project);
+    peer.ws.send(JSON.stringify({ type: 'auth', token }));
+    assert.equal((await peer.next()).code, code);
+    assert.equal(await peer.closed, closeCode);
+  }
+  const viewer = await join('read');
+  viewer.ws.send(JSON.stringify({ type: 'op', op: 'o', target_kind: 'k', target_id: 't' }));
+  assert.equal((await viewer.next()).code, 'forbidden');
+  viewer.ws.terminate();
+  await viewer.closed;
 });
 
 test('入れ子は 1000 段までで、深すぎるものは bad_json', { timeout: 10_000 }, async () => {

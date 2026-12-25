@@ -138,12 +138,32 @@ async function acceptance(kit, { auth = {}, people = [] }) {
   await finish('again without a summary', 200, { status: 'aborted' });
   await finish('empty summary', 200, { status: 'error', summary: {} }, second);
 
-  // 無い run
-  const missing = `${P}/acceptance/runs/no-such-run`;
-  await send('missing run: events', 'POST', `${missing}/events`, 200, { events: [{ name: 'hit', ts: 1 }] });
-  await send('missing run: evaluate', 'POST', `${missing}/evaluate-events`, 500);
-  await finish('missing run', 404, { status: 'failed' }, missing);
-  await send('missing run: the events are gone', 'POST', `${missing}/events`, 200, { events: [{ name: 'hit', ts: 1 }] });
+  // 無い run と、別の project の run。どちらも 404 で、何も変わらない
+  const other = (await kit.seed('POST', '/api/projects', { name: '別の受け入れ', org_id: 'org' })).project;
+  const O = `/api/projects/${other.id}`;
+  const otherLayout = (await kit.seed('POST', `${O}/layouts`, { name: 'Main' })).layout;
+  const otherDomain = (await kit.seed('POST', `${O}/domains`, { name: 'Core' })).domain;
+  await kit.seed('POST', `${O}/specs`, { code: 'EV-1', title: 'other', targets: [{ kind: 'domain', ref_id: otherDomain.id }],
+    acceptance: [{ text: '別の条件', level: 'event', expression: '{"count":{"name":"hit"},"ge":1}' }] });
+  const otherRun = (await kit.seed('POST', `${O}/acceptance/runs`, { layout_id: otherLayout.id, platform: 'web' })).run.id;
+  const { rows: [foreign] } = await kit.db.query("SELECT id FROM spec_acceptance WHERE text = '別の条件'");
+  const { rows: [own] } = await kit.db.query("SELECT id FROM spec_acceptance WHERE text = '手で見る'");
+  const result = (id) => ({ results: [{ acceptance_id: id, status: 'pass' }] });
+  for (const [label, target] of [['missing run', `${P}/acceptance/runs/no-such-run`], ['run of another project', `${P}/acceptance/runs/${otherRun}`]]) {
+    await send(`${label}: get`, 'GET', target, 404);
+    await send(`${label}: events`, 'POST', `${target}/events`, 404, { events: [{ name: 'hit', ts: 1 }] });
+    await send(`${label}: evaluate`, 'POST', `${target}/evaluate-events`, 404);
+    await send(`${label}: results`, 'POST', `${target}/results`, 404, result(own.id));
+    await finish(label, 404, { status: 'failed' }, target);
+  }
+  await send('results of another project', 'POST', `${R}/results`, 400, result(foreign.id));
+  await send('results of a missing criterion', 'POST', `${R}/results`, 400, result('none'));
+  await send('results', 'POST', `${R}/results`, 200, result(own.id));
+  await send('start on the layout of another project', 'POST', `${P}/acceptance/runs`, 400, { layout_id: otherLayout.id, platform: 'web' });
+  // 評価するのは自分の project の条件だけ。削除した仕様の条件も見ない
+  await send('evaluate in the other project', 'POST', `${O}/acceptance/runs/${otherRun}/evaluate-events`, 200);
+  await kit.db.query('UPDATE specs SET deleted_at = now() WHERE project_id = $1', [other.id]);
+  await send('evaluate without live specs', 'POST', `${O}/acceptance/runs/${otherRun}/evaluate-events`, 200);
 
   // project が無い・役割
   await send('missing project', 'POST', `/api/projects/none/acceptance/runs/${rid}/events`, 403, { events: [] });
