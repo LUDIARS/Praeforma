@@ -149,6 +149,6 @@ foreach(name local_access config service_version db_rows text git input app live
 	praeforma_native_test(${name} ${name}_tests.cpp)
 endforeach()
 
-foreach(area 01-auth-projects 02-collab 03-concept-sheets 04-notion-sync 05-studio 06-conversations 07-anatomia 08-management 09-references 10-acceptance-events)
+foreach(area 01-auth-projects 02-collab 03-concept-sheets 04-notion-sync 05-studio 06-conversations 07-anatomia 08-management 09-references 10-acceptance-events 11-structure)
 	include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/areas/${area}.cmake")
 endforeach()

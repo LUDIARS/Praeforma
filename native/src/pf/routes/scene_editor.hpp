@@ -11,6 +11,8 @@
 namespace pf::routes {
 lapilli::Json seed_scene(db::Connection&, const std::string& pid, const std::string& lid, const std::string& name);
 lapilli::Json scene_document(db::Connection&, const std::string& pid, const std::string& lid, const std::string& name);
+//仕様が求める部品 (GET …/scene-editor/required-parts): { id, label, shape, spec } の配列
+lapilli::Json load_required_parts(db::Connection& db, const std::string& pid, const std::string& lid);
 std::vector<portus::RouteDef> scene_editor_routes(const http::AppContext& app);
 
 //shared/scene-editor.ts の sceneSaveSchema (シーンの保存と同じ検査。ライブレビューの「シーンに反映」も使う)

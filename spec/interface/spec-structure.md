@@ -13,7 +13,8 @@ status: current
 [fragment-cleanup-todo.md](../feature/fragment-cleanup-todo.md)、[scene-map.md](../feature/scene-map.md) にある。
 
 各節に書いていない項目とエラーは [共通の決まり](api/README.md) に従う。口の `…` は `/api/projects/{pid}` を指す。
-実装は `native/src/pf/routes/fragment_core.cpp`。
+実装は `native/src/pf/routes/fragment_core.cpp`。体系の組み立ての段は `native/src/pf/areas/a11_structure/stages.cpp` にあり、
+今の口 `POST …/spec-versions/reconstructions` もその段を呼ぶ。
 
 **体系は案であり、人が確定するまで仕様は変わらない。** 案を作る API は、案を保存して終わる。仕様を書き換えるのは
 [`spec.proposal.confirm`](#specproposalconfirm) と [`spec.proposal.decide`](#specproposaldecide) だけで、どちらも人の操作で呼ぶ。
@@ -216,8 +217,7 @@ LLM を呼ばないので `単発` とする。
 `sprintId` を付けると、そのスプリントの案か、そのスプリントの断片だけを指した外の案を返す (新しい 50 件から探す)。
 付けなければ、いちばん新しい未確定の案を返す。応答は `{ proposal }` で、無ければ `null`。
 
-- 番号で一つを指す読み方は、今は無い。後から別の案ができると、前の案は読めない。[体系の組み立て](#specstructurecompose)に
-  合わせて `GET …/spec-versions/reconstructions/{rid}` を足す (実装の単位)。
+- 番号で一つを指すときは [`spec.proposal.item.read`](#specproposalitemread) を使う。後から別の案ができても、前の案を読める。
 - 案は資料の全体を含むので、1 MiB を超えることがある。サービス間 transport に載せるときは、頁に分ける。
 
 | 状態 | `error` | 条件 | 再試行 | 復旧 |
@@ -228,6 +228,34 @@ LLM を呼ばないので `単発` とする。
 |---|---|
 | 未確定の案が二つある | 新しい方を返す |
 | すべて確定済み | `{ "proposal": null }` |
+
+## spec.proposal.item.read
+
+| 項目 | 内容 |
+|---|---|
+| 目的 | 案を番号で読む。確定した案も読める |
+| 口 | `GET …/spec-versions/reconstructions/{rid}` |
+| 認可 | `owner`、`planner` |
+| 副作用 | なし |
+| 使う相手 | まだ無い。[体系の組み立て](#specstructurecompose)が返す番号から、案の中身を読むために使う |
+
+| 項目 | 型 | 必須 | 値域 |
+|---|---|---|---|
+| `part` | 文字列 | 任意 | `plan` (変更、保留、棄却) か `material` (資料)。省くと全部 |
+
+応答は `{ proposal }` で、`proposal` は `{ id, plan, material, confirmedVersion }`。外で作った案には `fragmentScope` も付く。
+`part` を付けると、選ばなかった方の項目が無い。`confirmedVersion` は確定した版で、まだなら `null`。
+
+| 状態 | `error` | 条件 | 再試行 | 復旧 |
+|---|---|---|---|---|
+| 400 | `invalid_part` | `part` が決めた値でない | 不可 | 要求を直す |
+| 404 | `reconstruction_not_found` | 案が無い、ほかの project の案 | 不可 | [`spec.proposal.read`](#specproposalread) で読み直す |
+
+| 入力・状況 | 期待結果 |
+|---|---|
+| 新しい案ができた後に、前の番号で読む | 前の案 |
+| 確定した案 | `confirmedVersion` に版が入る |
+| `part=plan` | `material` の項目が無い |
 
 ## spec.proposal.confirm
 

@@ -65,6 +65,17 @@ export function makeSpecVersionRouter(binary:string,writer:Writer=writeReconstru
     const rows=await versionRows('SELECT payload FROM spec_reconstructions WHERE project_id=? AND confirmed_version IS NULL ORDER BY id DESC LIMIT 1',[c.req.param('pid')!]);
     return c.json({proposal:rows[0]?parseStored<ReconstructionProposal>(rows[0].payload):null});
   });
+  // 案を番号で読む。 確定した案も読める。 資料は大きいので、 part で変更だけ・資料だけを選べる。
+  r.get('/reconstructions/:rid',requireRole(edit),async c=>{
+    const part=c.req.query('part');
+    if(part!==undefined&&part!=='plan'&&part!=='material')throw AppError.badRequest('invalid_part');
+    const [row]=await versionRows('SELECT payload,confirmed_version FROM spec_reconstructions WHERE id=? AND project_id=?',[c.req.param('rid')!,c.req.param('pid')!]);
+    if(!row)throw AppError.notFound('reconstruction_not_found');
+    // 保存した中身は、 作った時の未確定のまま
+    const proposal:Partial<ReconstructionProposal>={...parseStored<ReconstructionProposal>(row.payload),confirmedVersion:row.confirmed_version as string|null};
+    if(part)delete proposal[part==='plan'?'material':'plan'];
+    return c.json({proposal});
+  });
   r.post('/reconstructions/:rid/confirm',requireRole(edit),async c=>{
     const pid=c.req.param('pid')!;const [row]=await versionRows('SELECT payload,confirmed_version FROM spec_reconstructions WHERE id=? AND project_id=?',[c.req.param('rid')!,pid]);
     if(!row)throw AppError.notFound('reconstruction_not_found');if(row.confirmed_version)throw AppError.conflict('reconstruction_already_confirmed');

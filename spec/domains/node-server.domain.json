@@ -22,13 +22,13 @@
       "pathPattern": "(^|/)server/src/(?:config|index|local|service-version)\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/src/db/(?:connection|dual-dialect|mode|sqlite-schema)\\.ts$"
+      "pathPattern": "(^|/)server/src/db/(?:connection|dual-dialect|mode|sqlite-schema|write-together)\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/src/db/schema/index\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/src/lib/(?:audit|db-init-config|env-bootstrap|errors|native-forward|pagination|runtime-paths|sql-statements)\\.ts$"
+      "pathPattern": "(^|/)server/src/lib/(?:audit|db-errors|db-init-config|env-bootstrap|errors|native-forward|pagination|runtime-paths|sql-statements|wait-slots)\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/src/lib/native-routes/(?:.*/)?[^/]+$"
@@ -37,7 +37,7 @@
       "pathPattern": "(^|/)server/src/lib/storage-migration/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)server/src/lib/__tests__/(?:db-init-config|native-forward|no-store|postgres-primary|runtime-paths|sql-statements|weaver-log-untracked)\\.test\\.ts$"
+      "pathPattern": "(^|/)server/src/lib/__tests__/(?:db-init-config|native-forward|no-store|postgres-primary|runtime-paths|sql-statements|wait-slots|weaver-log-untracked|write-together)\\.test\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/src/lib/__tests__/native-routes-\\d+\\.test\\.ts$"

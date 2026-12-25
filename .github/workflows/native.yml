@@ -31,6 +31,9 @@ jobs:
         run: npm ci --include=dev
       - name: Build web
         run: npm run build:web
+      # DB を使う C++ のテスト (DB_TEST_CASE)。使い捨ての Postgres に migration を当てて渡す
+      - name: Database tests
+        run: node native/tests/db-tests.mjs --bin build-native
       # 使い捨ての Postgres クラスタを立て、migration を当てて Node 版 (個人用 + Postgres) と突き合わせる
       - name: Parity with the Node server (personal mode + Postgres)
         run: node native/tests/parity/local-parity.mjs --native build-native/praeforma-native

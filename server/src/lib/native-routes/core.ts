@@ -96,7 +96,7 @@ export const core: NativeArea = {
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/acceptance\/runs\/[^/]+\/results$/ },
     // 仕様の版
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions$/ },
-    { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions$/ },
+    { method: 'GET', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions(\/[^/]+)?$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/reconstructions\/[^/]+\/(confirm|decide)$/ },
     { method: 'POST', path: /^\/api\/projects\/[^/]+\/spec-versions\/releases$/ },
     { method: 'GET', path: /^\/api\/projects\/[^/]+\/scene-map$/ },

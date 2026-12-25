@@ -29,10 +29,10 @@
       "pathPattern": "(^|/)native/src/pf/routes/(?:route_util|image_data)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text|v8_json_error)_tests\\.cpp$"
+      "pathPattern": "(^|/)native/tests/(?:app|cli|config|db_rows|foundation|input|service_version|text|v8_json_error|wait_slots)_tests\\.cpp$"
     },
     {
-      "pathPattern": "(^|/)native/tests/check\\.hpp$"
+      "pathPattern": "(^|/)native/tests/(?:check|test_db)\\.hpp$"
     },
     {
       "pathPattern": "(^|/)server/migrations/(?:.*/)?[^/]+$"
@@ -47,7 +47,10 @@
       "pathPattern": "(^|/)native/tests/parity/(?:cli-parity|fetch-map|kit|lib|local-parity|suite-parity|write-parity)\\.mjs$"
     },
     {
-      "pathPattern": "(^|/)native/tests/parity/suites/11-integration\\.mjs$"
+      "pathPattern": "(^|/)native/tests/parity/suites/(?:11-integration|12-atomic-writes|13-refusals|14-lists)\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/db-tests\\.mjs$"
     },
     {
       "pathPattern": "(^|/)native/tests/fixtures/(?:collate|text|v8-json-error)\\.json$"

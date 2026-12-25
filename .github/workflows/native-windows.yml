@@ -56,6 +56,8 @@ jobs:
         run: npm ci --include=dev --ignore-scripts
       - name: Build web
         run: npm run build:web
+      - name: Database tests
+        run: node native/tests/db-tests.mjs --bin build-native/Release
       # Node 版との突き合わせ (Linux の native.yml と同じもの)。使い捨ての Postgres はランナーの PostgreSQL (PGBIN) で立てる
       - name: CLI parity with the Node scripts
         run: node native/tests/parity/cli-parity.mjs --native build-native/Release/praeforma-native.exe

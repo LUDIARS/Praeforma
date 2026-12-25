@@ -88,6 +88,14 @@ bool before(const Json& a, const Json& b, const char* key) {
 }
 
 Reply read_map(Connection& db, const std::string& pid, bool edit) {
+	Json map = load_scene_map(db, pid);
+	for (auto& scene : map.at("scenes")) scene.erase("anatomiaSceneId");
+	map["canEdit"] = edit;
+	return json_reply(map);
+}
+}
+
+Json load_scene_map(Connection& db, const std::string& pid) {
 	auto scenes = project_rows(db, layouts(), pid, "project_id=? AND deleted_at IS NULL");
 	const auto requirements = project_rows(db, specs(), pid, "project_id=? AND deleted_at IS NULL");
 	auto edges = project_rows(db, transitions(), pid);
@@ -146,12 +154,11 @@ Reply read_map(Connection& db, const std::string& pid, bool edit) {
 		const auto& scene = l.at("anatomiaSceneId");
 		items.push_back(Json{{"id",lid},{"name",l.at("name")},{"description",l.at("description")},{"kind",l.at("kind")},
 			{"isDefault",l.at("isDefault")},{"imported",!scene.is_null() && scene != ""},{"specs",std::move(attached)},
-			{"outgoing",std::move(outgoing)},{"incomingCount",incoming},{"position",positions[lid]},{"hasCapture",captures.contains(lid)}});
+			{"outgoing",std::move(outgoing)},{"incomingCount",incoming},{"position",positions[lid]},{"hasCapture",captures.contains(lid)},{"anatomiaSceneId",scene}});
 	}
 	for (const auto& s : requirements) if (!placed.contains(s.at("id").get<std::string>())) unplaced.push_back(s);
 	std::stable_sort(unplaced.begin(), unplaced.end(), by_code);
-	return json_reply(Json{{"scenes",items},{"unplacedSpecs",unplaced},{"canEdit",edit}});
-}
+	return Json{{"scenes",items},{"unplacedSpecs",unplaced}};
 }
 
 std::vector<portus::RouteDef> scene_map_routes(const AppContext& app) {

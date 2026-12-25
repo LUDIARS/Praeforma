@@ -21,7 +21,7 @@ Guard::~Guard() {
 	active.projects.erase(project);
 }
 
-std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const http::AppContext& app) {
+std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const http::AppContext& app, const std::atomic<bool>* cancel) {
 	namespace shot = lapilli::one_shot;
 	const bool writer = mode == Mode::manual || mode == Mode::reconstruction;
 	const std::string prefix = mode == Mode::manual ? "manual_" : "llm_";
@@ -55,12 +55,14 @@ std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const
 	};
 	try {
 		auto launch = shot::prepare(bin, args, prepare);
-		result = shot::run(launch, input, opts, stop_flag().get());
+		result = shot::run(launch, input, opts, cancel ? cancel : stop_flag().get());
 	} catch (const shot::ResolutionError&) {
 		throw unavailable("ENOENT");
 	} catch (const shot::OneShotError&) {
 		throw AppError(prefix + (writer ? "writer_unavailable" : "spawn_failed"), 503);
 	}
+	if (cancel && result.cancelled)
+		throw LlmCancelled();
 	if (result.spawn_error)
 		throw unavailable(result.spawn_error->errno_name);
 	if (result.timed_out) {

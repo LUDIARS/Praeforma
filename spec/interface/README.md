@@ -13,7 +13,7 @@ Praeforma の外から呼ばれる口のすべてを載せる。書き方は
 どの API にも当てはまる認証、エラー、ページの決まりは [共通の決まり](api/README.md) に、Praeforma から外へ送る知らせは
 [外へ送る知らせ](integrations.md#外へ送る知らせ) にある。
 
-- 全部で 186。HTTP が 182、WebSocket が 1、コマンドが 3。そのうち `チェーン` が 25。
+- 全部で 187。HTTP が 183、WebSocket が 1、コマンドが 3。そのうち `チェーン` が 25。
 - HTTP の経路は、C++ 版の実行ファイルが登録する経路の表 (93768cf) と、過不足なく照らし合わせた。
 - 口の `…` は `/api/projects/{pid}` を指す。`{…}` は path の変数。
 - `チェーン` は、[ステートフルプロセスチェーン](https://github.com/LUDIARS/AIFormat/blob/main/protocol/stateful-process-chain.md)
@@ -30,6 +30,7 @@ Praeforma の外から呼ばれる口のすべてを載せる。書き方は
 | [`spec.structure.compose`](spec-structure.md#specstructurecompose) | `POST …/spec-versions/reconstructions` | チェーン (運び方は未確定) | 1000 / 450000 | あり | `browser`、`Cc` |
 | [`spec.proposal.register`](spec-structure.md#specproposalregister) | `POST …/spec-versions/reconstructions/external` | 単発 | 1000 / - | あり | `cli` |
 | [`spec.proposal.read`](spec-structure.md#specproposalread) | `GET …/spec-versions/reconstructions` | 単発 | 1000 / - | なし | `browser`、`Cc` |
+| [`spec.proposal.item.read`](spec-structure.md#specproposalitemread) | `GET …/spec-versions/reconstructions/{rid}` | 単発 | 1000 / - | なし | まだ無い |
 | [`spec.proposal.confirm`](spec-structure.md#specproposalconfirm) | `POST …/spec-versions/reconstructions/{rid}/confirm` | 単発 | 1000 / - | あり | `browser` |
 | [`spec.proposal.decide`](spec-structure.md#specproposaldecide) | `POST …/spec-versions/reconstructions/{rid}/decide` | 単発 | 1000 / - | あり | `browser`、`Cc` |
 | [`spec.version.list`](spec-structure.md#specversionlist) | `GET …/spec-versions` | 単発 | 1000 / - | なし | `browser` |

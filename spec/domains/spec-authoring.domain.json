@@ -44,6 +44,12 @@
       "pathPattern": "(^|/)native/src/pf/git/[^/]+$"
     },
     {
+      "pathPattern": "(^|/)native/src/pf/areas/a11_structure/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/11_structure_tests\\.cpp$"
+    },
+    {
       "pathPattern": "(^|/)native/src/pf/text/spec_terms\\.(?:cpp|hpp)$"
     },
     {
