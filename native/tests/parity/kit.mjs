@@ -101,13 +101,15 @@ export async function fakeCernere() {
     if (req.url !== '/.well-known/cernere-public-key') return replyJson(res, 404, { error: 'not_found' });
     return replyJson(res, 200, { keys: [{ kid: 'broken', public_key: 'AAAA' }, { kid: 'k1', public_key: raw.toString('base64') }] });
   });
+  // 発行の時刻は少し前にする。Windows では、プロセスごとに時計が数十 ms ずれることがあり、
+  // 今の時刻で発行すると、サーバから見て「まだ来ていない時刻の token」になって 401 で断られる
+  const issued = (options) => ({ audience: PUBLIC_URL, expiresIn: '10m', now: new Date(Date.now() - 30_000), ...options });
   return {
     ...upstream,
     /** token(userId, claims, options) — claims で kind・role・displayName・projectKey を、options で audience・expiresIn を変えられる。 */
-    token: (sub, claims = {}, options = {}) => V4.sign({ kind: 'user_for_project', role: 'general', ...claims, sub }, privateKey,
-      { audience: PUBLIC_URL, expiresIn: '10m', ...options }),
+    token: (sub, claims = {}, options = {}) => V4.sign({ kind: 'user_for_project', role: 'general', ...claims, sub }, privateKey, issued(options)),
     /** 配布していない鍵で署名した token。 */
-    foreignToken: (sub) => V4.sign({ kind: 'user_for_project', sub }, generateKeyPairSync('ed25519').privateKey, { audience: PUBLIC_URL, expiresIn: '10m' }),
+    foreignToken: (sub) => V4.sign({ kind: 'user_for_project', sub }, generateKeyPairSync('ed25519').privateKey, issued()),
   };
 }
 
