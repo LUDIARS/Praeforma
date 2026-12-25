@@ -6,6 +6,7 @@
 // SendWebRequest().completed で callback できる。
 
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Ludiars.Praeforma.Models;
@@ -30,8 +31,20 @@ namespace Ludiars.Praeforma.Editor
 
         // ── projects ────────────────────────────────────────────────────────
 
-        public static Task<ProjectListResponse> ListProjects()
-            => GetJson<ProjectListResponse>("/api/projects");
+        private const int PageSize = 200;
+
+        // 一覧のページを最後までたどる。
+        public static async Task<ProjectListResponse> ListProjects()
+        {
+            var items = new List<ProjectDto>();
+            while (true)
+            {
+                var page = await GetJson<ProjectListResponse>($"/api/projects?limit={PageSize}&offset={items.Count}");
+                items.AddRange(page.items);
+                if (page.items.Length == 0 || items.Count >= page.total)
+                    return new ProjectListResponse { items = items.ToArray(), total = items.Count };
+            }
+        }
 
         // ── references ──────────────────────────────────────────────────────
 
@@ -59,14 +72,27 @@ namespace Ludiars.Praeforma.Editor
 
         // ── feedback ────────────────────────────────────────────────────────
 
-        public static Task<FeedbackListResponse> ListFeedback(
+        // 一覧のページを最後までたどる。
+        public static async Task<FeedbackListResponse> ListFeedback(
             string projectId, string layoutId = null, string objectId = null,
-            string layoutObjectId = null, string state = null,
-            int limit = 50, int offset = 0)
+            string layoutObjectId = null, string state = null)
+        {
+            var items = new List<FeedbackDto>();
+            while (true)
+            {
+                var page = await FeedbackPage(projectId, layoutId, objectId, layoutObjectId, state, items.Count);
+                items.AddRange(page.items);
+                if (page.items.Length == 0 || items.Count >= page.total)
+                    return new FeedbackListResponse { items = items.ToArray(), total = items.Count, limit = PageSize };
+            }
+        }
+
+        private static Task<FeedbackListResponse> FeedbackPage(
+            string projectId, string layoutId, string objectId, string layoutObjectId, string state, int offset)
         {
             var sb = new StringBuilder();
             sb.Append($"/api/projects/{Uri.EscapeDataString(projectId)}/feedback");
-            sb.Append($"?limit={limit}&offset={offset}");
+            sb.Append($"?limit={PageSize}&offset={offset}");
             if (!string.IsNullOrEmpty(layoutId)) sb.Append($"&layout={Uri.EscapeDataString(layoutId)}");
             if (!string.IsNullOrEmpty(objectId)) sb.Append($"&object={Uri.EscapeDataString(objectId)}");
             if (!string.IsNullOrEmpty(layoutObjectId)) sb.Append($"&layout_object={Uri.EscapeDataString(layoutObjectId)}");

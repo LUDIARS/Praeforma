@@ -116,10 +116,11 @@ export function makeFeedbackRouter(): Hono {
       .select()
       .from(objectFeedback)
       .where(and(...conditions))
-      .orderBy(desc(objectFeedback.createdAt))
+      .orderBy(desc(objectFeedback.createdAt), desc(objectFeedback.id))
       .limit(page.limit)
       .offset(page.offset);
-    return c.json({ items, limit: page.limit, offset: page.offset });
+    const total = await getDb().$count(objectFeedback, and(...conditions));
+    return c.json({ items, total, limit: page.limit, offset: page.offset });
   });
 
   // single get with comments

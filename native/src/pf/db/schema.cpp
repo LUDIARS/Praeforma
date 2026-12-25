@@ -311,6 +311,15 @@ const Table& project_visuals() {
 	return t;
 }
 
+const Table& project_visual_meta() {
+	static const Table t = [] {
+		Table meta = project_visuals();
+		std::erase_if(meta.columns, [](const auto& column) { return column.key == "dataUrl"; });
+		return meta;
+	}();
+	return t;
+}
+
 const Table& ux_scenarios() {
 	static const Table t{ "ux_scenarios", {
 		{ "id", "id", K::text },

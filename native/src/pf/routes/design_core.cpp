@@ -482,11 +482,11 @@ Json to_visual(const Json& row) {
 }
 
 //findProjectVisual: 削除済みの印の行は読まない
-std::optional<Json> find_visual(Connection& db, const std::string& pid, const std::string& id) {
-	auto stmt = db.prepare(db::select_from(db::project_visuals()) + " WHERE (\"project_visuals\".\"project_id\" = ? AND "
+std::optional<Json> find_visual(Connection& db, const std::string& pid, const std::string& id, const db::Table& columns = db::project_visual_meta()) {
+	auto stmt = db.prepare(db::select_from(columns) + " WHERE (\"project_visuals\".\"project_id\" = ? AND "
 		"\"project_visuals\".\"id\" = ? AND \"project_visuals\".\"deleted_at\" IS NULL) LIMIT ?");
 	stmt.bind_all(pid, id, 1);
-	return stmt.first([](const db::Row& row) { return db::read_row(row, db::project_visuals()); });
+	return stmt.first([&](const db::Row& row) { return db::read_row(row, columns); });
 }
 
 //0 件更新の理由を分ける: 別プロジェクト・存在しない・削除済みなら 404、版が違うなら 409
@@ -506,11 +506,11 @@ Reply list_visuals(const AppContext& app, RequestContext& ctx) {
 	Connection& db = *lease;
 	const std::string pid = path_param(ctx, "pid");
 	const std::string role = enter_project(db, pid);
-	auto stmt = db.prepare(db::select_from(db::project_visuals()) + " WHERE (\"project_visuals\".\"project_id\" = ? AND "
+	auto stmt = db.prepare(db::select_from(db::project_visual_meta()) + " WHERE (\"project_visuals\".\"project_id\" = ? AND "
 		"\"project_visuals\".\"deleted_at\" IS NULL) ORDER BY \"project_visuals\".\"created_at\" asc, \"project_visuals\".\"id\" asc");
 	stmt.bind_all(pid);
 	Json items = Json::array();
-	stmt.for_each([&](const db::Row& row) { items.push_back(to_visual(db::read_row(row, db::project_visuals()))); });
+	stmt.for_each([&](const db::Row& row) { items.push_back(to_visual(db::read_row(row, db::project_visual_meta()))); });
 	Json body = Json::object();
 	body["canEdit"] = has_role(visual_edit_roles(), role);
 	body["max"] = kVisualsPerProject;
@@ -523,7 +523,7 @@ Reply get_visual(const AppContext& app, RequestContext& ctx) {
 	Connection& db = *lease;
 	const std::string pid = path_param(ctx, "pid");
 	enter_project(db, pid);
-	const auto row = find_visual(db, pid, path_param(ctx, "id"));
+	const auto row = find_visual(db, pid, path_param(ctx, "id"), db::project_visuals());
 	if (!row) throw AppError::not_found("visual_not_found");
 	Json visual = to_visual(*row);
 	visual["dataUrl"] = row->at("dataUrl");

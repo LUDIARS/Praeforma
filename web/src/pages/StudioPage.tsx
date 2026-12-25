@@ -118,7 +118,9 @@ export function StudioPage(): React.ReactElement {
           postconditions: s.postconditions,
           targets: dbKind === 'domain' ? [{ kind: 'domain', ref_id: target!.id }]
             : [{ kind: 'layout', ref_id: target!.id }, { kind: 'domain', ref_id: requirementDomain }],
-          acceptance: s.acceptance.map((a) => ({ text: a.text, level: a.level, kind: a.kind })),
+          // 式の無い条件は機械で確かめられないので、 人が確かめる条件 (manual) として送る
+          acceptance: s.acceptance.map(({ text, level, kind, expression }) => (expression
+            ? { text, level, kind, expression } : { text, level: 'manual', kind })),
         });
       }
       return chosen.length;

@@ -24,6 +24,7 @@ namespace Ludiars.Praeforma.Models
     public class ProjectListResponse
     {
         public ProjectDto[] items;
+        public int total;
     }
 
     [Serializable]
@@ -126,6 +127,7 @@ namespace Ludiars.Praeforma.Models
     public class FeedbackListResponse
     {
         public FeedbackDto[] items;
+        public int total;
         public int limit;
         public int offset;
     }
