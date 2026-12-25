@@ -1129,6 +1129,27 @@ Json unconfirmed_proposal(Connection& db, const std::string& pid, const std::str
 	return row->first;
 }
 
+//案を番号で読む。確定した案も読める。資料は大きいので、part で変更だけ・資料だけを選べる
+Reply get_reconstruction(const AppContext& app, RequestContext& ctx) {
+	auto lease = open_db(app);
+	Connection& db = *lease;
+	const std::string pid = path_param(ctx, "pid");
+	require_edit(enter_sprints(db, ctx, pid), version_edit_roles());
+	const auto part = hono_query(ctx.raw_query, "part");
+	if (part && *part != "plan" && *part != "material") throw AppError::bad_request("invalid_part");
+	auto stmt = db.prepare("SELECT payload,confirmed_version FROM spec_reconstructions WHERE id=? AND project_id=?");
+	stmt.bind_all(path_param(ctx, "rid"), pid);
+	auto proposal = stmt.first([](const db::Row& r) {
+		Json stored = stored_proposal(r, 0);
+		//保存した中身は、作った時の未確定のまま
+		stored["confirmedVersion"] = r.is_null(1) ? Json() : Json(std::string(r.text(1)));
+		return stored;
+	});
+	if (!proposal) throw AppError::not_found("reconstruction_not_found");
+	if (part) proposal->erase(*part == "plan" ? "material" : "plan");
+	return json_reply(Json{ { "proposal", std::move(*proposal) } });
+}
+
 Reply confirm_route(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	Connection& db = *lease;
@@ -1221,6 +1242,7 @@ std::vector<portus::RouteDef> fragment_core_routes(const AppContext& app) {
 				   [&app](RequestContext& ctx) { return register_proposal(app, ctx, true); });
 	r.emplace_back("GET", versions + "/reconstructions",
 				   [&app](RequestContext& ctx) { return pending_reconstruction(app, ctx); });
+	r.emplace_back("GET", versions + "/reconstructions/{rid}", [&app](RequestContext& ctx) { return get_reconstruction(app, ctx); });
 	r.emplace_back("POST", versions + "/reconstructions/{rid}/confirm", [&app](RequestContext& ctx) { return confirm_route(app, ctx); });
 	r.emplace_back("POST", versions + "/reconstructions/{rid}/decide", [&app](RequestContext& ctx) { return decide_route(app, ctx); });
 	r.emplace_back("POST", versions + "/releases", [&app](RequestContext& ctx) { return release_route(app, ctx); });
