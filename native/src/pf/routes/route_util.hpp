@@ -29,7 +29,7 @@ void require_live_project(db::Connection& db, const std::string& pid);
 //table の id の行が pid の project の物か (削除した行も含む)
 bool in_project(db::Connection& db, const std::string& table, const std::string& pid, const std::string& id);
 
-//bodyLimit({ maxSize }): 超えたら HTTPException(413) を投げ、app.onError が AppError でないので 500 internal_error にする
+//bodyLimit({ maxSize }): 超えたら 413 payload_too_large
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size);
 
 //BEGIN … COMMIT。投げたら ROLLBACK して投げ直す (Drizzle の transaction と同じ)

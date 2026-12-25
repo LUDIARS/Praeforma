@@ -9,6 +9,7 @@
 #include "pf/areas/areas.hpp"
 #include "pf/cli/cli.hpp"
 #include "pf/config.hpp"
+#include "pf/db/monitor.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
 #include "pf/http/app.hpp"
@@ -60,6 +61,7 @@ int main(int argc, char** argv) {
 			pool->acquire()->exec("SELECT 1");
 			app.pool = std::move(pool);
 			app.db = { true, std::nullopt };
+			app.db_monitor = std::make_shared<pf::db::Monitor>(*app.config.database_url);
 		} catch (const std::exception& e) {
 			app.db = { false, std::string(e.what()) };
 		}

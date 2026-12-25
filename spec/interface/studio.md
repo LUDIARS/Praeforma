@@ -313,14 +313,14 @@ Anatomia の repo が無いときは受け付けてから、`code-graph` を `an
 | 状態 | `error` | 条件 | 再試行 | 復旧 |
 |---|---|---|---|---|
 | 400 | `bad_body` | 要求の形が違う | 不可 | `detail` を見て直す |
-| 500 | `internal_error` | 同じ対象に同じ `node_key` がある | 不可 | 別の `node_key` にする |
+| 409 | `already_exists` | 同じ対象に同じ `node_key` がある | 不可 | 別の `node_key` にする |
 
 `node_key` を付けずに同じ要求を二度送ると、二つできる。
 
 | 入力・状況 | 期待結果 |
 |---|---|
 | `label` だけを決めて足す | 201。`node_type` は `external` |
-| 同じ `node_key` で二度足す | 二度目は 500。節は一つ |
+| 同じ `node_key` で二度足す | 二度目は 409 `already_exists`。節は一つ |
 
 ## studio.node.update
 
@@ -543,7 +543,7 @@ conversation-turn
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/conversations`。**会話を始める要求も LLM を待つ。** 終わるまで (最長で Anatomia の 15 秒と LLM の 120 秒) 答えず、201 `{ conversation, userId, assistantId, content, proposals }` を返す |
-| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、429 `llm_busy`、502 `llm_failed`、`llm_output_too_large`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 500 `internal_error` |
+| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、429 `llm_busy`、502 `llm_failed`、`llm_output_too_large`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 409 `already_exists` |
 | 今の相手 | 画面 (`web/src/components/flow/TalkArea.tsx`) |
 | 変わること | 1 秒で受付が分かる。失敗したときに空の会話が残らない。同じ対象の発言が入れ違わない |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

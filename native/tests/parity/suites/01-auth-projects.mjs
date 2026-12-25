@@ -40,8 +40,8 @@ async function localProjects(kit) {
   await post('create same name', base, 201, { name: 'Min', org_id: 'org' });
   await post('create duplicate keys', base, 201, undefined, { raw: '{"name":"first","org_id":"org","name":"後の値"}' });
   await post('create control character', base, 201, { name: 'a\u0001\tb', org_id: 'org' });
-  await post('create with NUL', base, 500, { name: 'a\u0000b', org_id: 'org' });
-  await post('create with NUL in platforms', base, 500, { name: 'x', org_id: 'org', platforms: ['a\u0000b'] });
+  await post('create with NUL', base, 400, { name: 'a\u0000b', org_id: 'org' });
+  await post('create with NUL in platforms', base, 400, { name: 'x', org_id: 'org', platforms: ['a\u0000b'] });
   await post('create numbers in platforms', base, 400, { name: 'x', org_id: 'org', platforms: ['web', 1, null] });
   await post('create all wrong', base, 400, { name: '', org_id: '', description: 'd'.repeat(2001), platforms: 'web' });
   await post('create wrong types', base, 400, { name: 1, org_id: null, description: [], platforms: {} });
@@ -71,7 +71,7 @@ async function localProjects(kit) {
   await patch('update all wrong', M, 400, { name: '', description: 'd'.repeat(2001), platforms: [1], default_layout_id: 1, anatomia_repo: '-' });
   await patch('update null name and platforms', M, 400, { name: null, platforms: null });
   await patch('update name too long', M, 400, { name: 'n'.repeat(201) });
-  await patch('update with NUL', M, 500, { name: 'a\u0000b' });
+  await patch('update with NUL', M, 400, { name: 'a\u0000b' });
   await patch('update array', M, 400, [1]);
   await patch('update not json', M, 400, undefined, { raw: '{' });
   await patch('update no body', M, 400);
@@ -95,11 +95,11 @@ async function localProjects(kit) {
   await post('add member wrong types', members, 400, { user_id: 1, role: null, display_name: 2 });
   await post('add member empty', members, 400, {});
   await post('add member not json', members, 400, undefined, { raw: '' });
-  await post('add member with NUL', members, 500, { user_id: 'user-a\u0000', role: 'viewer' });
-  await patch('change role with NUL in the path', `${members}/${added.id}%00x`, 500, { role: 'viewer' });
-  await get('NUL at the end of the project id', `${M}%00`, 500);
+  await post('add member with NUL', members, 400, { user_id: 'user-a\u0000', role: 'viewer' });
+  await patch('change role with NUL in the path', `${members}/${added.id}%00x`, 400, { role: 'viewer' });
+  await get('NUL at the end of the project id', `${M}%00`, 400);
   await patch('space at the end of the project id', `${M}%20`, 403, { name: 'x' });
-  await patch('NUL in the project id', `${M}%00x`, 500, { name: 'x' });
+  await patch('NUL in the project id', `${M}%00x`, 400, { name: 'x' });
   await post('add member missing project', `${base}/missing/members`, 403, { user_id: 'u', role: 'viewer' });
   await get('members', members, 200);
 

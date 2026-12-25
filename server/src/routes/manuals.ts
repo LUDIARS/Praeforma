@@ -92,7 +92,7 @@ export function makeManualRouter(binary: string, writer: typeof writeManual = wr
       return c.json({id:input.id,revision:input.expectedRevision+1},201);
     } finally { generating.delete(pid); }
   });
-  router.put('/:id',requireRole(EDIT),bodyLimit({maxSize:100000}),async c => {
+  router.put('/:id',requireRole(EDIT),bodyLimit({maxSize:200000}),async c => {
     const parsed = manualSaveSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) throw AppError.badRequest('invalid_manual_document',parsed.error.flatten());
     const pid=c.req.param('pid')!; const id=c.req.param('id'); const input=parsed.data;

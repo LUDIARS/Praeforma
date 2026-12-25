@@ -13,6 +13,7 @@
 #include "pf/events/management.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/http/middleware.hpp"
 #include "pf/routes/export.hpp"
 #include "pf/routes/generation.hpp"
 #include "pf/routes/route_util.hpp"
@@ -162,6 +163,7 @@ Json run_turn(const http::LlmSlot& slot, const AppContext& app, const std::strin
 		insert_message(*lease, user_id, conversation_id, "user", message, Json::array());
 	}
 	Reply reply;
+	const std::string assistant_id = http::new_ulid();
 	try {
 		const Json model = [&] {
 			auto lease = http::open_db(app);
@@ -174,7 +176,9 @@ Json run_turn(const http::LlmSlot& slot, const AppContext& app, const std::strin
 		}
 		resolve_anatomia(input);
 		reply = parse_reply(routes::generation::run(slot, routes::generation::Mode::plain, build_prompt(input), app));
-	} catch (...) {
+		auto lease = http::open_db(app);
+		insert_message(*lease, assistant_id, conversation_id, "assistant", reply.content, reply.proposals);
+	} catch (const std::exception& failure) {
 		//返答を得られなかった往復は残さない (次の指示が片側だけの会話になる)
 		try {
 			auto lease = http::open_db(app);
@@ -183,11 +187,12 @@ Json run_turn(const http::LlmSlot& slot, const AppContext& app, const std::strin
 			stmt.run();
 		} catch (const std::exception&) {
 		}
+		//保存できない文字 (NUL など) は、要求ではなく返答の誤り
+		if (const auto refused = http::database_refusal(failure); refused && refused->status() == 400)
+			throw AppError("llm_bad_json", 502, Json{ { "reason", "unsupported_text" } });
 		throw;
 	}
-	const std::string assistant_id = http::new_ulid();
 	auto lease = http::open_db(app);
-	insert_message(*lease, assistant_id, conversation_id, "assistant", reply.content, reply.proposals);
 	auto touch = lease->prepare("UPDATE \"spec_conversations\" SET \"updated_at\" = ? WHERE \"id\" = ?");
 	touch.bind_all(http::now_timestamp(), conversation_id);
 	touch.run();

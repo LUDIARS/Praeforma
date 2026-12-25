@@ -97,9 +97,4 @@ std::string error_string(const std::exception& e) {
 	return "error: " + text.substr(0, text.find('\n'));
 }
 
-bool is_unique_violation(const std::exception& e) {
-	const std::string text = lapilli::text::ascii_lower(error_string(e));
-	return text.find("unique") != std::string::npos || text.find("duplicate") != std::string::npos;
-}
-
 }

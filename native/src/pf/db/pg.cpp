@@ -29,6 +29,17 @@ struct ResultDeleter {
 
 }
 
+bool is_unique_violation(const std::exception& e) {
+	const auto* pg = dynamic_cast<const PgError*>(&e);
+	return pg && pg->sqlstate() == "23505";
+}
+
+bool ping(const std::string& url) {
+	const char* const keys[] = { "dbname", "connect_timeout", nullptr };
+	const char* const values[] = { url.c_str(), "2", nullptr };
+	return PQpingParams(keys, values, 1) == PQPING_OK;
+}
+
 std::string number_placeholders(std::string_view sql) {
 	std::string out;
 	out.reserve(sql.size() + 8);
@@ -73,7 +84,7 @@ void Statement::for_each(const std::function<void(const Row&)>& fn) {
 	values.reserve(params_.size());
 	for (const auto& p : params_) {
 		//libpq へは C 文字列で渡る。NUL の後ろを黙って落とさず、Postgres が拒んだときと同じ失敗にする
-		if (p && p->find('\0') != std::string::npos) throw std::runtime_error("postgres: ERROR:  invalid byte sequence for encoding \"UTF8\": 0x00");
+		if (p && p->find('\0') != std::string::npos) throw PgError("postgres: ERROR:  invalid byte sequence for encoding \"UTF8\": 0x00", "22021");
 		values.push_back(p ? p->c_str() : nullptr);
 	}
 	std::unique_ptr<PGresult, ResultDeleter> result(PQexecParams(conn_->conn_, sql_.c_str(), checked_narrow<int>(values.size()),
@@ -121,6 +132,10 @@ bool Connection::healthy() const {
 	return PQstatus(conn_) == CONNECTION_OK && PQtransactionStatus(conn_) == PQTRANS_IDLE;
 }
 
+bool Connection::still_open() {
+	return PQconsumeInput(conn_) == 1 && healthy();
+}
+
 Pool::~Pool() = default;
 
 Pool::Lease::~Lease() { give_back(); }
@@ -135,7 +150,7 @@ Pool::Lease Pool::acquire() {
 		while (!idle_.empty()) {
 			auto conn = std::move(idle_.back());
 			idle_.pop_back();
-			if (conn->healthy()) return Lease(this, std::move(conn));
+			if (conn->still_open()) return Lease(this, std::move(conn));
 		}
 	}
 	return Lease(this, Connection::open(url_));

@@ -65,8 +65,8 @@ async function references(kit, { a, b }) {
   await send('bad body: not json', 'POST', R, 400, undefined, { raw: '{"a":' });
   await send('bad body: array', 'POST', R, 400, []);
   await send('bad body: none', 'POST', R, 400);
-  await create('ordinal overflow', { ...base, ordinal: 2147483648 }, 500);
-  await create('nul in the title', { ...base, title: 'a\u0000b' }, 500);
+  await create('ordinal overflow', { ...base, ordinal: 2147483648 }, 400);
+  await create('nul in the title', { ...base, title: 'a\u0000b' }, 400);
 
   await send('list', 'GET', `${R}?target_kind=project&target_id=${a.project.id}`, 200);
   await send('list repeated keys', 'GET', `${R}?target_kind=project&target_kind=domain&target_id=${a.project.id}`, 200);
@@ -107,12 +107,12 @@ async function feedback(kit, { a, b }) {
   await send('bad body: not json', 'POST', F, 400, undefined, { raw: 'x' });
   await create('missing layout', { title: 'x', layout_id: NONE }, 400);
   await create('empty layout', { title: 'x', layout_id: '' }, 400);
-  await create('nul in the labels', { title: 'x', labels: ['\u0000'] }, 500);
+  await create('nul in the labels', { title: 'x', labels: ['\u0000'] }, 400);
 
   await send('list', 'GET', F, 200);
   for (const query of ['limit=2&offset=1', 'limit=1000', 'limit=0', 'limit=-1', 'limit=x', 'offset=-1', 'limit=1.5', 'limit=1e1', 'offset=100', `layout=${a.layout.id}`, `object=${a.object.id}`, `layout=${a.layout.id}&object=${b.object.id}`,
     'layout_object=x', 'state=open', 'state=closed', 'state=', 'state=open&state=closed']) {
-    const status = /limit=(0|-1|x)$|offset=-1/.test(query) ? 400 : query === 'limit=1.5' ? 500 : 200;
+    const status = /limit=(0|-1|x|1\.5)$|offset=-1/.test(query) ? 400 : 200;
     await send(`list ${query}`, 'GET', `${F}?${query}`, status);
   }
   await send('list of another project', 'GET', `${b.P}/feedback`, 200);
@@ -176,8 +176,8 @@ async function assets(kit, { a, b }) {
   // 本文の形は検査しないので、node-postgres の文字列化がそのまま出る
   await finalize('size as text', { storage_url: 's3://x', size_bytes: '42' });
   await finalize('large size', { storage_url: 's3://x', size_bytes: 9007199254740991 });
-  await finalize('fraction size', { storage_url: 's3://x', size_bytes: 1.5 }, 500);
-  await finalize('object size', { storage_url: 's3://x', size_bytes: {} }, 500);
+  await finalize('fraction size', { storage_url: 's3://x', size_bytes: 1.5 }, 400);
+  await finalize('object size', { storage_url: 's3://x', size_bytes: {} }, 400);
   for (const value of [5, true, ['a', null, 'q"\\', [1, true], { x: 'y"' }], {}, []]) await finalize(`url ${JSON.stringify(value)}`, { storage_url: value, checksum_sha256: value });
   for (const body of [{}, { storage_url: '' }, { storage_url: 0 }, { storage_url: false }, { storage_url: null }, 'text', 7, true, null, []]) await finalize(`no url ${JSON.stringify(body)}`, body, 400);
   await send('finalize not json', 'PATCH', `${A}/${image.id}`, 400, undefined, { raw: '{' });

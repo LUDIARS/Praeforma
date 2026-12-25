@@ -56,8 +56,13 @@ status: current
 | 403 | `local_origin_rejected`、`local_origin_required` | 上の「口の出どころの確認」 | 不可 | `Origin` を直す |
 | 403 | `role_required` | `{pid}` のメンバーでない、役割が足りない、**または project が無い** | 不可 | 権限と `{pid}` を確かめる |
 | 404 | `project_not_found` | メンバーだが、project が消されている。**この確認をしない API もあり、その API は消した project でも答える** (各文書の冒頭に書く) | 不可 | 一覧を読み直す |
-| 400 | `invalid_limit`、`invalid_offset` | ページの指定が数でない、範囲の外 | 不可 | 要求を直す |
-| 500 | `internal_error` | 中の失敗。**API ごとの本文の上限を超えたときも、413 ではなくこれになる** | 可 (本文の上限のときは不可) | 時間を置く |
+| 400 | `invalid_limit`、`invalid_offset` | ページの指定が整数でない、範囲の外 | 不可 | 要求を直す |
+| 400 | `invalid_value` | 値の確かめは通ったが、DB が受けられない値 (大きすぎる整数、整数の所の小数、NUL 文字) | 不可 | 要求を直す |
+| 409 | `already_exists` | 重ならないはずの名前や番号が、もうある。同時に二度送ったときも含む | 不可 | 一覧を読み直す |
+| 409 | `reference_conflict` | 指した相手が無い、または消す物をほかの行が指している | 不可 | 読み直して要求を直す |
+| 409 | `write_conflict` | ほかの書き込みと待ち合いになり、DB が取り消した。何も残らない | 可 | そのまま出し直す |
+| 413 | `payload_too_large` | API ごとの本文の上限を超えた。上限のある API は、その節に書く | 不可 | 本文を小さくする |
+| 500 | `internal_error` | 中の失敗 | 可 | 時間を置く |
 | 500 | `db_unavailable` | 起動の時に DB へ繋がらなかった。後から繋がっても、再起動するまで続く | 不可 | DB を直して再起動する |
 
 口が無い path は、JSON ではなく `404 Not Found` の文字列を返す。本文が JSON として読めないときは、その API の
@@ -66,7 +71,7 @@ status: current
 ## ページ
 
 `limit` は既定 50、上限 200 (超えた分は 200 に丸める)。`offset` は既定 0。どちらも整数で渡す
-(小数は、確かめる API では 400、ほかでは 500 `internal_error` になる)。応答は `{ items, limit, offset }` を基本とする。
+(小数は 400)。応答は `{ items, limit, offset }` を基本とする。
 違う形の API は、その節に書く。
 
 ## 版の食い違いの検出

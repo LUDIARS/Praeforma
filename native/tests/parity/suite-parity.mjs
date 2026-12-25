@@ -12,7 +12,7 @@
 //     name: '04-notion-sync',
 //     multiUser: false,            // true なら複数人モード (Cernere は代役。kit.cernere.token(...))。fwd は無い
 //     modes: ['node', 'native', 'fwd'],
-//     async setup({ work, mode, multiUser }) { return { env, helperEnv, originMap, replace, cleanup, ...好きな値 } },
+//     async setup({ work, mode, multiUser, databaseUrl }) { return { env, helperEnv, originMap, replace, cleanup, ...好きな値 } },
 //       // env: 比べる側のサーバの環境変数。helperEnv: 下ごしらえ用の Node だけの上書き (背景処理を二重に動かさないため)
 //       // originMap: { 'https://api.notion.com': 代役の url } — 接続先がコードに固定されている外部を代役へ向ける (Node・C++ の両方)
 //       // replace: 構成ごとに変わる値 → 記号の Map (代役の URL など)。返した値は run の kit.setup で読める
@@ -45,7 +45,7 @@ async function runMode(suite, mode, pg, base) {
   migrate(url);
   const multiUser = Boolean(suite.multiUser);
   const cernere = multiUser ? await fakeCernere() : null;
-  const setup = (await suite.setup?.({ work, mode, multiUser })) ?? {};
+  const setup = (await suite.setup?.({ work, mode, multiUser, databaseUrl: url })) ?? {};
   const [nodePort, nativePort] = [await freePort(), await freePort()];
   const common = {
     ...Object.fromEntries(CLEARED.map((name) => [name, undefined])),

@@ -47,6 +47,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/net/outbound.cpp
 	src/pf/net/whatwg_url.cpp
 	src/pf/runtime/runtime.cpp
+	src/pf/db/monitor.cpp
 	src/pf/db/pg.cpp
 	src/pf/db/rows.cpp
 	src/pf/db/schema.cpp

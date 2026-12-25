@@ -132,7 +132,7 @@ std::string apply_spec(Connection& db, const std::string& pid, const std::string
 			routes::in_transaction(db, [&] { write(code); });
 			return sid;
 		} catch (const std::runtime_error& e) {
-			if (attempt >= kSpecCodeAttempts || !is_unique_violation(e)) throw;
+			if (attempt >= kSpecCodeAttempts || !db::is_unique_violation(e)) throw;
 		}
 	}
 }
@@ -164,7 +164,7 @@ std::string apply_transition(Connection& db, const std::string& pid, const Json&
 	try {
 		insert.run();
 	} catch (const std::runtime_error& e) {
-		if (is_unique_violation(e)) throw AppError::conflict("transition_exists");
+		if (db::is_unique_violation(e)) throw AppError::conflict("transition_exists");
 		throw;
 	}
 	return id;

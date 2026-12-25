@@ -586,7 +586,7 @@ Reply save_manual(const AppContext& app, RequestContext& ctx) {
 	Connection& db = *lease;
 	const std::string pid = path_param(ctx, "pid");
 	require_edit(enter_manuals(db, pid), edit_roles());
-	enforce_body_limit(ctx, 100000);
+	enforce_body_limit(ctx, 200000);
 	const Json input = parse_body(ctx, manual_save_schema(), "invalid_manual_document");
 	const std::string id = path_param(ctx, "id");
 	const auto row = find_manual(db, pid, id);

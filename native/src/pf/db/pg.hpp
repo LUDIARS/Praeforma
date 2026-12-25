@@ -31,6 +31,12 @@ private:
 	std::string sqlstate_;
 };
 
+//一意の索引に当たった失敗か。文は DB の言語で変わるので、番号で見分ける
+bool is_unique_violation(const std::exception& e);
+
+//サーバが接続を受けているか (PQping。2 秒で諦める)
+bool ping(const std::string& url);
+
 //"?" を "$n" にした SQL
 std::string number_placeholders(std::string_view sql);
 
@@ -125,6 +131,8 @@ public:
 	//結果を捨てる実行 (SELECT 1 など)
 	void exec(const std::string& sql);
 	bool healthy() const;
+	//使っていない間に相手が閉じていないかも見る (届いている分を読むだけで、待たない)
+	bool still_open();
 
 private:
 	friend class Statement;

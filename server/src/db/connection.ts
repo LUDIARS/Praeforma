@@ -67,6 +67,8 @@ export async function initLocalDb(dbPath: string): Promise<DbState> {
 export async function initDb(databaseUrl: string): Promise<DbState> {
   try {
     pool = new Pool({ connectionString: databaseUrl, max: 20 });
+    // 使っていない接続が切れたときの通知。 受けないと、 DB の再起動でサーバごと落ちる
+    pool.on('error', (e) => console.warn(`[db] idle connection lost: ${e.message}`));
     // smoke ping
     await pool.query('SELECT 1');
     // Postgres へ切り替えたら SQLite handle は無効。 残すと raw SQL だけ別 store に
@@ -82,6 +84,33 @@ export async function initDb(databaseUrl: string): Promise<DbState> {
     console.warn(`[db] connection failed: ${msg} — healthz は db:"down" を返す`);
     return { ok: false, pool: null, db: null, error: msg };
   }
+}
+
+const CHECK_INTERVAL_MS = 5_000;
+const CHECK_TIMEOUT_MS = 2_000;
+let reachable = true;
+
+/** DB に届くか。 裏で確かめた最後の結果で、 読むだけなら DB を待たない (AIFormat RULE_SRE.md §2.2)。 */
+export function isDbReachable(): boolean {
+  return reachable;
+}
+
+/** Postgres に届くかを定期に確かめ始める。 1 回は 2 秒で諦める。 */
+export function watchDb(): void {
+  const target = pool;
+  if (!target) return;
+  const check = async (): Promise<void> => {
+    let timer: NodeJS.Timeout | undefined;
+    const now = await Promise.race([
+      target.query('SELECT 1').then(() => true, () => false),
+      new Promise<boolean>((resolve) => { timer = setTimeout(resolve, CHECK_TIMEOUT_MS, false); }),
+    ]);
+    clearTimeout(timer);
+    if (now !== reachable) console.warn(`[db] ${now ? 'reachable again' : 'not reachable'}`);
+    reachable = now;
+    setTimeout(() => void check(), CHECK_INTERVAL_MS).unref();
+  };
+  setTimeout(() => void check(), CHECK_INTERVAL_MS).unref();
 }
 
 /** 設定不備で接続を試みないとき。 healthz が理由付きで db:"down" を返すよう state だけ残す。 */

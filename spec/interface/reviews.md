@@ -72,7 +72,7 @@ run の全件を読んで数える (件数の上限は無い)。固有のエラ�
 `limit`、`offset` は共通の決まりのとおり。`status` と `layout` (layout の Id) で絞れる。どちらも、決めた値かどうかを確かめず、
 当たる物が無ければ空になる。応答は `{ items, limit, offset }`。結果は入らない。
 
-- 小数の `limit` か `offset` は、400 ではなく 500 `internal_error` になる。
+- 小数の `limit` か `offset` は、400 `invalid_limit` か `invalid_offset` になる。
 
 固有のエラーは無い。
 
@@ -262,7 +262,7 @@ run の全件を読んで数える (件数の上限は無い)。固有のエラ�
 | 認可 | `viewer` 以外 |
 | 副作用 | タスク、画像、断片を一つのトランザクションで足す。監査の記録と変更の知らせは無い |
 | 使う相手 | `browser-live-review` (待ちは 10 秒) |
-| 要求の大きさ | 8 MiB。超えると 500 `internal_error` |
+| 要求の大きさ | 8 MiB。超えると 413 `payload_too_large` |
 
 要求は [`pf-live-review/1`](../feature/live-review.md#1-データ契約-pf-live-review1)。知らない項目は拒否する。応答は、作れば 201
 `{ task, replayed: false, warnings }`、同じ `clientSubmissionId` を同じ本文で送れば 200 `{ task, replayed: true }`。

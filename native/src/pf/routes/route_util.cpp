@@ -57,7 +57,7 @@ bool has_duplicate(std::vector<std::string> values) {
 }
 
 void enforce_body_limit(const portus::RequestContext& ctx, std::size_t max_size) {
-	if (ctx.body.size() > max_size) throw std::runtime_error("Payload Too Large");
+	if (ctx.body.size() > max_size) throw AppError("payload_too_large", 413);
 }
 
 }
