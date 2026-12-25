@@ -100,7 +100,7 @@ material-ingest
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/studio/ingest`。終わるまで答えず、200 `{ proposal: { domains, scenes, requirements } }` を返す |
-| 今のエラー | 400 `bad_body`、429 `llm_busy`、502 `llm_failed`、`llm_no_json`、`llm_bad_json`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。項目が配列でないなど、形が大きく違うと 500 `internal_error` |
+| 今のエラー | 400 `bad_body`、429 `llm_busy`、502 `llm_failed`、`llm_output_too_large`、`llm_no_json`、`llm_bad_json`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。項目が配列でないなど、形が大きく違うと 500 `internal_error` |
 | 今の相手 | 画面 (`web/src/pages/StudioPage.tsx`) |
 | 変わること | 1 秒で受付が分かる。資料の後ろを使わなかったことが分かる。取り消せる |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |
@@ -543,7 +543,7 @@ conversation-turn
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/conversations`。**会話を始める要求も LLM を待つ。** 終わるまで (最長で Anatomia の 15 秒と LLM の 120 秒) 答えず、201 `{ conversation, userId, assistantId, content, proposals }` を返す |
-| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、429 `llm_busy`、502 `llm_failed`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 500 `internal_error` |
+| 今のエラー | 400 `bad_body`、404 `project_not_found`、`domain_not_found`、`layout_not_found`、`placement_not_found`、`object_not_found`、`transition_not_found`、429 `llm_busy`、502 `llm_failed`、`llm_output_too_large`、503 `llm_unavailable`、`llm_spawn_failed`、504 `llm_timeout`。同じ対象で同時に始めると、片方が 500 `internal_error` |
 | 今の相手 | 画面 (`web/src/components/flow/TalkArea.tsx`) |
 | 変わること | 1 秒で受付が分かる。失敗したときに空の会話が残らない。同じ対象の発言が入れ違わない |
 | 並べて動かす間 | 画面を替えるまで今の口を残す。消すのは、呼び出しが無くなったことを確かめ、人が許した後 |

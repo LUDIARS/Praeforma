@@ -48,7 +48,7 @@ async function run(mode, pg, executable, normalize) {
       );
       return;
     }
-    if (process.argv.includes('--strict-mcp-config')) {
+    if (/"(?:fragments|implementation)":/.test(text)) {
       if (text.includes('fixture-refuse')) return console.log(JSON.stringify({ error: ' unavailable ' }));
       if (text.includes('fixture-invalid')) return console.log(JSON.stringify({ title: 'x' }));
       if (text.includes('fixture-exit')) process.exit(7);

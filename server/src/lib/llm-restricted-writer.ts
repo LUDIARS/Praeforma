@@ -1,14 +1,9 @@
 import { spawnOneShot as spawn } from '@ludiars/one-shot';
-import { getClaudeModel } from './llm.ts';
+import { CLAUDE_SPAWN, claudeArgs } from './llm.ts';
 import { AppError } from './errors.ts';
-import { REPO_ROOT } from './runtime-paths.ts';
 export function runRestrictedWriter(binary: string, prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const model = getClaudeModel();
-    const child = spawn(binary, ['-p', '--tools', '', '--disable-slash-commands', '--no-session-persistence',
-      '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', ...(model ? ['--model', model] : [])], {
-      shell: false, windowsHide: true, cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    const child = spawn(binary, claudeArgs(), CLAUDE_SPAWN);
     let settled = false;
     let out = '';
     const finish = (error?: AppError): void => {

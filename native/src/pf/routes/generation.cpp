@@ -29,33 +29,29 @@ std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const
 	auto model = process_env("PRAEFORMA_CLAUDE_MODEL").value_or("");
 	if (model.empty())
 		model = "sonnet";
-	std::vector<std::string> args = {"-p"};
+	//どの用途でも同じ起動の形: 道具・コマンド・利用者の設定・MCP を使わせず、会話を残さない。作業フォルダはリポの根
+	std::vector<std::string> args = {"-p", "--tools", "", "--disable-slash-commands", "--no-session-persistence", "--setting-sources",
+									 "", "--strict-mcp-config", "--mcp-config", R"({"mcpServers":{}})"};
 	shot::RunOptions opts;
 	opts.timeout = std::chrono::seconds(120);
-	if (writer) {
-		args.insert(args.end(), {"--tools", "", "--disable-slash-commands", "--no-session-persistence", "--setting-sources",
-								 "", "--strict-mcp-config", "--mcp-config", R"({"mcpServers":{}})"});
-		opts.cwd = app.repo_root;
-		opts.max_stdout = 300000;
-	} else if (mode == Mode::vision) {
+	opts.cwd = app.repo_root;
+	opts.max_stdout = writer ? 300000 : 1024 * 1024;
+	opts.max_stderr = 64 * 1024;
+	if (mode == Mode::vision) {
 		args.insert(
 			args.end(),
 			{"--input-format", "stream-json", "--output-format", "json", "--json-schema",
-			 R"({"type":"object","properties":{"candidates":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object"}}},"required":["candidates"],"additionalProperties":false})",
-			 "--tools", "", "--no-session-persistence"});
+			 R"({"type":"object","properties":{"candidates":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object"}}},"required":["candidates"],"additionalProperties":false})"});
 		opts.max_stdout = 5 * 1024 * 1024;
-	} else
-		opts.max_stdout = SIZE_MAX;
-	opts.max_stderr = 64 * 1024;
+	}
 	args.insert(args.end(), {"--model", model});
-	if (mode == Mode::parts)
-		args.insert(args.end(), {"--tools", "", "--no-session-persistence"});
 	shot::PrepareOptions prepare;
 	prepare.policy = shot::Policy::allow_node_entry;
 	lapilli::process::Result result;
+	//応答には、標準エラーも実行ファイルの場所も入れない
 	const auto unavailable = [&](const std::string& code) {
 		if (writer) return AppError(prefix + "writer_unavailable", 503);
-		return AppError("llm_unavailable", 503, Json{{"reason", "Error: spawn " + bin + " " + code}, {"bin", bin}});
+		return AppError("llm_unavailable", 503, Json{{"reason", code}});
 	};
 	try {
 		auto launch = shot::prepare(bin, args, prepare);
@@ -79,9 +75,7 @@ std::string run(const http::LlmSlot&, Mode mode, const std::string& input, const
 		if (writer)
 			throw AppError(prefix + "generation_failed", 502);
 		throw AppError("llm_failed", 502,
-					   Json{{"code", result.exit_code < 0 ? Json() : Json(result.exit_code)},
-							{"stderr", lapilli::text::js_slice(lapilli::text::sanitize_utf8(result.err), 0,
-															   mode == Mode::vision ? 65536 : 2000)}});
+					   Json{{"code", result.exit_code < 0 ? Json() : Json(result.exit_code)}});
 	}
 	return out;
 }
