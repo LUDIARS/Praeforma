@@ -100,7 +100,7 @@ int count_rows(Connection& db, const db::Table& table, const std::string& where,
 	auto stmt = db.prepare("SELECT count(*)::int FROM \"" + table.name + "\" " + where);
 	int i = 1;
 	for (const auto& value : values) stmt.bind_text(i++, value);
-	return stmt.first([](const db::Row& row) { return std::stoi(std::string(row.text(0))); }).value_or(0);
+	return stmt.first([](const db::Row& row) { return checked_narrow<int>(row.int64(0)); }).value_or(0);
 }
 
 //projects.ts: GET / (自分が member の project)

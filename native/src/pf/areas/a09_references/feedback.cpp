@@ -112,7 +112,7 @@ Reply list_feedback(const AppContext& app, RequestContext& ctx) {
 	}
 	auto count = lease->prepare("SELECT count(*)::int FROM \"object_feedback\" WHERE (" + where + ")");
 	for (std::size_t n = 0; n < values.size(); ++n) count.bind_text(static_cast<int>(n + 1), values[n]);
-	const int total = count.first([](const db::Row& row) { return std::stoi(std::string(row.text(0))); }).value_or(0);
+	const int total = count.first([](const db::Row& row) { return checked_narrow<int>(row.int64(0)); }).value_or(0);
 	auto stmt = lease->prepare(db::select_from(db::object_feedback()) + " WHERE (" + where + ") ORDER BY \"created_at\" DESC, \"id\" DESC LIMIT ? OFFSET ?");
 	int i = 1;
 	for (auto& value : values) stmt.bind_text(i++, std::move(value));
