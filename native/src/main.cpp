@@ -32,6 +32,7 @@ int main(int argc, char** argv) {
 	portus::install_terminate_handler(log);
 
 	pf::http::AppContext app;
+	app.log = log;
 	try {
 		app.config = pf::load_config();
 		pf::net::validate_test_origin_map();

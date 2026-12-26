@@ -23,12 +23,13 @@ status: current
 | [`spec.fragment.list`](#断片目指す価値タスクの読み取り) | `0x0605` | 単発 | 1000 / - | なし | `Cc` |
 | [`ux.goal.read`](#断片目指す価値タスクの読み取り) | `0x0606` | 単発 | 1000 / - | なし | `Cc` |
 | [`revision.task.list`](#断片目指す価値タスクの読み取り) | `0x0607` | 単発 | 1000 / - | なし | `Ac` |
+| [`spec.structure.compose`](#体系の組み立て) | `0x0608` | チェーン | 1000 / 450000 | あり | `Cc` |
 | [`spec.fragment.create`](#書き込み) | `0x0609` | 単発 | 1000 / - | あり | `Cc` |
 | [`spec.proposal.decide`](#書き込み) | `0x060a` | 単発 | 1000 / - | あり | `Cc` |
 | [`revision.task.update`](#書き込み) | `0x060b` | 単発 | 1000 / - | あり | `Ac` |
 | [`ux.evidence.create`](#書き込み) | `0x060c` | 単発 | 1000 / - | あり | `Au` |
 
-`0x0608` は `spec.structure.compose` に取ってあり、まだ無い。書き込みは、`PRAEFORMA_SERVICE_LINK_WRITES` を設定したときだけ開く。
+副作用のある 5 つは、`PRAEFORMA_SERVICE_LINK_WRITES` を設定したときだけ開く。
 
 「使う相手」は、今 HTTP で呼んでいて、ここへ移る予定の相手である。まだどれも移っていない。
 契約の番号 `0x06` と、操作と error の番号は、AIFormat の台帳へ登録するまでの仮の割り当てとする。
@@ -44,12 +45,13 @@ status: current
 | `PRAEFORMA_SERVICE_LINK_CLIENT_ID`、`PRAEFORMA_SERVICE_LINK_CLIENT_SECRET` | 必須 | Cernere の登録の client id と secret。後の方は機密 |
 | `PRAEFORMA_SERVICE_LINK_CERNERE_URL` | 任意 | Cernere が別の PC に居るときの `wss://…`。無ければ同じ PC だけを探す |
 | `PRAEFORMA_SERVICE_LINK_PORT` | 任意 | 別の PC から受ける port。無ければ同じ PC からだけ受ける。`PRAEFORMA_PORT` とは別にする |
-| `PRAEFORMA_SERVICE_LINK_WRITES` | 任意 | `1` なら、[書き込み](#書き込み)を受ける。既定は受けない |
+| `PRAEFORMA_SERVICE_LINK_WRITES` | 任意 | `1` なら、[書き込み](#書き込み)と[体系の組み立て](#体系の組み立て)を受ける。既定は受けない |
 | `PRAEFORMA_SERVICE_LINK_OWNER` | 任意 | 個人用モードの持ち主とみなす、Cernere の利用者の ID。個人用モードで、上の `1` があるときだけ設定できる。無ければ、個人用モードでは書き込みをすべて断る |
 | `PRAEFORMA_SERVICE_LINK_CONCORDIA` | 任意 | `1` なら、Concordia への[委託](integrations.md#concordia-への道)をこの接続で送る。既定は送らない |
 | `PRAEFORMA_SERVICE_LINK_CONCORDIA_URL` | 任意 | Concordia が別の PC に居るときの `wss://…`。無ければ同じ PC だけを探す。上の `1` が要る |
 | `PRAEFORMA_SERVICE_LINK_NAME` | 任意 | Cernere の登録での自分の名前 (`storage_slug`)。既定は `praeforma` |
 
+- 書き込みを受けるときは、起動の時に[チェーンの台帳](../schema/service-chains.md)を読む。読めなければ、同じ要求を二度動かさないために起動を止める。
 - 値が足りない、壊れている、鍵が無いのにほかの値がある、名前か port が使用中のときは、起動を止める。値はログに出さない。
 - 起動すると、自分の鍵の指紋を `[service-link] listening. key …` と出す。Cernere に登録した値と見比べる。
 - Cernere に届かなくても起動し、つながるまで開き直す。相手の一覧が一度も届かない間は、どのサービスも認めない。
@@ -73,7 +75,8 @@ status: current
   権限のある相手は、**消していないすべての project** を `viewer` と同じ範囲で読める。project ごとに分ける仕組みは無い。
 - **認可 (書き込み):** 同じ組と、相手の権限 `praeforma:write` が要る。そのうえで、証明の利用者がその project でできることだけができる。
   役割は、HTTP の口と同じく project のメンバーの表で決まる。個人用モードでは `PRAEFORMA_SERVICE_LINK_OWNER` の利用者だけを、いつもの一人の利用者として扱う。
-- **要求:** `contractVersion` は 1。`params` は下の表の項目だけの map で、知らない key は断る。読み取りの文字列は 1〜256 bytes、整数は 0 以上。
+- **副作用のある操作:** 下の「書き込み」の決まりは、体系の組み立てにも当てはまる。
+- **要求:** `contractVersion` は 1。`params` は下の表の項目 (チェーンでは `ctx` も) だけの map で、知らない key は断る。読み取りの文字列は 1〜256 bytes、整数は 0 以上。
 - **応答:** 同じ名前の HTTP の口の本文と同じ項目の map。同じ関数を呼ぶので、並びも絞り込みも同じになる。読み取りの `canEdit` は `false`。
   受け手は、知らない key を読み飛ばす。
 - **小数:** transport は小数を運べないので、仕様の行の `measurements[].observed.value` と `contracts[].reward.amount` は、
@@ -159,11 +162,32 @@ status: current
 | 同じ断片を二度送る | 二度目は `replayed: true`。断片は一つ |
 | `PRAEFORMA_SERVICE_LINK_WRITES` が無い | transport の「知らない操作」 (`0x0002`) |
 
+## 体系の組み立て
+
+`spec.structure.compose` は、要求、チェーンの形、結果、失敗の理由を [spec.structure.compose](spec-structure.md#specstructurecompose) に置く。
+ここには、サービス間の接続に載せた分だけを書く。`ReadChain` (`0x0401`) と `CancelChain` (`0x0402`) も一緒に開く。
+
+- **証明:** 始めるときは `actions` に `spec.structure.compose` が要る。`ReadChain` と `CancelChain` では、始めた利用者の証明であればよい。
+- **役割:** その project の `owner` か `planner`。始める前に、project とスプリントがあるかも確かめる。
+- **混み具合:** 同じ project の組み立てが動いているか、全体で 4 つ動いていれば `CHAIN_BUSY`。ほぼ同時に出した二つがどちらも受け付けられたときは、
+  後の方の根が `busy` で `failed` になる (`retryable` は真、副作用は無い)。新しい `chain` で出し直す。
+- **ログアウト:** 始めた利用者のログインが失効すると、仕事は続くが、結果は送らない。入り直して `ReadChain` で受け取る。
+- **Anatomia:** コードのシーングラフを呼ぶ段 (`code-scenes`) はまだ無い。`code` はいつも `unconfigured` になる。
+- **再起動:** 途中だったチェーンは `interrupted` で `failed` になる。LLM は呼び直さない。
+- **DB が無いとき:** 起動の時に DB へ繋がらなかったら、`PF_UNAVAILABLE` (`retryable` は 0) で断る。
+
+| 入力・状況 | 期待結果 |
+|---|---|
+| 同じ `chain` と `call` で出し直す | 今の封筒。案は増えない |
+| 動いている間に、同じ project で別の `chain` を始める | `CHAIN_BUSY`。一つ目は続く |
+| ほかの利用者が `ReadChain` を送る | `CHAIN_NOT_FOUND` |
+| LLM の途中で取り消す | 根は `cancelled`。案は増えない |
+| LLM の途中で再起動し、`ReadChain` を送る | 根は `failed`。`structure` の理由は `interrupted` |
+
 ## まだ載せていないもの
 
 | 今の HTTP の口 | 理由 |
 |---|---|
-| `spec.structure.compose` | チェーンで答える。番号 `0x0608` を取ってある |
-| `spec.proposal.read` | 資料の全体を含み、1 MiB を超えることがある。[体系の組み立て](spec-structure.md#specstructurecompose)と一緒に載せる |
+| `spec.proposal.read` | 資料の全体を含み、1 MiB を超えることがある。小さく分ける形を決めてから載せる |
 | `revision.task.read`、`revision.task.image.read`、`ux.workspace.read`、`export.model.read` | 小数か画像を含む。形を決めてから載せる |
 | `review.manifest.read` | Actio を呼び返す。[重ね表示](reviews.md)をチェーンにするときに、呼び返さない形へ変える |

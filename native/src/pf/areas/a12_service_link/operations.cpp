@@ -69,6 +69,14 @@ Refused refusal(const AppError& e) {
 
 }
 
+Refused refused_by(const std::exception& e, std::string_view operation) {
+	if (const auto* refused = dynamic_cast<const Refused*>(&e)) return *refused;
+	if (const auto* error = dynamic_cast<const AppError*>(&e)) return refusal(*error);
+	if (const auto error = http::database_refusal(e)) return refusal(*error);
+	std::fprintf(stderr, "[service-link] %s failed: %s\n", std::string(operation).c_str(), e.what());
+	return { Code::unavailable, "internal_error", true };
+}
+
 std::span<const ServiceOperation> service_operations() {
 	static const std::vector<ServiceOperation> operations = {
 		{ .number = 0x0601, .name = "project.list", .method = "GET", .path = "/api/projects",
@@ -82,7 +90,7 @@ std::span<const ServiceOperation> service_operations() {
 		{ .number = 0x0606, .name = "ux.goal.read", .method = "GET", .path = "/api/projects/{pid}/ux-goal", .params = { project } },
 		{ .number = 0x0607, .name = "revision.task.list", .method = "GET", .path = "/api/projects/{pid}/revision-tasks",
 			.params = { project, limit, offset, status, { .name = "layout", .http = "layout_id", .kind = Param::Kind::text } } },
-		//0x0608 は spec.structure.compose に取ってある
+		//0x0608 は spec.structure.compose (chains.hpp)
 		{ .number = 0x0609, .name = "spec.fragment.create", .method = "POST", .path = "/api/projects/{pid}/spec-fragments",
 			.params = { project, in_body("content"), in_body("sourceEventId") } },
 		{ .number = 0x060a, .name = "spec.proposal.decide", .method = "POST", .path = "/api/projects/{pid}/spec-versions/reconstructions/{rid}/decide",
@@ -159,12 +167,8 @@ std::string Runner::run(const ServiceOperation& operation, const auth::Identity&
 	std::optional<portus::Reply> reply;
 	try {
 		reply = handlers_.at(index)(ctx);
-	} catch (const AppError& e) {
-		throw refusal(e);
 	} catch (const std::exception& e) {
-		if (const auto refused = http::database_refusal(e)) throw refusal(*refused);
-		std::fprintf(stderr, "[service-link] %s failed: %s\n", std::string(operation.name).c_str(), e.what());
-		throw Refused(Code::unavailable, "internal_error", true);
+		throw refused_by(e, operation.name);
 	}
 
 	auto result = lapilli::json::parse(reply->body);

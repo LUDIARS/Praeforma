@@ -25,4 +25,4 @@
 - 仕様や案の正本ではない。消しても、保存済みの案と仕様は変わらない。
 
 migration: server/migrations/033_service_chains.sql (PostgreSQL)。書くのは C++ 版 (`native/src/pf/chain/ledger.cpp`) だけで、
-Node 版と SQLite には無い。今はまだどの口も使っていない。
+Node 版と SQLite には無い。使うのは、サービス間の接続で書き込みを受ける設定 ([service-link.md](../interface/service-link.md#待受)) のときだけ。

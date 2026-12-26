@@ -91,9 +91,9 @@ status: current
 ## チェーンの API
 
 `チェーン` と書いた API は、[ステートフルプロセスチェーン](https://github.com/LUDIARS/AIFormat/blob/main/protocol/stateful-process-chain.md)
-に載せる計画の定義で、**まだ動いていない**。今動いている口は、各節の「切り替え」に書く。
+に載せる計画の定義で、動いているのは [`spec.structure.compose`](../service-link.md#体系の組み立て) だけである。ほかの今動いている口は、各節の「切り替え」に書く。
 
-- チェーンの、サービス間の操作の番号は未割り当て (単発の読み取りは [service-link.md](../service-link.md))。HTTP と WebSocket での運び方は、仕様の「未確定」が決まるまで実装しない。
+- サービス間の操作の番号は [service-link.md](../service-link.md) に置く。そこに無いチェーンの番号は未割り当て。HTTP と WebSocket での運び方は、仕様の「未確定」が決まるまで実装しない。
 - 相手の資格、利用者の証明、受付、読み直し、取消、期限の扱いは、仕様に従う。
 - 要求を拒否する code は、上の「共通のエラー」と同じ条件に、次の名前を使う。
 
