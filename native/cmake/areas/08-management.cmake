@@ -5,6 +5,7 @@ praeforma_native_sources(
 	src/pf/areas/a08_management/cc_client.cpp
 	src/pf/areas/a08_management/cc_delegation.cpp
 	src/pf/areas/a08_management/cc_routes.cpp
+	src/pf/areas/a08_management/cc_submissions.cpp
 	src/pf/areas/a08_management/management_event.cpp
 	src/pf/areas/a08_management/management_queue.cpp
 	src/pf/areas/a08_management/project_events.cpp

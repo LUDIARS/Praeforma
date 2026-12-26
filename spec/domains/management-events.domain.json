@@ -4,6 +4,7 @@
   "specRefs": [
     "spec/feature/cc-management-events.md",
     "spec/feature/project-dashboard.md",
+    "spec/schema/cc-submissions.md",
     "spec/plan/native-migration/08-management.md"
   ],
   "presetRules": [],

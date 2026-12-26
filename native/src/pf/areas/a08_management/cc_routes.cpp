@@ -8,6 +8,7 @@
 
 #include "lapilli/text.hpp"
 #include "pf/areas/a08_management/cc_delegation.hpp"
+#include "pf/areas/a08_management/cc_submissions.hpp"
 #include "pf/areas/a08_management/spec_slice.hpp"
 #include "pf/db/rows.hpp"
 #include "pf/http/api.hpp"
@@ -25,6 +26,9 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+//番号の分からない依頼は、頼んだ要求がまだ動いていないと言える時間を置いてから送り直し、1 日であきらめる
+constexpr std::int64_t kResumeAfterSeconds = 60, kGiveUpSeconds = 24 * 60 * 60;
 
 const std::vector<std::string>& edit_roles() {
 	static const std::vector<std::string> roles = { "owner", "planner" };
@@ -104,14 +108,67 @@ std::vector<std::string> project_names(const Json& args) {
 	return names;
 }
 
-CcInvocation deliver(const AppContext& app, const CcOptions& options, const Outgoing& out, const std::string& link_id) {
-	const std::string whole = out.head + "\n\n" + out.section + "\n\n---\n全体仕様書 (参考): " + out.spec_url;
-	if (!app.concordia) return invoke_delegation(options, out.args, whole);
-	//全体の仕様書を認証なしで読めるのは個人用モードだけ。ほかでは、切ると続きを読めないので、長ければ断る
-	const auto delegation = submit_delegation(*app.concordia, { .request_key = "cc-link:" + link_id, .projects = project_names(out.args), .title = out.title,
-		.body = app.config.local_mode ? fit_delegation_body(out.head, out.section, out.spec_url) : whole,
-		.reference = lapilli::text::js_slice(out.target_kind + ":" + out.target_id, 0, 256) });
-	return { delegation.id, std::nullopt };
+std::string whole_body(const Outgoing& out) { return out.head + "\n\n" + out.section + "\n\n---\n全体仕様書 (参考): " + out.spec_url; }
+
+Reply sent(db::Connection& db, const std::string& link, const Json& prompt_file_path) {
+	Json body = Json::object();
+	const Json rows = routes::project_rows(db, db::cc_links(), link, "\"cc_links\".\"id\" = ? LIMIT 1");
+	if (!rows.empty()) body["link"] = rows.at(0);
+	body["prompt_file_path"] = prompt_file_path;
+	return json_reply(body, 201);
+}
+
+void audit_sent(db::Connection& db, const std::string& pid, const std::string& kind, const std::string& target, const std::string& run, const Json& prompt_file_path) {
+	record_audit(db, { pid, "cc.send", kind, target, Json{ { "run_id", run }, { "prompt_file_path", prompt_file_path } } });
+}
+
+//番号が分かった依頼を書き、監査を残す。ほかが先に書いていれば何もしない
+void settle(db::Connection& db, const Submission& submission, const Delegation& delegation) {
+	if (settle_submission(db, submission.link, delegation)) audit_sent(db, submission.project, submission.target_kind, submission.target_id, delegation.id, nullptr);
+}
+
+//サービス間の接続で送る。先に記録してから送るので、途中で落ちても、resume が同じ要求で番号を取り戻す
+Reply submit(const AppContext& app, const std::string& pid, const Outgoing& out) {
+	Submission submission{ .link = {}, .project = pid, .target_kind = out.target_kind, .target_id = out.target_id, .requested_by = current_identity().user_id,
+		.request = { .request_key = {}, .projects = project_names(out.args), .title = out.title,
+			//全体の仕様書を認証なしで読めるのは個人用モードだけ。ほかでは、切ると続きを読めないので、長ければ断る
+			.body = app.config.local_mode ? fit_delegation_body(out.head, out.section, out.spec_url) : whole_body(out),
+			.reference = lapilli::text::js_slice(out.target_kind + ":" + out.target_id, 0, 256) } };
+	require_delegation_size(submission.request);
+	const auto recorded = record_submission(*open_db(app), std::move(submission));
+	bool may_exist = !recorded.fresh;
+	std::optional<Delegation> delegation;
+	try {
+		delegation = submit_delegation(*app.concordia, recorded.submission.request, may_exist);
+	} catch (const AppError&) {
+		if (!may_exist) drop_submission(*open_db(app), recorded.submission.link);
+		throw;
+	}
+	auto lease = open_db(app);
+	settle(*lease, recorded.submission, *delegation);
+	return sent(*lease, recorded.submission.link, nullptr);
+}
+
+//番号の分からないまま残った依頼を、同じ要求で送り直す
+void resume(const AppContext& app, const std::optional<std::string>& pid, const portus::FetchCancelFlag& cancel) {
+	std::vector<Submission> open;
+	{
+		auto lease = open_db(app);
+		if (const int lost = give_up_submissions(*lease, kGiveUpSeconds); lost > 0) std::fprintf(stderr, "[cc] gave up %d delegation(s) without an answer\n", lost);
+		open = open_submissions(*lease, pid, kResumeAfterSeconds);
+	}
+	for (const Submission& submission : open) {
+		if (cancel && *cancel) return;
+		try {
+			bool may_exist = true;
+			const auto delegation = submit_delegation(*app.concordia, submission.request, may_exist);
+			const auth::IdentityScope scope({ .user_id = submission.requested_by, .role = "general", .display_name = {}, .project_key = {} });
+			settle(*open_db(app), submission, delegation);
+		} catch (const AppError& e) {
+			std::fprintf(stderr, "[cc] cannot send %s again: %s\n", submission.request.request_key.c_str(), e.what());
+			if (e.error() == "cc_unreachable") return;	//ほかの依頼も届かない。次の回に送る
+		}
+	}
 }
 
 Reply send(const AppContext& app, const CcOptions& options, RequestContext& ctx) {
@@ -123,9 +180,10 @@ Reply send(const AppContext& app, const CcOptions& options, RequestContext& ctx)
 		if (!options.configured() && !app.concordia) throw AppError("cc_unconfigured", 503);
 		out = prepare_send(*lease, app.config.public_url, pid, routes::parse_body(ctx, send_schema(), "bad_body"));
 	}
+	if (app.concordia) return submit(app, pid, out);
 	//Cc の応答を待つ間 (最大 30 秒) は DB の接続を持たない
 	const std::string id = new_ulid();
-	const CcInvocation run = deliver(app, options, out, id);
+	const CcInvocation run = invoke_delegation(options, out.args, whole_body(out));
 
 	auto lease = open_db(app);
 	db::Connection& db = *lease;
@@ -134,12 +192,8 @@ Reply send(const AppContext& app, const CcOptions& options, RequestContext& ctx)
 	insert.bind_all(id, pid, out.target_kind, out.target_id, "delegation_run", run.run_id, "queued");
 	insert.run();
 	const Json prompt_file_path = run.prompt_file_path ? Json(*run.prompt_file_path) : Json(nullptr);
-	record_audit(db, { pid, "cc.send", out.target_kind, out.target_id, Json{ { "run_id", run.run_id }, { "prompt_file_path", prompt_file_path } } });
-	Json body = Json::object();
-	const Json rows = routes::project_rows(db, db::cc_links(), id, "\"cc_links\".\"id\" = ? LIMIT 1");
-	if (!rows.empty()) body["link"] = rows.at(0);
-	body["prompt_file_path"] = prompt_file_path;
-	return json_reply(body, 201);
+	audit_sent(db, pid, out.target_kind, out.target_id, run.run_id, prompt_file_path);
+	return sent(db, id, prompt_file_path);
 }
 
 Reply sync(const AppContext& app, const CcOptions& options, RequestContext& ctx) {
@@ -161,6 +215,7 @@ Reply sync(const AppContext& app, const CcOptions& options, RequestContext& ctx)
 
 int sync_cc_links(const AppContext& app, const CcOptions& options, const std::optional<std::string>& pid, const portus::FetchCancelFlag& cancel) {
 	if ((!options.configured() && !app.concordia) || !app.db.ok) return 0;
+	if (app.concordia) resume(app, pid, cancel);
 	struct Link {
 		std::string id, cc_id, status;
 	};
@@ -173,7 +228,7 @@ int sync_cc_links(const AppContext& app, const CcOptions& options, const std::op
 		else stmt.bind_all("delegation_run");
 		stmt.for_each([&](const db::Row& row) { links.push_back({ std::string(row.text(0)), std::string(row.text(1)), std::string(row.text(2)) }); });
 	}
-	std::erase_if(links, [](const Link& link) { return link.status == "done" || link.status == "failed"; });
+	std::erase_if(links, [](const Link& link) { return link.status == "done" || link.status == "failed" || is_submission_key(link.cc_id); });
 	std::map<std::string, std::string> delegations;
 	if (app.concordia && !links.empty()) {
 		std::set<std::string> ids;

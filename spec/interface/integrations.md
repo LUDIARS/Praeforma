@@ -241,7 +241,11 @@ Notion の応答を待たないので `単発` とする。
 サービス間の接続では、次のとおり動く。
 
 - **番号:** `requestKey` は `cc-link:<依頼の記録の番号>`。答えが届かなければ、同じ要求を 3 回まで送る。何度届いても委託は一つになる。
-  `POST …/cc/send` をもう一度呼ぶと、別の依頼になる。
+  送り終えた後に `POST …/cc/send` をもう一度呼ぶと、別の依頼になる。
+- **送る前の記録:** 依頼の記録と[送る中身](../schema/cc-submissions.md)を先に書いてから送る。番号を受け取るまで、`ccId` には `requestKey` が入る。
+  受け取る前に落ちたか、答えが届かなかった依頼は、頼んでから 1 分より後の取り込み (30 秒ごとか `delegation.sync`) が、同じ `requestKey` と同じ中身で送り直す。
+  24 時間たっても番号が分からなければ `failed` にする。
+- **もう一度押したとき:** 番号の分からない依頼が残っている間に、同じ対象へ同じ中身を頼むと、その依頼を送り直す。委託は増えない。
 - **project:** Concordia の登録を、project の名前、次に `anatomiaRepo` のリポジトリの名前 (`owner/repo` の後ろ) で探す。
 - **長い依頼文:** 7000 字を超えたら、個人用モードでは対象の節を行の切れ目で切り、続きが全体の仕様書にあると書く。
   頭と補足だけで超えるなら断る。複数人モードでは全体の仕様書を読むのにログインが要るので、切らずに 400 `cc_prompt_too_long` で断る。
@@ -254,7 +258,8 @@ Notion の応答を待たないので `単発` とする。
 | `cc_busy` (`detail.reason`) | 503 | Concordia が混んでいるか、承認待ちが多い | 時間を置いて送り直す |
 | `cc_failed` (`detail.code`、`detail.reason`) | 502 | そのほかの理由で断られた。`code` は Concordia の error の番号 | 設定と Cernere の登録を確かめる |
 
-`cc_unreachable` (`detail.reason`) と `cc_bad_payload` は HTTP と同じ意味で使う。`cc_unreachable` のときは、委託ができていることもある。
+`cc_unreachable` (`detail.reason`) と `cc_bad_payload` は HTTP と同じ意味で使う。`cc_unreachable` のときは、委託ができていることもあるので、記録を残して後から送り直す。
+ほかのエラーでは、作られていないと分かっていれば記録も残さない。
 
 ## delegation.list
 
@@ -358,6 +363,7 @@ delegation-create
 | 入力・状況 | 期待結果 |
 |---|---|
 | Concordia が 0.2 秒で委託を作る | 1 秒以内に `succeeded`。記録が一つ |
+| Concordia が受け付けた直後に Praeforma が落ちる | 起動し直した後の取り込みで番号が入る。委託も記録も一つ |
 | 委託の作成に 5 秒かかる | 1 秒で `pending`。`prepare` の結果が入っている。`delegate`、`record` の順に push で届き、根が `succeeded` になる |
 | 画面にドメインが付いていない | `prepare` は `anatomia-domain-unset` で `failed`、残りは `skipped`。委託は作られない |
 | `delegate` が 30 秒で終わらない | `failed` (`upstream-timed-out`) で、副作用は `unknown`。新しい `chain` と同じ `requestKey` で出し直すと、できていた委託を受け取る |
