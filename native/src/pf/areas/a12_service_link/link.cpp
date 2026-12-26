@@ -39,12 +39,31 @@ struct ServiceLink::Impl {
 		start_node();
 		start_session();
 	}
-	~Impl() {
+	~Impl() { stop(); }
+	Impl(const Impl&) = delete;
+	Impl& operator=(const Impl&) = delete;
+
+	void stop() const {
 		if (node) node->stop();	//待っている要求を先に終わらせる。セッションはその後ですぐ止まる
 		if (session) session->stop();
 	}
-	Impl(const Impl&) = delete;
-	Impl& operator=(const Impl&) = delete;
+
+	net::ServiceAnswer call(const net::ServiceRequest& request) const {
+		const auto params = portus::cbor_encode(request.params);
+		if (!params.bytes) return { {}, {}, "cannot encode the request" };
+		net::ServiceAnswer out;
+		for (const bool again : { false, true }) {
+			const auto token = session->token_for(request.service);
+			if (!token) return { {}, {}, "no credential for " + request.service };
+			auto answer = node->peer({ .service = request.service, .local_name = {}, .url = {} }).call({ .operation = request.operation,
+				.contract_version = request.contract_version, .service_auth = *token, .subject_auth = {}, .params = *params.bytes }, request.wait);
+			out = { std::move(answer.body), {}, std::move(answer.reason) };
+			if (answer.refused) out.refused = { .code = answer.refused->code, .retryable = answer.refused->retryable, .message = std::move(answer.refused->message) };
+			if (again || !out.refused || out.refused->code != request.unauthenticated) break;
+			session->forget_token(request.service);	//期限の前に使えなくなった資格。取り直して、一度だけやり直す
+		}
+		return out;
+	}
 
 	void start_node() {
 		celeritas::NodeOptions options;
@@ -90,6 +109,7 @@ struct ServiceLink::Impl {
 
 	void start_session() {
 		const celeritas::Peer cernere = node->peer({ .service = kCernere, .local_name = names.cernere, .url = config.cernere_url });
+		if (config.concordia) static_cast<void>(node->peer({ .service = "concordia", .local_name = names.concordia, .url = config.concordia_url }));
 		portus::ServiceSessionOptions options;
 		options.client_id = config.client_id;
 		options.client_secret = config.client_secret;
@@ -115,5 +135,7 @@ ServiceLink::~ServiceLink() = default;
 const std::string& ServiceLink::key_sha256() const { return impl_->key_sha256; }
 std::uint16_t ServiceLink::remote_port() const { return impl_->node->remote_port(); }
 bool ServiceLink::connected() const { return impl_->session->open(); }
+net::ServiceAnswer ServiceLink::call(const net::ServiceRequest& request) const { return impl_->call(request); }
+void ServiceLink::stop() { impl_->stop(); }
 
 }

@@ -52,15 +52,24 @@ std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port) 
 	out.private_key_pem = unescaped_pem(value("KEY"));
 	if (out.private_key_pem.empty()) {
 		//ほかの値だけがあるのは、鍵の渡し忘れ。黙って閉じたままにしない
-		for (const char* name : { "NAME", "PORT", "CERNERE_KEYS", "CERNERE_URL", "CLIENT_ID", "CLIENT_SECRET" }) {
+		for (const char* name : { "NAME", "PORT", "CERNERE_KEYS", "CERNERE_URL", "CONCORDIA", "CONCORDIA_URL", "CLIENT_ID", "CLIENT_SECRET" }) {
 			if (!value(name).empty()) throw std::invalid_argument(named(name) + " requires " + named("KEY"));
 		}
 		return std::nullopt;
 	}
 	if (std::string name = value("NAME"); !name.empty()) out.service = std::move(name);
 	if (const std::string port = value("PORT"); !port.empty()) out.port = read_port(port, http_port);
-	out.cernere_url = value("CERNERE_URL");
-	if (!out.cernere_url.empty() && !out.cernere_url.starts_with("wss://")) throw std::invalid_argument(named("CERNERE_URL") + " must start with wss://");
+	const auto url = [&value](std::string_view name) {
+		std::string text = value(name);
+		if (!text.empty() && !text.starts_with("wss://")) throw std::invalid_argument(named(name) + " must start with wss://");
+		return text;
+	};
+	out.cernere_url = url("CERNERE_URL");
+	out.concordia_url = url("CONCORDIA_URL");
+	const std::string concordia = value("CONCORDIA");
+	if (!concordia.empty() && concordia != "1") throw std::invalid_argument(named("CONCORDIA") + " must be 1 or empty");
+	out.concordia = concordia == "1";
+	if (!out.concordia && !out.concordia_url.empty()) throw std::invalid_argument(named("CONCORDIA_URL") + " requires " + named("CONCORDIA") + "=1");
 	out.client_id = value("CLIENT_ID");
 	out.client_secret = value("CLIENT_SECRET");
 	for (const char* name : { "CERNERE_KEYS", "CLIENT_ID", "CLIENT_SECRET" }) {

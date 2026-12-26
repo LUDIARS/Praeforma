@@ -262,6 +262,7 @@ LLM が直接 DB を書く経路は作らない。
 delegation の `instruction` は §7 の仕様書 Markdown の **対象節だけ** を切り出して渡す。
 全体の仕様書は文に入れず、読む URL (`GET /api/projects/:pid/export/spec.md`) を末尾に書く。
 合わせて 20000 字 (Concordia の上限) を超えたら、送らずに 400 `cc_prompt_too_long` を返す。
+サービス間の接続で送る設定では上限が 7000 字になり、長い節の扱いも変わる ([決まり](../interface/integrations.md#concordia-への道))。
 先頭に `anatomia_domain` と対象リポを明記し、 委託先が Anatomia supply → verify を回せるようにする。
 `anatomia_domain` 未連携の spec は送出を **拒否** (400 `anatomia_domain_required`、 §4.1)。
 
@@ -273,6 +274,7 @@ delegation の `instruction` は §7 の仕様書 Markdown の **対象節だけ
 | `PRAEFORMA_CC_URL` | Concordia base URL (Excubitor catalog が正本、 ハードコード禁止) |
 | `PRAEFORMA_CC_TOKEN` | bearer |
 | `PRAEFORMA_CC_TEMPLATE` | 既定 delegation template 名 |
+| `PRAEFORMA_SERVICE_LINK_CONCORDIA` | `1` なら、上の 3 つの代わりにサービス間の接続で送る (C++ 版だけ。[設定](../interface/service-link.md#待受)) |
 
 未設定時は「Cc 状態」タブに **未接続** を表示し、 送出ボタンを disabled にする (mock 禁止)。
 

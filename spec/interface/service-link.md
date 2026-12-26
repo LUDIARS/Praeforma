@@ -38,11 +38,22 @@ status: current
 | `PRAEFORMA_SERVICE_LINK_CLIENT_ID`、`PRAEFORMA_SERVICE_LINK_CLIENT_SECRET` | 必須 | Cernere の登録の client id と secret。後の方は機密 |
 | `PRAEFORMA_SERVICE_LINK_CERNERE_URL` | 任意 | Cernere が別の PC に居るときの `wss://…`。無ければ同じ PC だけを探す |
 | `PRAEFORMA_SERVICE_LINK_PORT` | 任意 | 別の PC から受ける port。無ければ同じ PC からだけ受ける。`PRAEFORMA_PORT` とは別にする |
+| `PRAEFORMA_SERVICE_LINK_CONCORDIA` | 任意 | `1` なら、Concordia への[委託](integrations.md#concordia-への道)をこの接続で送る。既定は送らない |
+| `PRAEFORMA_SERVICE_LINK_CONCORDIA_URL` | 任意 | Concordia が別の PC に居るときの `wss://…`。無ければ同じ PC だけを探す。上の `1` が要る |
 | `PRAEFORMA_SERVICE_LINK_NAME` | 任意 | Cernere の登録での自分の名前 (`storage_slug`)。既定は `praeforma` |
 
 - 値が足りない、壊れている、鍵が無いのにほかの値がある、名前か port が使用中のときは、起動を止める。値はログに出さない。
 - 起動すると、自分の鍵の指紋を `[service-link] listening. key …` と出す。Cernere に登録した値と見比べる。
 - Cernere に届かなくても起動し、つながるまで開き直す。相手の一覧が一度も届かない間は、どのサービスも認めない。
+
+## 呼ぶ相手
+
+| 相手 | 操作 | 使う所 | 条件 |
+|---|---|---|---|
+| Concordia (`concordia`) | `delegation.submit` (`0x0c01`)、`delegation.read` (`0x0c03`)。版 1 | [委託](integrations.md#concordia-への道) | `PRAEFORMA_SERVICE_LINK_CONCORDIA=1`。Cernere の登録で、`praeforma` から `concordia` を呼んでよい組が要る |
+
+- 資格は Cernere から相手ごとに受け取り、期限まで使い回す。相手が断ったら、取り直して一度だけやり直す。
+- 利用者の証明は付けない。
 
 ## 共通の決まり
 

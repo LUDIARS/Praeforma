@@ -131,6 +131,11 @@ public:
 			reply.finish(encoded(Json::object({ { "session", "s-1" }, { "token", credential("praeforma", praeforma_key_, "cernere") }, { "expiresInMs", 900000 },
 				{ "register", view() } })));
 		});
+		add(options, 0x0502, [this](const celeritas::Request& request, const celeritas::Reply& reply) {
+			const std::string audience = request.params.at("audience").as_string();
+			++issued;
+			reply.finish(encoded(Json::object({ { "token", credential("praeforma", praeforma_key_, audience) + "#" + std::to_string(issued) }, { "expiresInMs", 900000 } })));
+		});
 		add(options, 0x0503, [this](const celeritas::Request& request, const celeritas::Reply& reply) {
 			const std::lock_guard lock(mutex_);
 			if (request.params.at("revision").as_string() != std::to_string(revision_)) reply.finish(encoded(Json::object({ { "register", view() } })));
@@ -163,6 +168,7 @@ public:
 
 	const KeyPair key;
 	const std::string name = unique_name("cernere");
+	std::atomic<int> issued{ 0 };	//ほかのサービスを呼ぶ資格を出した回数
 
 private:
 	template <class Handler>
@@ -239,6 +245,7 @@ struct Stage {
 	KeyPair own;
 	FakeCernere cernere{ own.fingerprint };
 	std::string name = unique_name("praeforma");
+	std::string concordia_name = unique_name("concordia");
 	pf::http::AppContext app;
 	std::unique_ptr<sl::ServiceLink> link;
 
@@ -254,7 +261,8 @@ struct Stage {
 		config.client_id = "client";
 		config.client_secret = "secret-for-tests";
 		config.port = port;
-		link = std::make_unique<sl::ServiceLink>(app, std::move(config), sl::LocalNames{ .own = name, .cernere = cernere.name, .address = "127.0.0.1" });
+		config.concordia = true;
+		link = std::make_unique<sl::ServiceLink>(app, std::move(config), sl::LocalNames{ .own = name, .cernere = cernere.name, .concordia = concordia_name, .address = "127.0.0.1" });
 		CHECK(wait_until([&] { return link->connected(); }));
 	}
 	//service を登録する。一覧が届くまで待つのは、呼ぶ側 (つながるまで繰り返す)
@@ -280,7 +288,8 @@ pf::EnvLookup environment(std::map<std::string, std::string> values) {
 TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値では起動を止める") {
 	const std::string p = "PRAEFORMA_SERVICE_LINK_";
 	const std::map<std::string, std::string> good = { { p + "KEY", "a\\nb" }, { p + "CERNERE_KEYS", std::string(64, 'a') + ", " + std::string(64, 'b') },
-		{ p + "CLIENT_ID", "id" }, { p + "CLIENT_SECRET", "secret" }, { p + "PORT", "18890" }, { p + "CERNERE_URL", "wss://cernere.example:7443" } };
+		{ p + "CLIENT_ID", "id" }, { p + "CLIENT_SECRET", "secret" }, { p + "PORT", "18890" }, { p + "CERNERE_URL", "wss://cernere.example:7443" },
+		{ p + "CONCORDIA", "1" }, { p + "CONCORDIA_URL", "wss://concordia.example:7443" } };
 	const auto load = [](const std::map<std::string, std::string>& values) { return sl::load_link_config(environment(values), 8889); };
 	CHECK(!load({}));
 	const auto config = load(good);
@@ -290,14 +299,22 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 		CHECK_EQ(config->private_key_pem, std::string("a\nb"));
 		CHECK_EQ(config->cernere_keys.size(), std::size_t{ 2 });
 		CHECK_EQ(config->port.value_or(0), 18890);
+		CHECK(config->concordia);
 	}
+	//Concordia への委託は、頼まれたときだけ
+	auto without = good;
+	without.erase(p + "CONCORDIA");
+	CHECK_THROWS(load(without));	//URL だけ残っている
+	without.erase(p + "CONCORDIA_URL");
+	CHECK(!load(without)->concordia);
 	for (const char* name : { "KEY", "CERNERE_KEYS", "CLIENT_ID", "CLIENT_SECRET" }) {
 		auto missing = good;
 		missing.erase(p + name);
 		CHECK_THROWS(load(missing));
 	}
 	const std::vector<std::pair<std::string, std::string>> broken = { { "PORT", "0" }, { "PORT", "8889" }, { "PORT", "70000" }, { "PORT", "80x" },
-		{ "CERNERE_KEYS", "abc" }, { "CERNERE_KEYS", std::string(64, 'A') }, { "CERNERE_KEYS", std::string(64, 'a') + "," }, { "CERNERE_URL", "ws://cernere.example" } };
+		{ "CERNERE_KEYS", "abc" }, { "CERNERE_KEYS", std::string(64, 'A') }, { "CERNERE_KEYS", std::string(64, 'a') + "," }, { "CERNERE_URL", "ws://cernere.example" },
+		{ "CONCORDIA_URL", "http://concordia.example" }, { "CONCORDIA", "yes" } };
 	for (const auto& [name, value] : broken) {
 		auto values = good;
 		values[p + name] = value;
@@ -369,6 +386,53 @@ TEST_CASE("相手の確かめ: 登録した鍵、自分宛ての資格、呼ん�
 	CHECK(wait_until([&] { return actio->refusal(0x0602, token, params) == code(Code::forbidden); }));
 }
 
+TEST_CASE("ほかのサービスを呼ぶ: 資格を付けて送り、断られた資格は一度だけ取り直す") {
+	Stage stage;
+	stage.open();
+	const pf::net::ServiceRequest request{ .service = "concordia", .operation = 0x0c03, .contract_version = 1, .unauthenticated = 0x0c02,
+		.params = Json::object({ { "ids", Json::array({ "d1" }) } }), .wait = std::chrono::seconds(60) };
+	//登録に無い相手には、資格を取りに行かない
+	const auto unknown = stage.link->call(request);
+	CHECK(!unknown.body && !unknown.refused && !unknown.reason.empty());
+	CHECK_EQ(stage.cernere.issued.load(), 0);
+
+	const KeyPair key;
+	std::atomic<int> refused_until{ 1 };
+	celeritas::NodeOptions options;
+	options.service = "concordia";
+	options.local_name = stage.concordia_name;
+	options.identity = { .certificate_pem = key.certificate, .private_key_pem = key.pem };
+	options.peer_check = [own = stage.own.fingerprint](const celeritas::PeerKey& peer) { return peer.sha256 == own ? std::optional<std::string>("praeforma") : std::nullopt; };
+	options.verify = [&refused_until](const celeritas::Credentials& c) -> std::optional<celeritas::Caller> {
+		if (std::stoi(c.service_auth.substr(c.service_auth.find('#') + 1)) <= refused_until) return std::nullopt;
+		return celeritas::Caller{ .service = c.connected_service, .subject = {} };
+	};
+	celeritas::Operation read;
+	read.number = 0x0c03;
+	read.contract_versions = { 1 };
+	read.errors = { .version_unsupported = 0x0c01, .unauthenticated = 0x0c02, .busy = 0x0c05, .unavailable = 0x0c06 };
+	read.handle = [](celeritas::Request&& got, const celeritas::Reply& reply) { reply.finish(encoded(Json::object({ { "missing", got.params.at("ids") } }))); };
+	options.operations.push_back(std::move(read));
+	const auto concordia = celeritas::Node::start(std::move(options));
+	CHECK(concordia.node != nullptr);
+	stage.cernere.put("concordia", { .key = key.fingerprint, .inbound = false, .scopes = {} });
+
+	pf::net::ServiceAnswer answer;
+	CHECK(wait_until([&] {
+		answer = stage.link->call(request);
+		return answer.body.has_value();
+	}));
+	CHECK_EQ(answer.body->at("missing").items().at(0).as_string(), std::string("d1"));
+	CHECK_EQ(stage.cernere.issued.load(), 2);
+	refused_until = 1000;	//取り直しても断られるなら、その答えを返す
+	answer = stage.link->call(request);
+	CHECK(answer.refused && answer.refused->code == 0x0c02);
+	CHECK_EQ(stage.cernere.issued.load(), 3);
+	stage.link->stop();
+	CHECK(!stage.link->call(request).body);
+	concordia.node->stop();
+}
+
 TEST_CASE("起動: 鍵が Ed25519 でない、名前が使用中なら始めない。Cernere が居なくても始まる") {
 	Stage stage;
 	sl::LinkConfig config;
@@ -376,7 +440,7 @@ TEST_CASE("起動: 鍵が Ed25519 でない、名前が使用中なら始めな�
 	config.cernere_keys = { stage.cernere.key.fingerprint };
 	config.client_id = "client";
 	config.client_secret = "secret-for-tests";
-	const sl::LocalNames nowhere{ .own = stage.name, .cernere = unique_name("nobody") };
+	const sl::LocalNames nowhere{ .own = stage.name, .cernere = unique_name("nobody"), .concordia = {} };
 	CHECK_THROWS(sl::ServiceLink(stage.app, config, nowhere));
 	config.private_key_pem = stage.own.pem;
 	const sl::ServiceLink alone(stage.app, config, nowhere);

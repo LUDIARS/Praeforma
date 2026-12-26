@@ -1160,6 +1160,63 @@
         "ct-e59ac62f2c16",
         "odeum-openssl-3"
       ]
+    },
+    {
+      "file": "native/src/pf/areas/a08_management/area.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "lp-1e0376759104",
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/areas/a08_management/cc_delegation.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "lp-1e0376759104",
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/src/pf/net/service_calls.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src"
+      ],
+      "defines": [],
+      "packages": [
+        "lp-1e0376759104",
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-json-3-11-3"
+      ]
+    },
+    {
+      "file": "native/tests/areas/08_delegation_tests.cpp",
+      "standard": "c++23",
+      "includes": [
+        "native/src",
+        "native/tests"
+      ],
+      "defines": [],
+      "packages": [
+        "lp-1e0376759104",
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-json-3-11-3"
+      ]
     }
   ]
 }

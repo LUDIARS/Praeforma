@@ -11,6 +11,7 @@
 #include "pf/db/monitor.hpp"
 #include "pf/db/pg.hpp"
 #include "pf/git/activity.hpp"
+#include "pf/net/service_calls.hpp"
 #include "portus/http.hpp"
 
 namespace pf::http {
@@ -32,6 +33,8 @@ struct AppContext {
 	std::shared_ptr<git::ProjectGitActivity> git_activity;
 	//複数人モードの token の検証。個人用モードでは空
 	std::shared_ptr<auth::TokenVerifier> token_verifier;
+	//Concordia をサービス間の接続で呼ぶ口。使う設定のときだけある
+	std::shared_ptr<net::ServiceCalls> concordia;
 };
 
 //GET /api/health の本文 (AIFormat RULE_SRE.md §2: ok / service / version)
