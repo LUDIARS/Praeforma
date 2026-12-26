@@ -35,11 +35,13 @@ struct ComposeRequest {
 std::optional<ComposeRequest> parse_compose_request(const portus::Json& params);
 //受け付ける前に確かめる。project かスプリントが無ければ false (PF_NOT_FOUND)。権限は呼ぶ側が見る
 bool compose_target_exists(db::Connection& db, const ComposeRequest& request);
-//宣言。操作の番号は、口を載せるときに決める
+//宣言。番号は spec/interface/service-link.md
 portus::ChainOperation compose_operation(std::uint16_t number);
 
 //同じ project の組み立てを一つに限る印。今の口 (POST …/spec-versions/reconstructions) と分け合う
 routes::generation::Active& composing();
+//同じ project の組み立てが動いているか、全体で LLM を使える数だけ動いている
+bool compose_busy(const std::string& project);
 
 class Composer {
 public:
@@ -59,10 +61,10 @@ public:
 
 private:
 	struct Job {
-		Job(portus::ChainKey key, ComposeRequest request) : key(std::move(key)), request(std::move(request)), guard(composing(), this->request.project, "reconstruction_busy") {}
+		Job(portus::ChainKey key, ComposeRequest request) : key(std::move(key)), request(std::move(request)) { guard.emplace(composing(), this->request.project, "reconstruction_busy"); }
 		portus::ChainKey key;
 		ComposeRequest request;
-		routes::generation::Guard guard;
+		std::optional<routes::generation::Guard> guard;	//作業が終わったら放す。片付け (reap) は次の begin まで来ない
 		std::atomic<bool> cancel{ false };
 		std::atomic<bool> done{ false };
 		std::thread worker;

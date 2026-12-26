@@ -39,6 +39,9 @@ public:
 	bool retryable;
 };
 
+//口の関数が投げた例外を、契約の error にする。中の失敗は operation の名前を付けて記録し、中身を相手に見せない
+Refused refused_by(const std::exception& e, std::string_view operation);
+
 struct Param {
 	enum class Kind : std::uint8_t {
 		path,	//path の変数。文字列で、必須

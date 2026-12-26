@@ -9,6 +9,7 @@
 
 #include <celeritas/node.hpp>
 
+#include "pf/areas/a12_service_link/chains.hpp"
 #include "pf/areas/a12_service_link/operations.hpp"
 #include "portus/cbor.hpp"
 #include "portus/service_session.hpp"
@@ -36,19 +37,38 @@ struct ServiceLink::Impl {
 	std::atomic<bool> closing_cernere{ false };
 	std::unique_ptr<celeritas::Node> node;
 	std::unique_ptr<portus::ServiceSession> session;
+	std::atomic<const portus::ServiceSession*> watching{ nullptr };	//台帳から戻したチェーンは、session ができる前から利用者を確かめる
+	std::unique_ptr<Chains> chains;	//書き込みを受けないなら空
 
 	Impl(const http::AppContext& app, LinkConfig link_config, LocalNames local_names)
 		: config(std::move(link_config)), names(std::move(local_names)), local_mode(app.config.local_mode), runner(app),
 		  trust(config.service, portus::ServicePeer{ .service = kCernere, .keys = config.cernere_keys }) {
-		start_node();
-		start_session();
+		try {
+			if (config.writes) {
+				chains = std::make_unique<Chains>(app,
+					[this](const celeritas::Caller& caller) {
+						require_scope(caller, kWriteScope);
+						return identity(caller);
+					},
+					[this](const std::string& subject) {
+						const auto* now = watching.load();
+						return now && now->subject_valid(subject);
+					});
+			}
+			start_node();
+			start_session();
+		} catch (...) {
+			stop();	//始まった分を、使う物が無くなる前に止める
+			throw;
+		}
 	}
 	~Impl() { stop(); }
 	Impl(const Impl&) = delete;
 	Impl& operator=(const Impl&) = delete;
 
-	void stop() const {
+	void stop() {
 		if (node) node->stop();	//待っている要求を先に終わらせる。セッションはその後ですぐ止まる
+		if (chains) chains->stop();
 		if (session) session->stop();
 	}
 
@@ -88,20 +108,30 @@ struct ServiceLink::Impl {
 			//一覧に居る相手の資格が通った後なら、一覧を運んだ session はもうある
 			const portus::ServiceCall call{ c.service_auth, c.connected_service, c.connected_key };
 			const auto operation = std::ranges::find(service_operations(), c.operation, &ServiceOperation::number);
-			if (operation == service_operations().end() || operation->writes() == c.subject_auth.empty() || !trust.accepts(call)) return std::nullopt;
-			if (!operation->writes()) return celeritas::Caller{ .service = c.connected_service, .subject = {} };
-			auto subject = session->subject_for(call, c.subject_auth, operation->name);
+			const bool single = operation != service_operations().end();
+			const bool reads = single && !operation->writes();
+			if (reads != c.subject_auth.empty() || !trust.accepts(call)) return std::nullopt;
+			if (reads) return celeritas::Caller{ .service = c.connected_service, .subject = {} };
+			std::optional<std::string_view> action;	//ReadChain と CancelChain は空。始めたときに確かめてある
+			if (single) action = operation->name;
+			else if (c.operation == kComposeOperation) action = kComposeName;
+			auto subject = session->subject_for(call, c.subject_auth, action);
 			if (!subject) return std::nullopt;
 			return celeritas::Caller{ .service = c.connected_service, .subject = std::move(subject->user) };
 		};
 		for (const ServiceOperation& operation : service_operations()) {
 			if (config.writes || !operation.writes()) options.operations.push_back(entrance(operation));
 		}
+		if (chains) std::ranges::move(chains->operations(), std::back_inserter(options.operations));
 		if (config.port) options.remote = celeritas::RemoteListener{ .address = names.address, .port = *config.port };
 		options.log = warn;
 		auto started = celeritas::Node::start(std::move(options));
 		if (!started.node) throw std::runtime_error("cannot listen: " + std::string(celeritas::to_string(started.error)));
 		node = std::move(started.node);
+	}
+
+	void require_scope(const celeritas::Caller& caller, const char* scope) const {
+		if (!trust.has_scope(caller.service, scope)) throw Refused(Code::forbidden, "the service has no permission");
 	}
 
 	//だれの操作として動かすか。利用者の役割は、project のメンバーの表が決める
@@ -122,7 +152,7 @@ struct ServiceLink::Impl {
 		out.handle = [this, &operation](celeritas::Request&& request, const celeritas::Reply& reply) {
 			try {
 				check_params(operation, request.params);
-				if (!trust.has_scope(request.caller.service, operation.writes() ? kWriteScope : kReadScope)) throw Refused(Code::forbidden, "the service has no permission");
+				require_scope(request.caller, operation.writes() ? kWriteScope : kReadScope);
 				reply.finish(runner.run(operation, identity(request.caller), request.params));
 			} catch (const Refused& e) {
 				reply.refuse({ .code = number(e.code), .retryable = e.retryable, .message = e.what(), .diagnostics = {} });
@@ -149,18 +179,19 @@ struct ServiceLink::Impl {
 		};
 		options.changed = [this] { node->recheck_peers(); };
 		if (config.writes) {
-			//どの操作も単発で、受けた後に続く仕事は無い。失効した利用者の次の要求は subject_for が断る
-			options.subject_revoked = [](const std::string&) {};
-			options.subject_busy = [](const std::string&) { return false; };
+			options.subject_revoked = [this](const std::string& user) { chains->revoke_subject(user); };
+			options.subject_busy = [this](const std::string& user) { return chains->has_work_for(user); };
 		}
-		//待っている要求を戻し、すぐ開き直せるように、Cernere との接続だけを切る
 		options.cut = [this] {
+			if (chains) chains->revoke_all_subjects();
+			//待っている要求を戻し、すぐ開き直せるように、Cernere との接続だけを切る
 			closing_cernere = true;
 			node->recheck_peers();
 			closing_cernere = false;
 		};
 		options.log = warn;
 		session = std::make_unique<portus::ServiceSession>(trust, std::move(options));
+		watching = session.get();
 		session->start();
 	}
 };

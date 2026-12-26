@@ -11,6 +11,7 @@
 #include "pf/areas/a11_structure/stages.hpp"
 #include "pf/http/api.hpp"
 #include "pf/http/app_error.hpp"
+#include "pf/http/wait_slots.hpp"
 #include "pf/routes/scene_map.hpp"
 
 namespace pf::structure {
@@ -129,6 +130,12 @@ routes::generation::Active& composing() {
 	return active;
 }
 
+bool compose_busy(const std::string& project) {
+	auto& active = composing();
+	const std::lock_guard lock(active.mutex);
+	return active.projects.contains(project) || active.projects.size() >= std::size_t{ http::kLlmSlots };
+}
+
 Composer::Composer(const http::AppContext& app, Advance advance, portus::Logger log) : app_(app), advance_(std::move(advance)), log_(std::move(log)) {}
 
 Composer::~Composer() {
@@ -181,6 +188,7 @@ void Composer::run(Job& job) {
 				if (unit.status == portus::UnitStatus::running) (void)tree.fail(unit.unit, { "internal-error", true, std::nullopt }, UnitEffect::unknown, now);
 		});
 	}
+	job.guard.reset();
 	job.done = true;
 }
 

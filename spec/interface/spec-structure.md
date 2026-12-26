@@ -33,7 +33,7 @@ status: current
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面と Concordia が、未処理の断片から体系の案を作り、その案が触れるシーンの地図と詳細までを、出来た所から受け取る |
-| 口 | サービス間 transport (番号は未割り当て)。画面への運び方は未確定 |
+| 口 | サービス間 transport の [`0x0608`](service-link.md#体系の組み立て) (C++ 版だけ。既定は切)。画面への運び方は未確定 |
 | 認証と認可 | service の資格と、対象の project で `owner` か `planner` の利用者の証明 |
 | 副作用 | あり。確定前の案を一つ保存する (`spec_reconstructions`)。仕様、断片、版は変えない |
 | 使う相手 | `browser`、`Cc` (Concordia の仕様の下書きと、Gen5 の仕様の同期) |

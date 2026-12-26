@@ -18,7 +18,7 @@ if (!values.bin) {
 
 // 実行ファイルの名前 → ソース。ソースの DB_TEST_CASE の数だけ「ran」が出ることを確かめる
 const tests = { delegation: 'areas/08_delegation_tests.cpp', structure: 'areas/11_structure_tests.cpp', chain_ledger: 'chain_ledger_tests.cpp', compose: 'areas/11_compose_tests.cpp',
-  service_link: 'areas/12_service_link_tests.cpp' };
+  service_link: 'areas/12_service_link_tests.cpp', service_chains: 'areas/12_chains_tests.cpp' };
 
 // 偽の claude。隣の reply.txt を答える。中身が wait なら答えずに待つ
 const FAKE_LLM = `#!/usr/bin/env node

@@ -13,6 +13,7 @@
 #include "pf/git/activity.hpp"
 #include "pf/net/service_calls.hpp"
 #include "portus/http.hpp"
+#include "portus/log.hpp"
 
 namespace pf::http {
 
@@ -35,6 +36,7 @@ struct AppContext {
 	std::shared_ptr<auth::TokenVerifier> token_verifier;
 	//Concordia をサービス間の接続で呼ぶ口。使う設定のときだけある
 	std::shared_ptr<net::ServiceCalls> concordia;
+	portus::Logger log;	//要求の外で進む仕事の記録。渡さなければ残さない
 };
 
 //GET /api/health の本文 (AIFormat RULE_SRE.md §2: ok / service / version)
