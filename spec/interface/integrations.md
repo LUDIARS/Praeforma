@@ -225,6 +225,37 @@ Notion の応答を待たないので `単発` とする。
 | 結果が不明の仕様を解除し、同期する | カードが一枚できる |
 | 同じ要求を二度送る | 二度目は 404 `notion_delivery_not_held` |
 
+## Concordia への道
+
+依頼を出す道と状態を読む道は 2 つあり、設定で選ぶ。口の path と応答の形はどちらでも同じ。
+
+| | HTTP (既定) | サービス間の接続 |
+|---|---|---|
+| 使う条件 | `PRAEFORMA_CC_URL` か `CONCORDIA_URL` | `PRAEFORMA_SERVICE_LINK_CONCORDIA=1` ([設定](service-link.md#待受))。両方あれば、こちらを使う |
+| 依頼を出す | `POST /v1/delegation/invoke` | 操作 `delegation.submit` (`0x0c01`) |
+| 状態を読む | `GET /v1/delegation/runs/{id}` を 1 件ずつ | 操作 `delegation.read` (`0x0c03`) を 50 件ずつ |
+| テンプレート | `PRAEFORMA_CC_TEMPLATE` が要る | 使わない。`template` は null |
+| 依頼文の上限 | 20000 字 | 7000 字 |
+| AI が動く時 | 出してすぐ | Concordia の持ち主が、カードで承認した後 |
+
+サービス間の接続では、次のとおり動く。
+
+- **番号:** `requestKey` は `cc-link:<依頼の記録の番号>`。答えが届かなければ、同じ要求を 3 回まで送る。何度届いても委託は一つになる。
+  `POST …/cc/send` をもう一度呼ぶと、別の依頼になる。
+- **project:** Concordia の登録を、project の名前、次に `anatomiaRepo` のリポジトリの名前 (`owner/repo` の後ろ) で探す。
+- **長い依頼文:** 7000 字を超えたら、個人用モードでは対象の節を行の切れ目で切り、続きが全体の仕様書にあると書く。
+  頭と補足だけで超えるなら断る。複数人モードでは全体の仕様書を読むのにログインが要るので、切らずに 400 `cc_prompt_too_long` で断る。
+- **切り替え:** HTTP で出した依頼は Concordia が `missing` で答えるので、HTTP の設定が残っていれば、そちらで読む。
+  無ければ、前の状態のまま残る。
+
+| 接続だけの固有のエラー | HTTP | 条件 | 復旧 |
+|---|---|---|---|
+| `cc_project_unregistered` (`detail.projects`) | 400 | どちらの名前も Concordia の登録に無い | Concordia に登録する |
+| `cc_busy` (`detail.reason`) | 503 | Concordia が混んでいるか、承認待ちが多い | 時間を置いて送り直す |
+| `cc_failed` (`detail.code`、`detail.reason`) | 502 | そのほかの理由で断られた。`code` は Concordia の error の番号 | 設定と Cernere の登録を確かめる |
+
+`cc_unreachable` (`detail.reason`) と `cc_bad_payload` は HTTP と同じ意味で使う。`cc_unreachable` のときは、委託ができていることもある。
+
 ## delegation.list
 
 | 項目 | 内容 |
@@ -238,8 +269,8 @@ Notion の応答を待たないので `単発` とする。
 応答は `{ configured, template, links }`。`links` は新しい順の全件で、上限もページも無い。
 
 - 行は `id, projectId, targetKind, targetId, ccKind ("delegation_run"), ccId, status, lastSyncedAt, createdAt, updatedAt`。
-- `configured` は、`PRAEFORMA_CC_URL` (無ければ `CONCORDIA_URL`) があるかどうかで、相手が動いているかは示さない。
-- `template` は `PRAEFORMA_CC_TEMPLATE` の値か null。
+- `configured` は、[どちらかの道](#concordia-への道)の設定があるかどうかで、相手が動いているかは示さない。
+- `template` は `PRAEFORMA_CC_TEMPLATE` の値か null。サービス間の接続ではいつも null。
 
 固有のエラーは無い。
 
@@ -291,7 +322,7 @@ delegation-create
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
 | `prepare` | - | 必須 | `title:文字列, anatomiaDomain:文字列, promptLength:整数` | `cc-unconfigured`、`cc-template-unset`、`target-not-found`、`anatomia-domain-unset`、`prompt-too-large` (すべて再試行不可) | 自分 | DB の読み取り。上限 5 秒 |
-| `delegate` | `prepare` | 必須 | `run:文字列, status:文字列, queuePosition:整数か null` | `cc-unreachable` (再試行可、副作用は `unknown`)、`cc-failed` (再試行不可)、`cc-bad-output` (再試行不可、副作用は `unknown`)、`refused` | `Cc` の委託の受付 (今は `POST /v1/delegation/invoke`) | 計っていない。上限 30 秒 |
+| `delegate` | `prepare` | 必須 | `run:文字列, status:文字列, queuePosition:整数か null` | `cc-unreachable` (再試行可、副作用は `unknown`)、`cc-failed` (再試行不可)、`cc-bad-output` (再試行不可、副作用は `unknown`)、`refused` | `Cc` の `delegation.submit` | 計っていない。上限 30 秒 |
 | `record` | `delegate` | 必須 | `link:Id` | `record-failed` (再試行可)。相手の委託は残る | 自分 | DB の書き込み。上限 5 秒 |
 
 - 深さは自分の分で 2。相手に渡す `unitLimit` は 16 とし、単位の数は最大 19 (根 1、`prepare` と `record` で 2、相手の分 16)。
@@ -306,14 +337,14 @@ delegation-create
 
 ### 状態と受け入れケース
 
-記録の状態は 4 つで、Concordia の 9 つの状態を畳む。
+記録の状態は 4 つで、Concordia の状態を畳む。
 
-| 記録の状態 | Concordia の状態 |
-|---|---|
-| `queued` | `queued`、`pending`、知らない値、値が無い |
-| `running` | `launching`、`spawned`、`running`、`blocked` |
-| `done` | `completed` |
-| `failed` | `failed`、`spawn_failed` |
+| 記録の状態 | HTTP で読む Concordia の状態 | サービス間の接続で読む `state` |
+|---|---|---|
+| `queued` | `queued`、`pending`、知らない値、値が無い | `awaiting-approval`、`queued`、終わっていない知らない値 |
+| `running` | `launching`、`spawned`、`running`、`blocked` | `running`、`unknown` |
+| `done` | `completed` | `done` |
+| `failed` | `failed`、`spawn_failed` | `final` が真で、`done` でない物すべて |
 
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
@@ -336,9 +367,9 @@ delegation-create
 | 項目 | 内容 |
 |---|---|
 | 今の口 | `POST …/cc/send`。本文は `{ target_kind, target_id, note? }` (知らない項目は捨てる)。相手が答えるまで最長 30 秒待ち、201 `{ link, prompt_file_path }` を返す |
-| 今のエラー | 400 `bad_body`、`anatomia_domain_required`、`cc_template_required`、`cc_prompt_too_long`、404 `project_not_found`、`target_not_found`、502 `cc_unreachable` (`detail.reason`)、`cc_failed` (`detail.status`、`detail.body`)、`cc_bad_payload`、503 `cc_unconfigured` |
+| 今のエラー | 400 `bad_body`、`anatomia_domain_required`、`cc_template_required`、`cc_prompt_too_long`、404 `project_not_found`、`target_not_found`、502 `cc_unreachable` (`detail.reason`)、`cc_failed` (`detail.status`、`detail.body`)、`cc_bad_payload`、503 `cc_unconfigured`。サービス間の接続では[固有のエラー](#concordia-への道)が加わる |
 | 今の相手 | 画面 (`web/src/components/flow/CcPanel.tsx`、`web/src/components/scene-editor/RegionAdjustment.tsx`)。どちらも `layout` と `transition` だけを送る |
-| 今の依頼文 | 対象の節と、全体の仕様書を読む URL (`GET …/export/spec.md`)。合わせて 20000 字まで (Concordia の `extra_prompt` の上限) で、超えたら送らずに 400 `cc_prompt_too_long` (`detail.length`、`detail.max`) を返す |
+| 今の依頼文 | 対象の節と、全体の仕様書を読む URL (`GET …/export/spec.md`)。合わせて 20000 字まで (Concordia の `extra_prompt` の上限。サービス間の接続では[上の決まり](#concordia-への道)) で、超えたら送らずに 400 `cc_prompt_too_long` (`detail.length`、`detail.max`) を返す |
 | 変わること | 1 秒で最初の応答が返る。出し直しても委託が増えない |
 | 並べて動かす間 | 画面を新しい口に替えるまで今の口を残す |
 
@@ -375,7 +406,7 @@ delegation-sync
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
 | `links` | - | 必須 | `open:整数, omitted:整数` | `cc-unconfigured` (再試行不可) | 自分 | DB の読み取り。上限 5 秒 |
-| `runs`。`key` は `b1`〜`b10` | `links` | 任意 | `updated:{ link:Id, status:文字列 }[], failed:Id[]` | `cc-unreachable` (再試行可)。まとまりの全件が読めないときだけ失敗とする | `Cc` の委託の状態の読み取り (今は `GET /v1/delegation/runs/{id}/status`) | 計っていない。1 件 5 秒、まとまりで上限 60 秒 |
+| `runs`。`key` は `b1`〜`b10` | `links` | 任意 | `updated:{ link:Id, status:文字列 }[], failed:Id[]` | `cc-unreachable` (再試行可)。まとまりの全件が読めないときだけ失敗とする | `Cc` の `delegation.read` | 計っていない。1 件 5 秒、まとまりで上限 60 秒 |
 
 - 深さは 2、単位の数は最大 12。依頼を一件ずつ単位にしない。
 - 前に読んだ時刻の古い物から 100 件までを読む。残りは `omitted` に数え、次の回に読む。

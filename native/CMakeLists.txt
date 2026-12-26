@@ -48,6 +48,7 @@ add_library(praeforma_native_core STATIC
 	src/pf/events/management.cpp
 	src/pf/events/material.cpp
 	src/pf/net/outbound.cpp
+	src/pf/net/service_calls.cpp
 	src/pf/net/whatwg_url.cpp
 	src/pf/runtime/runtime.cpp
 	src/pf/db/monitor.cpp

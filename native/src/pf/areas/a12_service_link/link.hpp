@@ -1,6 +1,6 @@
 // Domain: service-link
 #pragma once
-//サービス間の接続の受け口。Cernere に登録した相手だけとつながり、相手ごとの権限を確かめて読み取りに答える
+//サービス間の接続。受け口と、ほかのサービスを呼ぶ口を持つ。Cernere に登録した相手だけとつながり、相手ごとの権限を確かめて読み取りに答える
 //  - 相手の一覧と資格は、Cernere との常時セッション (portus::ServiceSession) から受け取る。届くまでは Cernere のほかを認めない
 //  - 利用者の証明は受けない。付いた要求は断る
 #include <cstdint>
@@ -9,6 +9,7 @@
 
 #include "pf/areas/a12_service_link/link_config.hpp"
 #include "pf/http/app.hpp"
+#include "pf/net/service_calls.hpp"
 
 namespace pf::service_link {
 
@@ -19,6 +20,7 @@ inline constexpr const char* kReadScope = "praeforma:read";
 struct LocalNames {
 	std::string own;
 	std::string cernere;
+	std::string concordia;
 	std::string address = "0.0.0.0";	//LinkConfig::port で待つ IP
 };
 
@@ -38,6 +40,10 @@ public:
 	std::uint16_t remote_port() const;
 	//Cernere とのセッションが開いているか
 	bool connected() const;
+	//登録したほかのサービスを呼ぶ。答えか時間切れまで待つ。止めた後は、送らずに戻る
+	net::ServiceAnswer call(const net::ServiceRequest& request) const;
+	//受け口を閉じ、待っている要求を終わらせる。重ねて呼んでよい
+	void stop();
 
 private:
 	struct Impl;

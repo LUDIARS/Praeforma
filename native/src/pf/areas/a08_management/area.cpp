@@ -57,7 +57,7 @@ std::vector<portus::RouteDef> routes(const http::AppContext& app) {
 //Cc の run の状態の取り込み (30 秒ごと)。未設定なら始めない
 void start_cc_sync(Runtime& runtime, const http::AppContext& app) {
 	const CcOptions options = load_cc_options();
-	if (!options.configured()) return;
+	if (!options.configured() && !app.concordia) return;
 	const auto stopping = std::make_shared<std::atomic<bool>>(false);
 	runtime.on_stop([stopping] { *stopping = true; });
 	runtime.every("cc-sync", 30s, [&app, options, stopping] { sync_cc_links(app, options, std::nullopt, stopping); });

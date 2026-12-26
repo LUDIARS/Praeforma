@@ -16,6 +16,8 @@ struct LinkConfig {
 	std::optional<std::uint16_t> port;	//別の PC から受ける wss の port。無ければ同じ PC からだけ受ける
 	std::vector<std::string> cernere_keys;	//Cernere の公開鍵の指紋 (SHA-256 の小文字 hex)。鍵の入れ替えの間だけ 2 つ
 	std::string cernere_url;	//Cernere が別の PC に居るときの wss://…。空なら同じ PC だけを探す
+	bool concordia = false;	//Concordia への委託を、この接続で送る
+	std::string concordia_url;	//Concordia が別の PC に居るときの wss://…。空なら同じ PC だけを探す
 	std::string client_id;
 	std::string client_secret;	//秘匿値。セッションを開くときだけ送る
 };
