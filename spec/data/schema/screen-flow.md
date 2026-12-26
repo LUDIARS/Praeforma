@@ -63,7 +63,7 @@ UNIQUE (`project_id`, `target_kind`, `target_id`) — 対象 1 つにつき会�
 | target_kind | text | no | CHECK `spec|layout|transition` |
 | target_id | text | no | |
 | cc_kind | text | no | CHECK `delegation_run|taskflow_task` |
-| cc_id | text | no | Cc 側 id |
+| cc_id | text | no | Cc 側 id。サービス間の接続で送り、まだ番号を受け取っていない間は `cc-link:<id>` ([cc_submissions](../../schema/cc-submissions.md)) |
 | status | text | no | CHECK `queued|running|done|failed` |
 | last_synced_at | timestamptz | yes | |
 | created_at / updated_at | timestamptz | no | |

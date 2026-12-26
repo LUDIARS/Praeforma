@@ -54,6 +54,73 @@ DelegationRequest request() {
 	return { .request_key = "cc-link:1", .projects = { "名前", "Repo" }, .title = std::string(500, 't'), .body = "本文", .reference = "layout:L" };
 }
 
+void seed(db::Connection& db) {
+	db.exec("TRUNCATE projects CASCADE");
+	db.exec("INSERT INTO projects (id, name, org_id, owner_user_id, anatomia_repo) VALUES ('p', '試し', 'o', 'u', 'owner/Trial')");
+	db.exec("INSERT INTO project_members (id, project_id, user_id, role) VALUES ('m', 'p', 'local-reviewer', 'owner')");
+	db.exec("INSERT INTO domains (id, project_id, name, anatomia_domain) VALUES ('d', 'p', '核', 'core')");
+	db.exec("INSERT INTO layouts (id, project_id, name, kind, description) VALUES ('l', 'p', '一覧', 'screen', '" + std::string(9000, 'x') + "')");
+	db.exec("INSERT INTO objects (id, project_id, domain_id, label) VALUES ('o', 'p', 'd', 'ボタン')");
+	db.exec("INSERT INTO layout_objects (id, layout_id, object_id) VALUES ('lo', 'l', 'o')");
+}
+
+http::AppContext context(net::ServiceCalls& calls) {
+	http::AppContext app;
+	app.config.local_mode = true;
+	app.config.public_url = "http://localhost:1";
+	app.config.port = 1;
+	app.db.ok = true;
+	app.pool = std::make_shared<db::Pool>(pf_test::database_url());
+	app.concordia = std::shared_ptr<net::ServiceCalls>(std::shared_ptr<void>(), &calls);
+	return app;
+}
+
+//同じ requestKey には同じ委託で答える Concordia の代役。落ちる所を選べる
+struct Ledger {
+	struct Killed {};	//Praeforma がここで落ちた。この後の処理は何も動かない
+	enum class Then { answer, kill, lose };
+
+	net::ServiceCalls calls;
+	std::map<std::string, std::string> made;	//requestKey → 送られた本文
+	Then then = Then::answer;
+
+	Ledger() {
+		calls.open([this](const net::ServiceRequest& request) -> net::ServiceAnswer {
+			if (request.operation == 0x0c03) {
+				Json rows = Json::array();
+				for (const Json& id : request.params.at("ids").items()) rows.push_back(row(id.as_string(), "running"));
+				return { Json::object({ { "delegations", rows }, { "missing", Json::array() } }), {}, {} };
+			}
+			if (request.params.at("project").as_string() != "Trial") return { {}, net::ServiceAnswer::Refusal{ .code = 0x0c07, .retryable = false, .message = "" }, {} };
+			const std::string key = request.params.at("requestKey").as_string(), body = request.params.at("body").as_string();
+			if (made.emplace(key, body).first->second != body) return { {}, net::ServiceAnswer::Refusal{ .code = 0x0c08, .retryable = false, .message = "" }, {} };
+			if (then == Then::kill) throw Killed();
+			if (then == Then::lose) return { {}, {}, "lost" };
+			return { submitted("delegation of " + key), {}, {} };
+		});
+	}
+};
+
+//画面が押したときの POST …/cc/send
+Json press(const http::AppContext& app, const std::string& note = "") {
+	portus::RequestContext ctx;
+	ctx.method = "POST";
+	ctx.params.set("pid", "p");
+	ctx.body = Json::object({ { "target_kind", "layout" }, { "target_id", "l" }, { "note", note } }).dump();
+	const auto routes = cc_routes(app);
+	const auto send = std::ranges::find_if(routes, [](const auto& route) { return route.path.ends_with("/cc/send"); });
+	const auth::IdentityScope scope(auth::local_identity());
+	return Json::parse(send->handler(ctx).body);
+}
+
+//記録と監査を「状態 番号」と件数で並べる
+std::string records(db::Connection& db) {
+	auto stmt = db.prepare("SELECT concat((SELECT string_agg(status || ' ' || replace(cc_id, id, '#'), ', ' ORDER BY created_at, id) FROM cc_links), ' / ', "
+		"(SELECT count(*) FROM cc_submissions), ' / ', (SELECT string_agg(actor_user_id, ',') FROM audit_log WHERE action = 'cc.send'))");
+	return stmt.first([](const db::Row& row) { return std::string(row.text(0)); }).value();
+}
+void wait_a_while(db::Connection& db, const std::string& how_long) { db.exec("UPDATE cc_submissions SET created_at = created_at - interval '" + how_long + "'"); }
+
 template <class Act>
 std::string failure(Act act) {
 	try {
@@ -98,7 +165,8 @@ TEST_CASE("委託を出す: 答えが届かなければ同じ番号で送り直�
 	concordia.lose();
 	concordia.refuse(0x0c07);
 	concordia.say(submitted("d1"));
-	const auto made = submit_delegation(concordia.calls, request());
+	bool may_exist = false;
+	const auto made = submit_delegation(concordia.calls, request(), may_exist);
 	CHECK_EQ(made.id, std::string("d1"));
 	CHECK_EQ(made.status, std::string("queued"));
 	CHECK_EQ(concordia.seen.size(), std::size_t{ 3 });
@@ -116,19 +184,24 @@ TEST_CASE("委託を出す: 失敗は、画面が見分けられる理由にな�
 	const auto submit = [](const std::function<void(FakeConcordia&)>& prepare, DelegationRequest value = request()) {
 		FakeConcordia concordia;
 		prepare(concordia);
-		return failure([&] { submit_delegation(concordia.calls, value); });
+		bool may_exist = false;
+		const std::string reason = failure([&] { submit_delegation(concordia.calls, value, may_exist); });
+		return reason + (may_exist ? " maybe" : "");
 	};
-	CHECK_EQ(submit([](auto&) {}), std::string("cc_unreachable 502"));
+	CHECK_EQ(submit([](auto&) {}), std::string("cc_unreachable 502 maybe"));
+	CHECK_EQ(submit([](auto& c) { c.lose(); c.refuse(0x0c03); }), std::string("cc_failed 502 maybe"));
+	CHECK_EQ(submit([](auto& c) { c.refuse(0x0c08); c.refuse(0x0c07); }), std::string("cc_failed 502 maybe"));
 	CHECK_EQ(submit([](auto& c) { c.refuse(0x0c05, true); }), std::string("cc_busy 503"));
 	CHECK_EQ(submit([](auto& c) { c.refuse(0x0c03); }), std::string("cc_failed 502"));
 	CHECK_EQ(submit([](auto& c) { c.refuse(0x0c07); c.refuse(0x0c07); }), std::string("cc_project_unregistered 400"));
-	CHECK_EQ(submit([](auto& c) { c.say(Json::object()); }), std::string("cc_bad_payload 502"));
-	CHECK_EQ(submit([](auto& c) { c.say(Json::object({ { "delegation", Json::object({ { "id", "d" } }) } })); }), std::string("cc_bad_payload 502"));
+	CHECK_EQ(submit([](auto& c) { c.say(Json::object()); }), std::string("cc_bad_payload 502 maybe"));
+	CHECK_EQ(submit([](auto& c) { c.say(Json::object({ { "delegation", Json::object({ { "id", "d" } }) } })); }), std::string("cc_bad_payload 502 maybe"));
 	auto longer = request();
 	longer.body = std::string(kMaxDelegationBody + 1, 'x');
 	CHECK_EQ(submit([](auto& c) { c.say(submitted("d")); }, longer), std::string("cc_prompt_too_long 400"));
 	const net::ServiceCalls closed;
-	CHECK_EQ(failure([&] { submit_delegation(closed, request()); }), std::string("cc_unreachable 502"));
+	bool may_exist = false;
+	CHECK_EQ(failure([&] { submit_delegation(closed, request(), may_exist); }), std::string("cc_unreachable 502"));
 }
 
 TEST_CASE("状態を読む: 50 件ずつ") {
@@ -145,21 +218,10 @@ TEST_CASE("状態を読む: 50 件ずつ") {
 }
 
 DB_TEST_CASE("今の口: 接続を使う設定では、委託と状態がサービス間の接続を通る") {
-	db.exec("INSERT INTO projects (id, name, org_id, owner_user_id, anatomia_repo) VALUES ('p', '試し', 'o', 'u', 'owner/Trial')");
-	db.exec("INSERT INTO project_members (id, project_id, user_id, role) VALUES ('m', 'p', 'local-reviewer', 'owner')");
-	db.exec("INSERT INTO domains (id, project_id, name, anatomia_domain) VALUES ('d', 'p', '核', 'core')");
-	db.exec("INSERT INTO layouts (id, project_id, name, kind, description) VALUES ('l', 'p', '一覧', 'screen', '" + std::string(9000, 'x') + "')");
-	db.exec("INSERT INTO objects (id, project_id, domain_id, label) VALUES ('o', 'p', 'd', 'ボタン')");
-	db.exec("INSERT INTO layout_objects (id, layout_id, object_id) VALUES ('lo', 'l', 'o')");
+	seed(db);
 
-	http::AppContext app;
-	app.config.local_mode = true;
-	app.config.public_url = "http://localhost:1";
-	app.config.port = 1;
-	app.db.ok = true;
-	app.pool = std::make_shared<db::Pool>(pf_test::database_url());
 	FakeConcordia concordia;
-	app.concordia = std::shared_ptr<net::ServiceCalls>(std::shared_ptr<void>(), &concordia.calls);
+	auto app = context(concordia.calls);
 
 	portus::LoopThread loop;
 	portus::HttpServer server(loop.loop(), http::make_server_options(app));
@@ -216,6 +278,74 @@ DB_TEST_CASE("今の口: 接続を使う設定では、委託と状態がサー�
 	const auto send = std::ranges::find_if(routes, [](const auto& route) { return route.path.ends_with("/cc/send"); });
 	CHECK_EQ(failure([&] { send->handler(ctx); }), std::string("cc_prompt_too_long 400"));
 	CHECK_EQ(concordia.seen.size(), before);
+}
+
+DB_TEST_CASE("落ちる: Concordia が受け付けた後に落ちても、起動し直すと番号を取り戻し、委託は一つのまま") {
+	seed(db);
+	db.exec("DELETE FROM audit_log");
+	Ledger concordia;
+	concordia.then = Ledger::Then::kill;
+	bool killed = false;
+	try {
+		press(context(concordia.calls));
+	} catch (const Ledger::Killed&) {
+		killed = true;
+	}
+	CHECK(killed);
+	CHECK_EQ(concordia.made.size(), std::size_t{ 1 });
+	CHECK_EQ(records(db), std::string("queued cc-link:# / 1 / "));
+
+	//起動し直した後。頼んだ仕様が変わっていても、前と同じ中身を送る
+	db.exec("UPDATE layouts SET name = '新しい名前'");
+	concordia.then = Ledger::Then::answer;
+	const auto app = context(concordia.calls);
+	sync_cc_links(app, {}, std::nullopt);
+	CHECK_EQ(records(db), std::string("queued cc-link:# / 1 / "));	//まだ動いているかもしれない間は待つ
+	wait_a_while(db, "2 minutes");
+	CHECK_EQ(sync_cc_links(app, {}, std::nullopt), 1);
+	CHECK_EQ(concordia.made.size(), std::size_t{ 1 });
+	CHECK_EQ(records(db), std::string("running delegation of cc-link:# / 0 / local-reviewer"));
+}
+
+DB_TEST_CASE("落ちる: もう一度押しても委託は増えず、中身を変えれば別の依頼になる") {
+	seed(db);
+	db.exec("DELETE FROM audit_log");
+	Ledger concordia;
+	const auto app = context(concordia.calls);
+	concordia.then = Ledger::Then::lose;
+	CHECK_EQ(failure([&] { press(app); }), std::string("cc_unreachable 502"));
+	CHECK_EQ(failure([&] { press(app); }), std::string("cc_unreachable 502"));
+	CHECK_EQ(records(db), std::string("queued cc-link:# / 1 / "));
+	concordia.then = Ledger::Then::answer;
+	const std::string first = press(app).at("link").at("ccId").as_string();
+	CHECK_EQ(concordia.made.size(), std::size_t{ 1 });
+	CHECK_EQ(records(db), std::string("queued delegation of cc-link:# / 0 / local-reviewer"));
+	//番号が分かった後に押せば、新しい依頼
+	CHECK(press(app, "急ぎ").at("link").at("ccId").as_string() != first);
+	CHECK(press(app, "急ぎ").at("link").at("ccId").as_string() != first);
+	CHECK_EQ(concordia.made.size(), std::size_t{ 3 });
+}
+
+DB_TEST_CASE("落ちる: 断られた依頼は残さず、1 日たっても番号の分からない依頼は failed にする") {
+	seed(db);
+	db.exec("DELETE FROM audit_log");
+	FakeConcordia refusing;
+	const auto refused = context(refusing.calls);
+	refusing.refuse(0x0c07);
+	refusing.refuse(0x0c03);
+	CHECK_EQ(failure([&] { press(refused); }), std::string("cc_failed 502"));
+	CHECK_EQ(records(db), std::string(" / 0 / "));
+
+	Ledger concordia;
+	const auto app = context(concordia.calls);
+	concordia.then = Ledger::Then::lose;
+	CHECK_EQ(failure([&] { press(app); }), std::string("cc_unreachable 502"));
+	wait_a_while(db, "23 hours");
+	sync_cc_links(app, {}, std::nullopt);
+	CHECK_EQ(records(db), std::string("queued cc-link:# / 1 / "));
+	wait_a_while(db, "2 hours");
+	sync_cc_links(app, {}, std::nullopt);
+	CHECK_EQ(records(db), std::string("failed cc-link:# / 0 / "));
 }
 
 PF_TEST_MAIN()

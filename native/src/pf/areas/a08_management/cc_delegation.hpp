@@ -34,9 +34,11 @@ std::string fold_delegation_state(const std::string& state, bool final);
 //  切らずに収まればそのまま。切っても収まらなければ、limit を超えたまま返す
 std::string fit_delegation_body(const std::string& head, const std::string& section, const std::string& link, std::size_t limit = kMaxDelegationBody);
 
+//長すぎる依頼文は、送らずに AppError (cc_prompt_too_long)
+void require_delegation_size(const DelegationRequest& request);
 //失敗は AppError (cc_unreachable・cc_busy・cc_failed・cc_bad_payload・cc_project_unregistered・cc_prompt_too_long)
-//  答えが届かなければ、同じ request_key で送り直す
-Delegation submit_delegation(const net::ServiceCalls& calls, const DelegationRequest& request);
+//  答えが届かなければ、同じ request_key で送り直す。失敗のとき may_exist が真なら、委託はできているかもしれない (同じ要求を送り直せば番号が分かる)
+Delegation submit_delegation(const net::ServiceCalls& calls, const DelegationRequest& request, bool& may_exist);
 //番号から状態。Concordia に無い番号は入らない。失敗は submit_delegation と同じ
 std::map<std::string, std::string> read_delegations(const net::ServiceCalls& calls, const std::vector<std::string>& ids);
 
