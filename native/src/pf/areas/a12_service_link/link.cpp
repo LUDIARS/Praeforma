@@ -1,13 +1,15 @@
 // Domain: service-link
 #include "pf/areas/a12_service_link/link.hpp"
 
+#include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <stdexcept>
 #include <utility>
 
 #include <celeritas/node.hpp>
 
-#include "pf/areas/a12_service_link/reads.hpp"
+#include "pf/areas/a12_service_link/operations.hpp"
 #include "portus/cbor.hpp"
 #include "portus/service_session.hpp"
 #include "portus/service_trust.hpp"
@@ -27,14 +29,16 @@ void warn(const std::string& line) { std::fprintf(stderr, "[service-link] %s\n",
 struct ServiceLink::Impl {
 	const LinkConfig config;
 	const LocalNames names;
-	const Reader reader;
+	const bool local_mode;
+	const Runner runner;
 	portus::ServiceTrust trust;	//接続とセッションが使うので、先に作る
 	std::string key_sha256;
+	std::atomic<bool> closing_cernere{ false };
 	std::unique_ptr<celeritas::Node> node;
 	std::unique_ptr<portus::ServiceSession> session;
 
 	Impl(const http::AppContext& app, LinkConfig link_config, LocalNames local_names)
-		: config(std::move(link_config)), names(std::move(local_names)), reader(app),
+		: config(std::move(link_config)), names(std::move(local_names)), local_mode(app.config.local_mode), runner(app),
 		  trust(config.service, portus::ServicePeer{ .service = kCernere, .keys = config.cernere_keys }) {
 		start_node();
 		start_session();
@@ -76,12 +80,23 @@ struct ServiceLink::Impl {
 			throw std::runtime_error("the key is not an Ed25519 private key (PEM)");
 		}
 		key_sha256 = portus::tls_key_sha256(options.identity.certificate_pem).value();
-		options.peer_check = [this](const celeritas::PeerKey& key) { return trust.service_for_key(key.sha256); };
-		options.verify = [this](const celeritas::Credentials& c) -> std::optional<celeritas::Caller> {
-			if (!c.subject_auth.empty() || !trust.accepts({ c.service_auth, c.connected_service, c.connected_key })) return std::nullopt;
-			return celeritas::Caller{ .service = c.connected_service, .subject = {} };
+		options.peer_check = [this](const celeritas::PeerKey& key) -> std::optional<std::string> {
+			auto service = trust.service_for_key(key.sha256);
+			return closing_cernere && service == kCernere ? std::nullopt : service;
 		};
-		for (const ReadOperation& operation : read_operations()) options.operations.push_back(entrance(operation));
+		options.verify = [this](const celeritas::Credentials& c) -> std::optional<celeritas::Caller> {
+			//一覧に居る相手の資格が通った後なら、一覧を運んだ session はもうある
+			const portus::ServiceCall call{ c.service_auth, c.connected_service, c.connected_key };
+			const auto operation = std::ranges::find(service_operations(), c.operation, &ServiceOperation::number);
+			if (operation == service_operations().end() || operation->writes() == c.subject_auth.empty() || !trust.accepts(call)) return std::nullopt;
+			if (!operation->writes()) return celeritas::Caller{ .service = c.connected_service, .subject = {} };
+			auto subject = session->subject_for(call, c.subject_auth, operation->name);
+			if (!subject) return std::nullopt;
+			return celeritas::Caller{ .service = c.connected_service, .subject = std::move(subject->user) };
+		};
+		for (const ServiceOperation& operation : service_operations()) {
+			if (config.writes || !operation.writes()) options.operations.push_back(entrance(operation));
+		}
 		if (config.port) options.remote = celeritas::RemoteListener{ .address = names.address, .port = *config.port };
 		options.log = warn;
 		auto started = celeritas::Node::start(std::move(options));
@@ -89,7 +104,16 @@ struct ServiceLink::Impl {
 		node = std::move(started.node);
 	}
 
-	celeritas::Operation entrance(const ReadOperation& operation) {
+	//だれの操作として動かすか。利用者の役割は、project のメンバーの表が決める
+	auth::Identity identity(const celeritas::Caller& caller) const {
+		if (!caller.subject) return { .user_id = "service:" + caller.service, .role = "viewer", .display_name = {}, .project_key = {}, .service = true };
+		if (!local_mode) return { .user_id = *caller.subject, .role = "general", .display_name = {}, .project_key = {} };
+		//個人用モードの利用者は一人だけ。設定した本人のほかは、だれとも見分けられないので断る
+		if (config.owner.empty() || *caller.subject != config.owner) throw Refused(Code::forbidden, "the user is not the owner of this workspace");
+		return auth::local_identity();
+	}
+
+	celeritas::Operation entrance(const ServiceOperation& operation) {
 		celeritas::Operation out;
 		out.number = operation.number;
 		out.contract_versions = { kContractVersion };
@@ -98,8 +122,8 @@ struct ServiceLink::Impl {
 		out.handle = [this, &operation](celeritas::Request&& request, const celeritas::Reply& reply) {
 			try {
 				check_params(operation, request.params);
-				if (!trust.has_scope(request.caller.service, kReadScope)) throw Refused(Code::forbidden, "the service has no permission to read");
-				reply.finish(reader.read(operation, request.caller.service, request.params));
+				if (!trust.has_scope(request.caller.service, operation.writes() ? kWriteScope : kReadScope)) throw Refused(Code::forbidden, "the service has no permission");
+				reply.finish(runner.run(operation, identity(request.caller), request.params));
 			} catch (const Refused& e) {
 				reply.refuse({ .code = number(e.code), .retryable = e.retryable, .message = e.what(), .diagnostics = {} });
 			}
@@ -117,12 +141,24 @@ struct ServiceLink::Impl {
 		options.call = [cernere](portus::ServiceLinkOperation operation, const std::string& service_auth, const portus::Json& params, std::chrono::milliseconds wait)
 			-> portus::ServiceLinkAnswer {
 			auto encoded = portus::cbor_encode(params);
-			if (!encoded.bytes) return { std::nullopt, "cannot encode the request" };
+			if (!encoded.bytes) return { std::nullopt, "cannot encode the request", 0 };
 			auto answer = cernere.call({ .operation = static_cast<std::uint16_t>(operation), .contract_version = portus::kServiceLinkVersion,
 				.service_auth = service_auth, .subject_auth = {}, .params = *std::move(encoded.bytes) }, wait);
-			return { std::move(answer.body), answer.refused ? answer.refused->message : answer.reason };
+			if (answer.refused) return { std::nullopt, std::move(answer.refused->message), answer.refused->code };
+			return { std::move(answer.body), std::move(answer.reason), 0 };
 		};
 		options.changed = [this] { node->recheck_peers(); };
+		if (config.writes) {
+			//どの操作も単発で、受けた後に続く仕事は無い。失効した利用者の次の要求は subject_for が断る
+			options.subject_revoked = [](const std::string&) {};
+			options.subject_busy = [](const std::string&) { return false; };
+		}
+		//待っている要求を戻し、すぐ開き直せるように、Cernere との接続だけを切る
+		options.cut = [this] {
+			closing_cernere = true;
+			node->recheck_peers();
+			closing_cernere = false;
+		};
 		options.log = warn;
 		session = std::make_unique<portus::ServiceSession>(trust, std::move(options));
 		session->start();

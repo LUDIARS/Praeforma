@@ -1,10 +1,10 @@
-#担当12: ほかのサービスからの読み取り (サービス間の接続)。定義は spec/interface/service-link.md
+#担当12: ほかのサービスからの読み取りと書き込み (サービス間の接続)。定義は spec/interface/service-link.md
 #  ソースはここに足す (native/CMakeLists.txt は触らない)。テストは praeforma_native_test(<名前> <ファイル>)
 praeforma_native_sources(
 	src/pf/areas/a12_service_link/area.cpp
 	src/pf/areas/a12_service_link/link.cpp
 	src/pf/areas/a12_service_link/link_config.cpp
-	src/pf/areas/a12_service_link/reads.cpp)
+	src/pf/areas/a12_service_link/operations.cpp)
 praeforma_native_test(service_link areas/12_service_link_tests.cpp)
 if(TARGET praeforma_native_test_service_link)
 	target_link_libraries(praeforma_native_test_service_link PRIVATE Celeritas::celeritas OpenSSL::Crypto)

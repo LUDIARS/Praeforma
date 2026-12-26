@@ -46,13 +46,13 @@ std::vector<std::string> read_fingerprints(const std::string& text) {
 
 }
 
-std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port) {
+std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port, bool local_mode) {
 	const auto value = [&env](std::string_view name) { return lapilli::text::js_trim(env(named(name)).value_or("")); };
 	LinkConfig out;
 	out.private_key_pem = unescaped_pem(value("KEY"));
 	if (out.private_key_pem.empty()) {
 		//ほかの値だけがあるのは、鍵の渡し忘れ。黙って閉じたままにしない
-		for (const char* name : { "NAME", "PORT", "CERNERE_KEYS", "CERNERE_URL", "CONCORDIA", "CONCORDIA_URL", "CLIENT_ID", "CLIENT_SECRET" }) {
+		for (const char* name : { "NAME", "PORT", "CERNERE_KEYS", "CERNERE_URL", "CONCORDIA", "CONCORDIA_URL", "WRITES", "OWNER", "CLIENT_ID", "CLIENT_SECRET" }) {
 			if (!value(name).empty()) throw std::invalid_argument(named(name) + " requires " + named("KEY"));
 		}
 		return std::nullopt;
@@ -66,9 +66,15 @@ std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port) 
 	};
 	out.cernere_url = url("CERNERE_URL");
 	out.concordia_url = url("CONCORDIA_URL");
-	const std::string concordia = value("CONCORDIA");
-	if (!concordia.empty() && concordia != "1") throw std::invalid_argument(named("CONCORDIA") + " must be 1 or empty");
-	out.concordia = concordia == "1";
+	const auto enabled = [&value](std::string_view name) {
+		const std::string text = value(name);
+		if (!text.empty() && text != "1") throw std::invalid_argument(named(name) + " must be 1 or empty");
+		return text == "1";
+	};
+	out.concordia = enabled("CONCORDIA");
+	out.writes = enabled("WRITES");
+	out.owner = value("OWNER");
+	if (!out.owner.empty() && !(out.writes && local_mode)) throw std::invalid_argument(named("OWNER") + " is only for the local mode with " + named("WRITES") + "=1");
 	if (!out.concordia && !out.concordia_url.empty()) throw std::invalid_argument(named("CONCORDIA_URL") + " requires " + named("CONCORDIA") + "=1");
 	out.client_id = value("CLIENT_ID");
 	out.client_secret = value("CLIENT_SECRET");

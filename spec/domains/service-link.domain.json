@@ -1,6 +1,6 @@
 {
   "name": "service-link",
-  "description": "ほかのサービスから Praeforma を読む口。 サービス間の接続の受け口、 Cernere との常時セッション、 相手ごとの権限の確かめ、 読み取りの操作の表。",
+  "description": "ほかのサービスから Praeforma を読み書きする口。 サービス間の接続の受け口、 Cernere との常時セッション、 相手ごとの権限と利用者の証明の確かめ、 操作の表。",
   "specRefs": [
     "spec/interface/service-link.md"
   ],

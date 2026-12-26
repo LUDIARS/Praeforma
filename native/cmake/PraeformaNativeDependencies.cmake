@@ -35,8 +35,8 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #30 まで。チェーンの台帳 portus/chain_host.hpp と、サービスどうしの確かめ portus/service_trust.hpp を含む)
-	GIT_TAG 92c41857252d036e1107e96edb7fd30f553a9fd5
+	#main (PR #34 まで。チェーンの台帳 portus/chain_host.hpp と、サービスどうしと利用者の確かめ portus/service_session.hpp を含む)
+	GIT_TAG 61f0b956ec16e26abea97fd47a8fe41c5d8ac524
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 
@@ -59,7 +59,7 @@ add_subdirectory("${PRAEFORMA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/la
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(celeritas
 	GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
-	GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0)
+	GIT_TAG e8af1982a062bc1b41d443e94394db87e0f5804e)
 FetchContent_MakeAvailable(celeritas)
 #契約の実行時は共有ライブラリなので、実行ファイルと同じフォルダに置く。無いと起動の時点で止まる
 set_target_properties(lorica_contracts PROPERTIES

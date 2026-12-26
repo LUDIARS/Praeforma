@@ -1,5 +1,5 @@
 // Domain: service-link
-//担当12: サービス間の接続 (ほかのサービスからの読み取りと、Concordia への委託)。設定が無ければ何も開かない
+//担当12: サービス間の接続 (ほかのサービスからの読み取りと書き込み、Concordia への委託)。設定が無ければ何も開かない
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -15,13 +15,13 @@ namespace {
 
 //設定の誤りは、待ち受ける前に見つける (main が invalid configuration で止める)
 void prepare(http::AppContext& app, Runtime&) {
-	const auto config = service_link::load_link_config(process_env, app.config.port);
+	const auto config = service_link::load_link_config(process_env, app.config.port, app.config.local_mode);
 	//口を作る前に置く。つながるのは start の後
 	if (config && config->concordia) app.concordia = std::make_shared<net::ServiceCalls>();
 }
 
 void start(Runtime& runtime, const http::AppContext& app) {
-	auto config = service_link::load_link_config(process_env, app.config.port);
+	auto config = service_link::load_link_config(process_env, app.config.port, app.config.local_mode);
 	if (!config) return;
 	std::shared_ptr<service_link::ServiceLink> link;
 	try {

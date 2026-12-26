@@ -1,7 +1,7 @@
 // Domain: service-link
 #pragma once
-//ほかのサービスに開く読み取り。操作ごとに、要求の項目を確かめ、同じ名前の HTTP の口と同じ関数を呼ぶ
-//  定義は spec/interface/service-link.md。権限は呼ぶ側 (link.cpp) が先に見る
+//ほかのサービスに開く単発の操作。操作ごとに、要求の項目を確かめ、同じ名前の HTTP の口と同じ関数を呼ぶ
+//  定義は spec/interface/service-link.md。資格、権限、だれの操作かは、呼ぶ側 (link.cpp) が先に決める
 #include <cstdint>
 #include <span>
 #include <stdexcept>
@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include "pf/auth/identity.hpp"
 #include "pf/http/app.hpp"
 #include "portus/http.hpp"
 #include "portus/json.hpp"
@@ -39,36 +40,43 @@ public:
 };
 
 struct Param {
-	enum class Kind : std::uint8_t { text, integer };
+	enum class Kind : std::uint8_t {
+		path,	//path の変数。文字列で、必須
+		text,	//query の文字列
+		integer,	//query の整数
+		body,	//本文の項目。値は HTTP の口が確かめる
+	};
 	std::string_view name;	//params の key
 	std::string_view http;	//HTTP の口での名前
-	Kind kind = Kind::text;
-	bool in_path = false;	//path の変数。必須
+	Kind kind = Kind::path;
 };
 
-struct ReadOperation {
+struct ServiceOperation {
 	std::uint16_t number;
-	std::string_view name;	//API の名前
+	std::string_view name;	//API の名前。利用者の証明の actions と同じ
+	std::string_view method;	//GET なら読み取り。ほかは書き込みで、利用者の証明が要る
 	std::string_view path;	//HTTP の口
 	std::vector<Param> params;
 	bool has_specs = false;	//応答に仕様の行が入る。小数になり得る値を文字列にする
+
+	bool writes() const { return method != "GET"; }
 };
 
-std::span<const ReadOperation> read_operations();
+std::span<const ServiceOperation> service_operations();
 
 //params が操作の定義に合わなければ Refused
-void check_params(const ReadOperation& operation, const portus::Json& params);
+void check_params(const ServiceOperation& operation, const portus::Json& params);
 
 //Thread-safety: thread-safe。DB の接続は呼ばれるたびに借りる
-class Reader {
+class Runner {
 public:
-	//app は Reader より長く生かす
-	explicit Reader(const http::AppContext& app);
-	//caller が読んだ結果 (CBOR の map)。params は check_params を通した物。断るときは Refused
-	std::string read(const ReadOperation& operation, const std::string& caller, const portus::Json& params) const;
+	//app は Runner より長く生かす
+	explicit Runner(const http::AppContext& app);
+	//caller として動かした結果 (CBOR の map)。params は check_params を通した物。断るときは Refused
+	std::string run(const ServiceOperation& operation, const auth::Identity& caller, const portus::Json& params) const;
 
 private:
-	std::vector<portus::Handler> handlers_;	//read_operations() と同じ並び
+	std::vector<portus::Handler> handlers_;	//service_operations() と同じ並び
 };
 
 }
