@@ -332,10 +332,10 @@ TEST_CASE("http: 複数人モードでは API だけが認証を求める") {
 	CHECK_EQ(site.send("OPTIONS", "/api/projects/x/revision-tasks").status, 204);
 }
 
-TEST_CASE("areas: 10 の範囲がそろい、名前が重ならない") {
+TEST_CASE("areas: 11 の範囲がそろい、名前が重ならない") {
 	std::set<std::string> names;
 	for (const auto& area : areas::all()) names.insert(area.name);
-	CHECK_EQ(names.size(), std::size_t{10});
+	CHECK_EQ(names.size(), std::size_t{11});
 }
 
 PF_TEST_MAIN()
