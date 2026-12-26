@@ -19,7 +19,7 @@
 #include "lapilli/json.hpp"
 #include "pf/areas/a12_service_link/link.hpp"
 #include "pf/areas/a12_service_link/link_config.hpp"
-#include "pf/areas/a12_service_link/reads.hpp"
+#include "pf/areas/a12_service_link/operations.hpp"
 #include "portus/cbor.hpp"
 #include "portus/crypto.hpp"
 #include "portus/event_loop.hpp"
@@ -136,6 +136,19 @@ public:
 			++issued;
 			reply.finish(encoded(Json::object({ { "token", credential("praeforma", praeforma_key_, audience) + "#" + std::to_string(issued) }, { "expiresInMs", 900000 } })));
 		});
+		add(options, 0x0506, [this](const celeritas::Request& request, const celeritas::Reply& reply) {
+			const std::lock_guard lock(mutex_);
+			++checked;
+			const std::string login = login_of(request.params.at("token").as_string());
+			const bool valid = std::ranges::find(revoked_, login) == revoked_.end();
+			reply.finish(encoded(valid ? Json::object({ { "valid", true }, { "watch", ++watch_ } }) : Json::object({ { "valid", false } })));
+		});
+		add(options, 0x0507, [this](const celeritas::Request& request, const celeritas::Reply& reply) {
+			const std::lock_guard lock(mutex_);
+			after_ = static_cast<std::size_t>(request.params.at("after").as_number());
+			subject_wait_.emplace(reply);
+			tell_revoked();
+		});
 		add(options, 0x0503, [this](const celeritas::Request& request, const celeritas::Reply& reply) {
 			const std::lock_guard lock(mutex_);
 			if (request.params.at("revision").as_string() != std::to_string(revision_)) reply.finish(encoded(Json::object({ { "register", view() } })));
@@ -156,19 +169,29 @@ public:
 		if (waiting_) waiting_->finish(encoded(Json::object({ { "register", view() } })));
 		waiting_.reset();
 	}
+	void revoke(const std::string& login) {
+		const std::lock_guard lock(mutex_);
+		revoked_.push_back(login);
+		tell_revoked();
+	}
+	//service のログイン login の利用者 user が、praeforma の actions を委ねた証明
+	std::string proof(const std::string& service, const std::string& key_sha256, const std::string& user, const std::string& login, std::vector<std::string> actions,
+		std::int64_t lasts_ms = 300000) const {
+		Json names = Json::array();
+		for (auto& action : actions) names.push_back(std::move(action));
+		return paseto(key, Json::object({ { "kind", "user_for_service" }, { "sub", user }, { "aud", "praeforma" }, { "act", service }, { "actions", names }, { "login", login },
+			{ "cnf", Json::object({ { "spki", key_sha256 } }) }, { "gen", 1 }, { "iat", from_now(-1000) }, { "exp", from_now(lasts_ms) } }));
+	}
 	//service が、その鍵の接続から audience を呼ぶための資格
 	std::string credential(const std::string& service, const std::string& key_sha256, const std::string& audience, std::int64_t lasts_ms = 900000) const {
-		const auto at = [](std::int64_t shift) {
-			const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-			return portus::iso_time(now + shift);
-		};
 		return paseto(key, Json::object({ { "kind", "service" }, { "sub", service }, { "aud", audience }, { "cnf", Json::object({ { "spki", key_sha256 } }) },
-			{ "gen", 1 }, { "iat", at(-1000) }, { "exp", at(lasts_ms) } }));
+			{ "gen", 1 }, { "iat", from_now(-1000) }, { "exp", from_now(lasts_ms) } }));
 	}
 
 	const KeyPair key;
 	const std::string name = unique_name("cernere");
 	std::atomic<int> issued{ 0 };	//ほかのサービスを呼ぶ資格を出した回数
+	std::atomic<int> checked{ 0 };	//利用者の証明を聞かれた回数
 
 private:
 	template <class Handler>
@@ -179,6 +202,22 @@ private:
 		operation.errors = { .version_unsupported = 0x0501, .unauthenticated = 0x0502, .busy = 0x0506, .unavailable = 0x0507 };
 		operation.handle = [handler](celeritas::Request&& request, const celeritas::Reply& reply) { handler(request, reply); };
 		options.operations.push_back(std::move(operation));
+	}
+	static std::string from_now(std::int64_t shift) {
+		return portus::iso_time(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() + shift);
+	}
+	static std::string login_of(const std::string& token) {
+		std::string signed_part;
+		CHECK(portus::base64url_decode_strict(std::string_view(token).substr(std::string_view("v4.public.").size()), signed_part));
+		return Json::parse(signed_part.substr(0, signed_part.size() - 64)).at("login").as_string();
+	}
+	//まだ知らせていない失効があれば、待っている要求に答える。mutex_ の中で呼ぶ
+	void tell_revoked() {
+		if (!subject_wait_ || revoked_.size() <= after_) return;
+		Json logins = Json::array();
+		for (std::size_t i = after_; i < revoked_.size(); ++i) logins.push_back(revoked_[i]);
+		subject_wait_->finish(encoded(Json::object({ { "seq", static_cast<std::int64_t>(revoked_.size()) }, { "revoked", logins } })));
+		subject_wait_.reset();
 	}
 	Json view() const {	//mutex_ の中で呼ぶ
 		Json peers = Json::array();
@@ -197,6 +236,10 @@ private:
 	std::map<std::string, Peer> peers_;
 	int revision_ = 1;
 	std::optional<celeritas::Reply> waiting_;
+	std::optional<celeritas::Reply> subject_wait_;
+	std::vector<std::string> revoked_;
+	std::size_t after_ = 0;
+	std::int64_t watch_ = 0;
 	std::unique_ptr<celeritas::Node> node_;
 };
 
@@ -254,15 +297,15 @@ struct Stage {
 		app.db.ok = pool != nullptr;
 		app.pool = std::move(pool);
 	}
+	sl::LinkConfig config;	//書き込みを受けるかどうかだけを、open の前に決める
 	void open(std::optional<std::uint16_t> port = std::nullopt) {
-		sl::LinkConfig config;
 		config.private_key_pem = own.pem;
 		config.cernere_keys = { cernere.key.fingerprint };
 		config.client_id = "client";
 		config.client_secret = "secret-for-tests";
 		config.port = port;
 		config.concordia = true;
-		link = std::make_unique<sl::ServiceLink>(app, std::move(config), sl::LocalNames{ .own = name, .cernere = cernere.name, .concordia = concordia_name, .address = "127.0.0.1" });
+		link = std::make_unique<sl::ServiceLink>(app, config, sl::LocalNames{ .own = name, .cernere = cernere.name, .concordia = concordia_name, .address = "127.0.0.1" });
 		CHECK(wait_until([&] { return link->connected(); }));
 	}
 	//service を登録する。一覧が届くまで待つのは、呼ぶ側 (つながるまで繰り返す)
@@ -289,8 +332,8 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 	const std::string p = "PRAEFORMA_SERVICE_LINK_";
 	const std::map<std::string, std::string> good = { { p + "KEY", "a\\nb" }, { p + "CERNERE_KEYS", std::string(64, 'a') + ", " + std::string(64, 'b') },
 		{ p + "CLIENT_ID", "id" }, { p + "CLIENT_SECRET", "secret" }, { p + "PORT", "18890" }, { p + "CERNERE_URL", "wss://cernere.example:7443" },
-		{ p + "CONCORDIA", "1" }, { p + "CONCORDIA_URL", "wss://concordia.example:7443" } };
-	const auto load = [](const std::map<std::string, std::string>& values) { return sl::load_link_config(environment(values), 8889); };
+		{ p + "CONCORDIA", "1" }, { p + "CONCORDIA_URL", "wss://concordia.example:7443" }, { p + "WRITES", "1" }, { p + "OWNER", "user-1" } };
+	const auto load = [](const std::map<std::string, std::string>& values) { return sl::load_link_config(environment(values), 8889, true); };
 	CHECK(!load({}));
 	const auto config = load(good);
 	CHECK(config.has_value());
@@ -300,6 +343,8 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 		CHECK_EQ(config->cernere_keys.size(), std::size_t{ 2 });
 		CHECK_EQ(config->port.value_or(0), 18890);
 		CHECK(config->concordia);
+		CHECK(config->writes);
+		CHECK_EQ(config->owner, std::string("user-1"));
 	}
 	//Concordia への委託は、頼まれたときだけ
 	auto without = good;
@@ -307,6 +352,13 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 	CHECK_THROWS(load(without));	//URL だけ残っている
 	without.erase(p + "CONCORDIA_URL");
 	CHECK(!load(without)->concordia);
+	//持ち主は、個人用モードで書き込みを受けるときだけ
+	CHECK_THROWS(sl::load_link_config(environment(good), 8889, false));
+	auto reads_only = good;
+	reads_only.erase(p + "WRITES");
+	CHECK_THROWS(load(reads_only));
+	reads_only.erase(p + "OWNER");
+	CHECK(!load(reads_only)->writes);
 	for (const char* name : { "KEY", "CERNERE_KEYS", "CLIENT_ID", "CLIENT_SECRET" }) {
 		auto missing = good;
 		missing.erase(p + name);
@@ -314,7 +366,7 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 	}
 	const std::vector<std::pair<std::string, std::string>> broken = { { "PORT", "0" }, { "PORT", "8889" }, { "PORT", "70000" }, { "PORT", "80x" },
 		{ "CERNERE_KEYS", "abc" }, { "CERNERE_KEYS", std::string(64, 'A') }, { "CERNERE_KEYS", std::string(64, 'a') + "," }, { "CERNERE_URL", "ws://cernere.example" },
-		{ "CONCORDIA_URL", "http://concordia.example" }, { "CONCORDIA", "yes" } };
+		{ "CONCORDIA_URL", "http://concordia.example" }, { "CONCORDIA", "yes" }, { "WRITES", "0" } };
 	for (const auto& [name, value] : broken) {
 		auto values = good;
 		values[p + name] = value;
@@ -323,7 +375,7 @@ TEST_CASE("設定: 鍵が無ければ開かず、足りない・壊れた値で�
 }
 
 TEST_CASE("要求の項目: 知らない key、型の違い、必須の抜けを断る") {
-	const auto& spec_list = *std::ranges::find(sl::read_operations(), std::string_view("spec.list"), &sl::ReadOperation::name);
+	const auto& spec_list = *std::ranges::find(sl::service_operations(), std::string_view("spec.list"), &sl::ServiceOperation::name);
 	const auto refused = [&](const Json& params) {
 		try {
 			sl::check_params(spec_list, params);
@@ -384,6 +436,61 @@ TEST_CASE("相手の確かめ: 登録した鍵、自分宛ての資格、呼ん�
 	//権限を外すと、張ってある接続のまま断る
 	stage.cernere.put("actio", { .key = actio->key.fingerprint, .inbound = true, .scopes = {} });
 	CHECK(wait_until([&] { return actio->refusal(0x0602, token, params) == code(Code::forbidden); }));
+}
+
+TEST_CASE("利用者の証明: 書き込みは、証明と権限と本人がそろったときだけ動く") {
+	const Json params = Json::object({ { "project", "p" }, { "content", "断片" }, { "sourceEventId", "x" } });
+	const std::string create = "spec.fragment.create";
+	const int denied = code(Code::unauthenticated);
+	{	//頼まれなければ、書き込みの口は無い
+		Stage closed;
+		closed.open();
+		const auto actio = closed.caller("actio", { sl::kReadScope, sl::kWriteScope });
+		const std::string token = closed.token("actio", *actio);
+		CHECK(wait_until([&] { return actio->refusal(0x0602, token, Json::object({ { "project", "p" } })) == code(Code::unavailable); }));
+		CHECK_EQ(actio->refusal(0x0609, token, params, 1, closed.cernere.proof("actio", actio->key.fingerprint, "u", "l", { create })), 0x0002);
+	}
+	Stage stage;
+	stage.config.writes = true;
+	stage.config.owner = "owner";
+	stage.open();
+	const auto actio = stage.caller("actio", { sl::kReadScope, sl::kWriteScope });
+	const std::string token = stage.token("actio", *actio);
+	const auto proof = [&](const std::string& user, const std::string& login, const std::string& action, std::int64_t lasts = 300000) {
+		return stage.cernere.proof("actio", actio->key.fingerprint, user, login, { action }, lasts);
+	};
+	//DB が無いので、確かめを全部通った要求は unavailable になる
+	CHECK(wait_until([&] { return actio->refusal(0x0609, token, params, 1, proof("owner", "l1", create)) == code(Code::unavailable); }));
+	const int asked = stage.cernere.checked;
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, proof("owner", "l1", create)), code(Code::unavailable));
+	CHECK_EQ(stage.cernere.checked.load(), asked);	//同じログインは、もう聞かない
+
+	CHECK_EQ(actio->refusal(0x0609, token, params), denied);	//証明が無い
+	CHECK_EQ(actio->refusal(0x0602, token, Json::object({ { "project", "p" } }), 1, proof("owner", "l1", "project.read")), denied);	//読み取りには付けない
+	CHECK_EQ(actio->refusal(0x0609, "", params, 1, proof("owner", "l1", create)), denied);
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, proof("owner", "l1", "revision.task.update")), denied);
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, proof("owner", "l1", create, -1000)), denied);
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, stage.cernere.proof("concordia", actio->key.fingerprint, "owner", "l1", { create })), denied);
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, stage.cernere.proof("actio", stage.own.fingerprint, "owner", "l1", { create })), denied);
+	CHECK_EQ(actio->refusal(0x0609, token, Json::object({ { "project", "p" }, { "source", "cc" } }), 1, proof("owner", "l1", create)), code(Code::invalid_argument));
+	//個人用モードでは、設定した本人だけ
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, proof("another", "l2", create)), code(Code::forbidden));
+
+	//ログアウトすると、期限の内の証明も断る
+	stage.cernere.revoke("l1");
+	CHECK(wait_until([&] { return actio->refusal(0x0609, token, params, 1, proof("owner", "l1", create)) == denied; }));
+	CHECK_EQ(actio->refusal(0x0609, token, params, 1, proof("owner", "l3", create)), code(Code::unavailable));
+
+	//読む権限だけの相手
+	stage.cernere.put("actio", { .key = actio->key.fingerprint, .inbound = true, .scopes = { sl::kReadScope } });
+	CHECK(wait_until([&] { return actio->refusal(0x0609, token, params, 1, proof("owner", "l3", create)) == code(Code::forbidden); }));
+
+	//本人を設定しなければ、だれでも断る
+	stage.link.reset();
+	stage.config.owner.clear();
+	stage.open();
+	stage.cernere.put("actio", { .key = actio->key.fingerprint, .inbound = true, .scopes = { sl::kWriteScope } });
+	CHECK(wait_until([&] { return actio->refusal(0x0609, token, params, 1, proof("owner", "l4", create)) == code(Code::forbidden); }));
 }
 
 TEST_CASE("ほかのサービスを呼ぶ: 資格を付けて送り、断られた資格は一度だけ取り直す") {
@@ -537,6 +644,83 @@ DB_TEST_CASE("読み取り: 同じ名前の HTTP の口と同じ答えになる�
 	CHECK_EQ(actio->refusal(0x0603, token, Json::object({ { "project", "sl-a" }, { "limit", 1 } })), 0);
 
 	server.close();
+}
+
+DB_TEST_CASE("書き込み: 同じ名前の HTTP の口と同じ決まりで、証明の利用者として書く") {
+	db.exec("INSERT INTO projects (id, name, org_id, owner_user_id) VALUES ('p', '試し', 'org', 'u')");
+	db.exec("INSERT INTO project_members (id, project_id, user_id, role) VALUES ('m1', 'p', 'local-reviewer', 'owner'), ('m2', 'p', 'planner', 'planner'), ('m3', 'p', 'viewer', 'viewer')");
+	db.exec("INSERT INTO spec_revision_tasks (id, project_id, source, source_event_id, title, app, payload, payload_sha256, annotation_count, created_by, created_at, updated_at) VALUES "
+		"('t', 'p', 'pf', 'e', '直す', '{\"name\":\"a\"}', '{}', 'x', 1, 'u', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')");
+
+	Stage stage(std::make_shared<pf::db::Pool>(pf_test::database_url()));
+	stage.app.config.local_mode = false;
+	stage.config.writes = true;
+	stage.open();
+	const auto concordia = stage.caller("concordia", { sl::kReadScope, sl::kWriteScope });
+	const std::string token = stage.token("concordia", *concordia);
+	const auto write = [&](const std::string& user, std::uint16_t operation, const std::string& action, const Json& params) {
+		auto answer = concordia->call(operation, token, params, 1, stage.cernere.proof("concordia", concordia->key.fingerprint, user, "login-" + user, { action }));
+		if (answer.refused) return Json("refused " + std::to_string(answer.refused->code) + " " + answer.refused->message);
+		return answer.body.value_or(Json("lost"));
+	};
+	const auto refused = [](Code c, const std::string& reason) { return "refused " + std::to_string(code(c)) + " " + reason; };
+	const auto fragment = [](const std::string& content) {
+		return Json::object({ { "project", "p" }, { "content", content }, { "sourceEventId", "3f1f3d0e-6d8c-4c1a-9f0b-2a6f0a1b2c3d" } });
+	};
+	Json made;
+	CHECK(wait_until([&] {
+		made = write("planner", 0x0609, "spec.fragment.create", fragment("扉を開ける"));
+		return made.is_object();
+	}));
+	CHECK_EQ(made.at("fragment").at("createdBy").as_string(), std::string("planner"));
+	CHECK_EQ(made.at("fragment").at("source").as_string(), std::string("pf"));
+	made = write("planner", 0x0609, "spec.fragment.create", fragment("扉を開ける"));
+	CHECK(made.at("replayed").as_bool());
+	CHECK_EQ(write("planner", 0x0609, "spec.fragment.create", fragment("別の内容")).as_string(), refused(Code::conflict, "fragment_event_conflict"));
+	CHECK_EQ(write("planner", 0x0609, "spec.fragment.create", fragment("")).as_string(), refused(Code::invalid_argument, "invalid_fragment"));
+	CHECK_EQ(write("planner", 0x0609, "spec.fragment.create", fragment(std::string(300000, 'a'))).as_string(), refused(Code::invalid_argument, "the request is too large"));
+	CHECK_EQ(write("viewer", 0x0609, "spec.fragment.create", fragment("扉")).as_string(), refused(Code::forbidden, "role_required"));
+	CHECK_EQ(write("stranger", 0x0609, "spec.fragment.create", fragment("扉")).as_string(), refused(Code::forbidden, "role_required"));
+
+	const auto task = [](int revision, const std::string& status) {
+		return Json::object({ { "project", "p" }, { "task", "t" }, { "expectedRevision", revision }, { "status", status }, { "externalRef", Json() } });
+	};
+	CHECK_EQ(write("planner", 0x060b, "revision.task.update", task(1, "in_progress")).at("task").at("status").as_string(), std::string("in_progress"));
+	CHECK_EQ(write("planner", 0x060b, "revision.task.update", task(1, "resolved")).as_string(), refused(Code::conflict, "revision_task_revision_conflict"));
+
+	CHECK_EQ(write("planner", 0x060a, "spec.proposal.decide", Json::object({ { "project", "p" }, { "proposal", "none" }, { "rejectedChanges", Json::array() } })).as_string().substr(0, 12),
+		"refused " + std::to_string(code(Code::not_found)));
+	const Json evidence = Json::object({ { "project", "p" }, { "scenario", "s" }, { "targetKind", "scenario" }, { "targetId", "s" }, { "kind", "test" }, { "sourceProjectKey", "k" },
+		{ "sourceRevision", "r" }, { "sourceRef", "ref" }, { "status", "passed" }, { "expectedScenarioRevision", 1 }, { "payload", Json::object({ { "count", 3 } }) } });
+	CHECK_EQ(write("planner", 0x060c, "ux.evidence.create", evidence).as_string(), refused(Code::not_found, "ux_scenario_not_found"));
+	db.exec("INSERT INTO ux_scenarios (id, project_id, name, actor, goal, success_outcome, created_by) VALUES ('s', 'p', '道のり', '人', '着く', '着いた', 'u')");
+	const Json recorded = write("planner", 0x060c, "ux.evidence.create", evidence);
+	CHECK_EQ(recorded.at("evidence").at("recordedBy").as_string(), std::string("planner"));
+	//書いた値を応答で運べないなら、書かずに断る
+	Json nested = Json::object();
+	for (int i = 0; i < 14; ++i) nested = Json::object({ { "a", nested } });
+	Json deep = evidence;
+	deep.set("sourceRef", "deep");
+	deep.set("payload", nested);
+	CHECK(write("planner", 0x060c, "ux.evidence.create", deep).is_object());
+	deep.set("sourceRef", "deeper");
+	deep.set("payload", Json::object({ { "a", nested } }));
+	CHECK_EQ(write("planner", 0x060c, "ux.evidence.create", deep).as_string(), refused(Code::invalid_argument, "the request is too large"));
+	CHECK_EQ(recorded.at("evidence").at("payload").at("count").as_number(), 3);
+	CHECK_EQ(write("planner", 0x060c, "ux.evidence.create", evidence).as_string(), refused(Code::conflict, "ux_evidence_already_recorded"));
+
+	//個人用モードでは、設定した本人の書き込みが、いつもの利用者の物になる
+	stage.link.reset();
+	stage.app.config.local_mode = true;
+	stage.config.owner = "km";
+	stage.open();
+	stage.cernere.put("concordia", { .key = concordia->key.fingerprint, .inbound = true, .scopes = { sl::kWriteScope } });
+	const Json own = Json::object({ { "project", "p" }, { "content", "窓" }, { "sourceEventId", "3f1f3d0e-6d8c-4c1a-9f0b-2a6f0a1b2c3e" } });
+	CHECK(wait_until([&] {
+		made = write("km", 0x0609, "spec.fragment.create", own);
+		return made.is_object();
+	}));
+	CHECK_EQ(made.at("fragment").at("createdBy").as_string(), std::string("local-reviewer"));
 }
 
 PF_TEST_MAIN()

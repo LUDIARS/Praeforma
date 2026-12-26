@@ -18,11 +18,13 @@ struct LinkConfig {
 	std::string cernere_url;	//Cernere が別の PC に居るときの wss://…。空なら同じ PC だけを探す
 	bool concordia = false;	//Concordia への委託を、この接続で送る
 	std::string concordia_url;	//Concordia が別の PC に居るときの wss://…。空なら同じ PC だけを探す
+	bool writes = false;	//ほかのサービスから、利用者の証明の付いた書き込みを受ける
+	std::string owner;	//個人用モードの持ち主とみなす、Cernere の利用者の ID。空なら、だれの書き込みも断る
 	std::string client_id;
 	std::string client_secret;	//秘匿値。セッションを開くときだけ送る
 };
 
 //鍵が無ければ空。足りない・壊れた値があれば std::invalid_argument (値は文に入れない)
-std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port);
+std::optional<LinkConfig> load_link_config(const EnvLookup& env, int http_port, bool local_mode);
 
 }

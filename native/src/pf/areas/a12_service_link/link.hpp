@@ -1,8 +1,8 @@
 // Domain: service-link
 #pragma once
-//サービス間の接続。受け口と、ほかのサービスを呼ぶ口を持つ。Cernere に登録した相手だけとつながり、相手ごとの権限を確かめて読み取りに答える
+//サービス間の接続。受け口と、ほかのサービスを呼ぶ口を持つ。Cernere に登録した相手だけとつながり、相手ごとの権限を確かめて答える
 //  - 相手の一覧と資格は、Cernere との常時セッション (portus::ServiceSession) から受け取る。届くまでは Cernere のほかを認めない
-//  - 利用者の証明は受けない。付いた要求は断る
+//  - 読み取りはサービスの資格だけで受け、書き込みは利用者の証明も要る。要らない証明が付いた要求も、足りない要求も断る
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -15,6 +15,8 @@ namespace pf::service_link {
 
 //読み取りを許す権限。Cernere の登録で、相手のサービスに付ける
 inline constexpr const char* kReadScope = "praeforma:read";
+//書き込みを許す権限。これに加えて、利用者がその project でできることだけができる
+inline constexpr const char* kWriteScope = "praeforma:write";
 
 //同じ PC での名前。空なら、サービスの名前と同じ (試験で、名前が重ならないようにするため)
 struct LocalNames {

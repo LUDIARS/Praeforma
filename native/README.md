@@ -12,9 +12,9 @@ DB の表は `praeforma-native migrate` か Node 版の `npm run migrate -w serv
 
 | 依存 | 用途 | 入手 |
 |---|---|---|
-| Portus `92c4185` (`cpp/`) | HTTP サーバ・WebSocket・外向きの HTTP・PASETO の検証・チェーン・サービスどうしの確かめ | FetchContent (commit 固定、main) |
+| Portus `61f0b95` (`cpp/`) | HTTP サーバ・WebSocket・外向きの HTTP・PASETO の検証・チェーン・サービスどうしと利用者の確かめ | FetchContent (commit 固定、main) |
 | Lorica `bf6e494` | ハードニング・入力上限・契約 | FetchContent (commit 固定、Lapilli native と同じ)。Portus の `find_package(Lorica)` も満たす |
-| Celeritas `e59ac62` | サービス間の接続 ([定義](../spec/interface/service-link.md)) | FetchContent (commit 固定、main)。Portus と Lorica は上の物を使う |
+| Celeritas `e8af198` | サービス間の接続 ([定義](../spec/interface/service-link.md)) | FetchContent (commit 固定、main)。Portus と Lorica は上の物を使う |
 | Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。one_shot は ON、crypto・net は OFF |
 | OpenSSL 3・libpq・ICU | — | システムのもの (`libssl-dev` / `libpq-dev` / `libicu-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
 
@@ -80,7 +80,7 @@ praeforma-native snapshot --project <pid> --url <Praeforma の URL> [--dir <作�
 環境変数は Node 版と同じ (`PRAEFORMA_PORT`・`PRAEFORMA_PUBLIC_URL`・`PRAEFORMA_ALLOWED_ORIGINS`・`PRAEFORMA_LOCAL_STORAGE`・
 `PRAEFORMA_DATABASE_URL`)。接続文字列はログに出さない。`PRAEFORMA_REPO_ROOT` で web/dist と `server/package.json` の基点を指定できる
 (無ければ実行ファイルの場所と作業ディレクトリから上へ探す)。Excubitor の catalog はまだ Node 版を起動する。
-ほかのサービスからの読み取りは、`PRAEFORMA_SERVICE_LINK_KEY` などを設定したときだけ開く (C++ だけの設定。一覧は [service-link.md](../spec/interface/service-link.md#待受))。
+ほかのサービスからの読み取りと書き込みは、`PRAEFORMA_SERVICE_LINK_KEY` などを設定したときだけ開く (C++ だけの設定。一覧は [service-link.md](../spec/interface/service-link.md#待受))。
 
 ### Node 版から転送する (移行中)
 
