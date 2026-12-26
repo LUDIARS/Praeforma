@@ -37,6 +37,13 @@ const std::vector<std::string>& all_roles() {
 
 std::string require_role(db::Connection& db, const std::string& project_id, const std::vector<std::string>& allowed) {
 	if (project_id.empty()) throw AppError::bad_request("project_id missing in path");
+	if (current_identity().service) {
+		auto live = db.prepare("SELECT 1 FROM \"projects\" WHERE \"id\" = ? AND \"deleted_at\" IS NULL");
+		live.bind_all(project_id);
+		const bool found = live.first([](const db::Row&) { return true; }).value_or(false);
+		if (!found || std::find(allowed.begin(), allowed.end(), "viewer") == allowed.end()) throw AppError::forbidden("role_required");
+		return "viewer";
+	}
 	auto stmt = db.prepare("SELECT \"role\" FROM \"project_members\" WHERE \"project_id\" = ? AND \"user_id\" = ? LIMIT ?");
 	stmt.bind_all(project_id, current_identity().user_id, 1);
 	const auto role = stmt.first([](const db::Row& row) { return row.optional_text(0); });

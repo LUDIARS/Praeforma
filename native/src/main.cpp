@@ -104,14 +104,19 @@ int main(int argc, char** argv) {
 	if (app.config.local_mode) std::printf("[praeforma] LOCAL MODE (postgres + no auth) — native\n");
 	std::printf("[praeforma] listening on http://localhost:%d\n", port);
 	std::fflush(stdout);
-	for (const auto& area : pf::areas::all()) {
-		if (area.start) area.start(runtime, app);
+	int result = 0;
+	try {
+		for (const auto& area : pf::areas::all()) {
+			if (area.start) area.start(runtime, app);
+		}
+		loop.run();
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "[praeforma] start failed: %s\n", e.what());
+		result = 1;
 	}
-
-	loop.run();
 	*pf::stop_flag() = true;	//外の応答や CLI を待っている要求を打ち切る (server.close はハンドラの終わりを待つ)
 	server.close();
 	runtime.stop();
 	log.flush();
-	return 0;
+	return result;
 }

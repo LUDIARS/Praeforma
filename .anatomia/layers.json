@@ -230,6 +230,10 @@
       "layer": "presentation"
     },
     {
+      "glob": "native/src/pf/areas/a12_service_link/*",
+      "layer": "presentation"
+    },
+    {
       "glob": "native/src/pf/routes/*",
       "layer": "presentation"
     },

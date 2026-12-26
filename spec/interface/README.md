@@ -12,6 +12,7 @@ Praeforma の外から呼ばれる口のすべてを載せる。書き方は
 [API 定義書フォーマット](https://github.com/LUDIARS/AIFormat/blob/main/FORMAT_API.md) に従う。
 どの API にも当てはまる認証、エラー、ページの決まりは [共通の決まり](api/README.md) に、Praeforma から外へ送る知らせは
 [外へ送る知らせ](integrations.md#外へ送る知らせ) にある。
+ほかのサービスがサービス間の接続で読むための 7 つの操作は [ほかのサービスからの読み取りの API](service-link.md) に載せ、下の数には入れない。
 
 - 全部で 187。HTTP が 183、WebSocket が 1、コマンドが 3。そのうち `チェーン` が 25。
 - HTTP の経路は、C++ 版の実行ファイルが登録する経路の表 (93768cf) と、過不足なく照らし合わせた。

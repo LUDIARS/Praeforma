@@ -17,6 +17,8 @@ struct Identity {
 	std::string role;
 	std::optional<std::string> display_name;
 	std::optional<std::string> project_key;
+	//Cernere に登録したサービス。どの project も viewer として読める (メンバーの表は見ない)
+	bool service = false;
 };
 
 //個人用モードの固定ローカル利用者 (index.ts の enableLocalAuth)。個人データは持たない

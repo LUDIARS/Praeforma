@@ -1,0 +1,20 @@
+{
+  "name": "service-link",
+  "description": "ほかのサービスから Praeforma を読む口。 サービス間の接続の受け口、 Cernere との常時セッション、 相手ごとの権限の確かめ、 読み取りの操作の表。",
+  "specRefs": [
+    "spec/interface/service-link.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a12_service_link/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/12_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/12-[^/]+$"
+    }
+  ]
+}
