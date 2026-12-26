@@ -103,14 +103,16 @@ int count_rows(Connection& db, const db::Table& table, const std::string& where,
 	return stmt.first([](const db::Row& row) { return checked_narrow<int>(row.int64(0)); }).value_or(0);
 }
 
-//projects.ts: GET / (自分が member の project)
+//projects.ts: GET / (自分が member の project。サービスにはすべて)
 Reply list_projects(const AppContext& app, RequestContext& ctx) {
 	auto lease = open_db(app);
 	const Page page = parse_pagination(ctx);
 	Connection& db = *lease;
 	const Identity& id = current_identity();
-	auto members = db.prepare("SELECT \"project_id\" FROM \"project_members\" WHERE \"project_members\".\"user_id\" = ?");
-	members.bind_all(id.user_id);
+	//サービスはメンバーの表を見ずに、すべての project を読む
+	auto members = db.prepare(id.service ? "SELECT \"id\" FROM \"projects\" WHERE \"deleted_at\" IS NULL"
+										 : "SELECT \"project_id\" FROM \"project_members\" WHERE \"project_members\".\"user_id\" = ?");
+	if (!id.service) members.bind_all(id.user_id);
 	std::vector<std::string> ids;
 	members.for_each([&](const db::Row& row) { ids.emplace_back(row.text(0)); });
 	const auto respond = [&](Json items, std::size_t total, Json teams) {

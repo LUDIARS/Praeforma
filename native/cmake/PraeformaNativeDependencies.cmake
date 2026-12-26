@@ -3,6 +3,7 @@
 #  - Portus:  HTTP / WebSocket サーバ (cpp/ だけを使う)
 #  - Lapilli: lib/lapilli サブモジュール (Node 側と同じ commit) の native/ の Lapilli::core
 #             (JSON.stringify / Number() と同じ挙動の JSON・数値。nlohmann_json を固定版で取得)
+#  - Celeritas: サービス間の通信 (同じ PC は共有メモリ、別の PC は wss)。Lorica・Portus は上のものを使う
 #  - OpenSSL 3 / libpq (PostgreSQL のクライアント) / ICU (照合): システムのもの
 #FETCHCONTENT_SOURCE_DIR_LORICA / FETCHCONTENT_SOURCE_DIR_PORTUS で手元の checkout を使える (取得しない)
 include_guard(GLOBAL)
@@ -15,7 +16,8 @@ find_package(ICU REQUIRED COMPONENTS i18n uc)
 
 #--- Lorica ---
 set(LORICA_BUILD_PROTECTION OFF CACHE BOOL "" FORCE)
-set(LORICA_BUILD_CONTRACTS OFF CACHE BOOL "" FORCE)
+#Celeritas が契約の実行時 (共有ライブラリ lorica_contracts) を使う
+set(LORICA_BUILD_CONTRACTS ON CACHE BOOL "" FORCE)
 set(LORICA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(lorica
 	GIT_REPOSITORY https://github.com/LUDIARS/Lorica.git
@@ -33,8 +35,8 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #26 まで。チェーンの台帳 portus/chain_host.hpp と、token の発行の時刻に許す 10 秒のずれを含む)
-	GIT_TAG 77c58a84169f15e68df170fa461f4e7eb5aeaf74
+	#main (PR #30 まで。チェーンの台帳 portus/chain_host.hpp と、サービスどうしの確かめ portus/service_trust.hpp を含む)
+	GIT_TAG 92c41857252d036e1107e96edb7fd30f553a9fd5
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 
@@ -52,3 +54,14 @@ set(LAPILLI_NATIVE_ONE_SHOT ON CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${PRAEFORMA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/lapilli-native-build")
+
+#--- Celeritas (サービス間の通信) ---
+set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(celeritas
+	GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
+	GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0)
+FetchContent_MakeAvailable(celeritas)
+#契約の実行時は共有ライブラリなので、実行ファイルと同じフォルダに置く。無いと起動の時点で止まる
+set_target_properties(lorica_contracts PROPERTIES
+	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")

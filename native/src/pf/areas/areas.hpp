@@ -35,5 +35,6 @@ Area anatomia();			//07 Anatomia 突合・ドメイン定義の保存・Unity �
 Area management();			//08 Cc 連携・管理イベント・最近の出来事
 Area references();			//09 参照資料・フィードバック・アセット
 Area acceptance_events();	//10 受け入れの event・評価・終了、ブランチの写し
+Area service_link();		//12 ほかのサービスからの読み取り (サービス間の接続。設定したときだけ開く)
 
 }
