@@ -49,9 +49,7 @@ celeritas::ChainServiceOptions Chains::options(std::function<bool(const std::str
 void Chains::restore() {
 	const auto declaration = structure::compose_operation(kComposeOperation);
 	const auto done = ledger_->restore(portus::now_ms(), [&](const portus::ChainRecord& record) {
-		if (record.operation != declaration.operation || !service_.restore(record, declaration)) return false;
-		subjects_[record.key] = record.subject;
-		return true;
+		return record.operation == declaration.operation && service_.restore(record, declaration);
 	});
 	if (done.accepted + done.refused + done.expired > 0)
 		std::fprintf(stderr, "[service-link] chains: %zu restored, %zu unusable, %zu expired\n", done.accepted, done.refused, done.expired);
@@ -92,10 +90,6 @@ std::optional<celeritas::Refusal> Chains::check(const celeritas::Request& reques
 }
 
 void Chains::begin(const ChainKey& key, const celeritas::Request& request) {
-	{
-		const std::lock_guard lock(mutex_);
-		subjects_[key] = request.caller.subject.value_or("");
-	}
 	try {
 		composer_->begin(key, structure::parse_compose_request(request.params).value());
 	} catch (const http::AppError&) {
@@ -109,25 +103,6 @@ void Chains::begin(const ChainKey& key, const celeritas::Request& request) {
 
 bool Chains::retained(const ChainKey& key) {
 	return service_.advance(key, [](portus::ChainTree&, std::int64_t) {});
-}
-
-bool Chains::has_work_for(const std::string& subject) {
-	std::vector<ChainKey> keys;
-	{
-		const std::lock_guard lock(mutex_);
-		for (const auto& [key, owner] : subjects_)
-			if (owner == subject) keys.push_back(key);
-	}
-	bool found = false;
-	for (const ChainKey& key : keys) {
-		if (retained(key)) {
-			found = true;
-			continue;
-		}
-		const std::lock_guard lock(mutex_);
-		subjects_.erase(key);
-	}
-	return found;
 }
 
 void Chains::stop() {

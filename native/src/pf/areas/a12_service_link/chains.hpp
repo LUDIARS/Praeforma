@@ -6,9 +6,7 @@
 //  Thread-safety: thread-safe
 #include <cstdint>
 #include <functional>
-#include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -40,9 +38,8 @@ public:
 	//Node に載せる操作。ReadChain と CancelChain も入る。一度だけ呼ぶ
 	std::vector<celeritas::Operation> operations();
 
-	//その利用者の、まだ保持しているチェーンがあるか。偽なら、失効を見張らなくてよい
-	//  答えを届け終えた後も、保持している間は真になる。ChainService に has_work_for ができたら、そちらへ替える
-	bool has_work_for(const std::string& subject);
+	//その利用者の、終わっていないか、まだ送り終えていないチェーンがあるか。偽なら、失効を見張らなくてよい
+	bool has_work_for(const std::string& subject) const { return service_.has_work_for(subject); }
 	void revoke_subject(const std::string& subject) { service_.revoke_subject(subject); }
 	void revoke_all_subjects() { service_.revoke_all_subjects(); }
 
@@ -59,8 +56,6 @@ private:
 	const http::AppContext& app_;
 	const Authorize authorize_;
 	std::optional<chain::Ledger> ledger_;	//DB が無ければ空
-	std::mutex mutex_;
-	std::map<portus::ChainKey, std::string> subjects_;	//チェーンを始めた利用者
 	celeritas::ChainService service_;
 	std::unique_ptr<structure::Composer> composer_;	//service_ より先に止める
 };

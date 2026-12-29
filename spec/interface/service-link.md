@@ -9,7 +9,7 @@ status: current
 # ほかのサービスから呼ぶ API
 
 登録したサービスが、サービス間の接続の上で Praeforma を読み書きするための API を定める。運び方は AIFormat の
-[サービス間 transport](https://github.com/LUDIARS/AIFormat/blob/main/protocol/service-transport.md) (共通の実装は LUDIARS/Celeritas)、
+[サービス間 transport](https://github.com/LUDIARS/AIFormat/blob/main/protocol/service-transport.md) の版 4 (`ludiars-service/4`。前の版の相手とはつながらない。共通の実装は LUDIARS/Celeritas)、
 相手の確かめ方は Cernere の [サービス間の接続の API](https://github.com/LUDIARS/Cernere/blob/main/spec/interface/service-link.md) に従う。
 
 実装は `native/src/pf/areas/a12_service_link/`。C++ 版だけにある。**今の HTTP の口はそのまま残り、動きも変わらない。**
@@ -55,6 +55,7 @@ status: current
 - 値が足りない、壊れている、鍵が無いのにほかの値がある、名前か port が使用中のときは、起動を止める。値はログに出さない。
 - 起動すると、自分の鍵の指紋を `[service-link] listening. key …` と出す。Cernere に登録した値と見比べる。
 - Cernere に届かなくても起動し、つながるまで開き直す。相手の一覧が一度も届かない間は、どのサービスも認めない。
+- 止めるときは、受けた要求に答え終えるのを 1 秒まで待ってから、接続を閉じる。
 
 ## 呼ぶ相手
 
