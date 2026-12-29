@@ -6,6 +6,7 @@
 #include "../test_db.hpp"
 #include "12_link_stage.hpp"
 #include "lapilli/json.hpp"
+#include "pf/numeric.hpp"
 #include "portus/event_loop.hpp"
 #include "portus/net.hpp"
 
@@ -205,7 +206,7 @@ TEST_CASE("ほかのサービスを呼ぶ: 資格を付けて送り、断られ�
 	options.identity = { .certificate_pem = key.certificate, .private_key_pem = key.pem };
 	options.peer_check = [own = stage.own.fingerprint](const celeritas::PeerKey& peer) { return peer.sha256 == own ? std::optional<std::string>("praeforma") : std::nullopt; };
 	options.verify = [&refused_until](const celeritas::Credentials& c) -> std::optional<celeritas::Caller> {
-		if (std::stoi(c.service_auth.substr(c.service_auth.find('#') + 1)) <= refused_until) return std::nullopt;
+		if (pf::to_int64(std::string_view(c.service_auth).substr(c.service_auth.find('#') + 1)) <= refused_until) return std::nullopt;
 		return celeritas::Caller{ .service = c.connected_service, .subject = {} };
 	};
 	celeritas::Operation read;
