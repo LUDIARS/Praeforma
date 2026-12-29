@@ -3,7 +3,7 @@
 #  - Portus:  HTTP / WebSocket サーバ (cpp/ だけを使う)
 #  - Lapilli: lib/lapilli サブモジュール (Node 側と同じ commit) の native/ の Lapilli::core
 #             (JSON.stringify / Number() と同じ挙動の JSON・数値。nlohmann_json を固定版で取得)
-#  - Celeritas: サービス間の通信 (同じ PC は共有メモリ、別の PC は wss)。Lorica・Portus は上のものを使う
+#  - Celeritas: サービス間の通信 (同じ PC は OS の管、別の PC は wss)。Lorica・Portus は上のものを使う
 #  - OpenSSL 3 / libpq (PostgreSQL のクライアント) / ICU (照合): システムのもの
 #FETCHCONTENT_SOURCE_DIR_LORICA / FETCHCONTENT_SOURCE_DIR_PORTUS で手元の checkout を使える (取得しない)
 include_guard(GLOBAL)
@@ -35,8 +35,8 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
 	GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-	#main (PR #34 まで。チェーンの台帳 portus/chain_host.hpp と、サービスどうしと利用者の確かめ portus/service_session.hpp を含む)
-	GIT_TAG 61f0b956ec16e26abea97fd47a8fe41c5d8ac524
+	#main (PR #38 まで。サービス間の接続は wire v4。チェーンの台帳 portus/chain_host.hpp と、サービスどうしと利用者の確かめ portus/service_session.hpp を含む)
+	GIT_TAG 32659970a4f9f148aab6de10033bbf2ea40adcc7
 	SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 
@@ -59,7 +59,7 @@ add_subdirectory("${PRAEFORMA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/la
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(celeritas
 	GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
-	GIT_TAG e8af1982a062bc1b41d443e94394db87e0f5804e)
+	GIT_TAG 5d125355e3b22c751a99a2fb29b551ed59417d58)
 FetchContent_MakeAvailable(celeritas)
 #契約の実行時は共有ライブラリなので、実行ファイルと同じフォルダに置く。無いと起動の時点で止まる
 set_target_properties(lorica_contracts PROPERTIES

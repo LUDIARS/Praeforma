@@ -12,9 +12,9 @@ DB の表は `praeforma-native migrate` か Node 版の `npm run migrate -w serv
 
 | 依存 | 用途 | 入手 |
 |---|---|---|
-| Portus `61f0b95` (`cpp/`) | HTTP サーバ・WebSocket・外向きの HTTP・PASETO の検証・チェーン・サービスどうしと利用者の確かめ | FetchContent (commit 固定、main) |
+| Portus `3265997` (`cpp/`) | HTTP サーバ・WebSocket・外向きの HTTP・PASETO の検証・チェーン・サービスどうしと利用者の確かめ | FetchContent (commit 固定、main) |
 | Lorica `bf6e494` | ハードニング・入力上限・契約 | FetchContent (commit 固定、Lapilli native と同じ)。Portus の `find_package(Lorica)` も満たす |
-| Celeritas `e8af198` | サービス間の接続 ([定義](../spec/interface/service-link.md)) | FetchContent (commit 固定、main)。Portus と Lorica は上の物を使う |
+| Celeritas `5d12535` | サービス間の接続 ([定義](../spec/interface/service-link.md)) | FetchContent (commit 固定、main)。Portus と Lorica は上の物を使う |
 | Lapilli `native` (`Lapilli::core`) | JS と同じ JSON の出力・数値変換・文字列操作 | `lib/lapilli` サブモジュール (Node 側と同じ commit)。one_shot は ON、crypto・net は OFF |
 | OpenSSL 3・libpq・ICU | — | システムのもの (`libssl-dev` / `libpq-dev` / `libicu-dev`)。突き合わせには PostgreSQL のサーバ (`initdb`・`pg_ctl`) も要る |
 
