@@ -33,7 +33,6 @@
 
 namespace link_test {
 
-using namespace std::chrono_literals;
 using pf::service_link::Code;
 using portus::Json;
 namespace sl = pf::service_link;
@@ -102,15 +101,16 @@ inline std::string unique_name(const std::string& service) {
 inline std::string encoded(const Json& value) { return portus::cbor_encode(value).bytes.value(); }
 
 inline bool wait_until(const std::function<bool()>& done) {
-	const auto end = std::chrono::steady_clock::now() + 60s;
+	const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(60);
 	while (!done()) {
 		if (std::chrono::steady_clock::now() > end) return false;
-		std::this_thread::sleep_for(5ms);
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	}
 	return true;
 }
 
 //Cernere の代役: 登録の一覧を配り、資格を出す (Cernere spec/interface/service-link.md)
+//Thread-safety: thread-safe (変わる値は mutex_ の中か atomic。作るのと消すのは 1 つのスレッドで行う)
 class FakeCernere {
 public:
 	struct Peer {
@@ -234,7 +234,7 @@ private:
 	//変わりが無くても、待ちの上限 (10 秒) より前に答える
 	void answer_waits() {
 		std::unique_lock lock(mutex_);
-		while (!stopped_.wait_for(lock, 3s, [this] { return stopping_; })) {
+		while (!stopped_.wait_for(lock, std::chrono::seconds(3), [this] { return stopping_; })) {
 			if (waiting_) waiting_->finish(encoded(Json::object()));
 			waiting_.reset();
 			if (subject_wait_) subject_wait_->finish(encoded(Json::object({ { "seq", static_cast<std::int64_t>(after_) }, { "revoked", Json::array() } })));
@@ -293,7 +293,7 @@ public:
 
 	celeritas::Answer call(std::uint16_t operation, const std::string& token, const Json& params, std::uint16_t version = 1, const std::string& subject = "") const {
 		return node_->peer({ .service = "praeforma" }).call({ .operation = operation, .contract_version = version, .service_auth = token, .subject_auth = subject,
-			.params = encoded(params) }, 60s);
+			.params = encoded(params) }, std::chrono::seconds(60));
 	}
 	//断られた番号。答えたなら 0、つながらなければ -1
 	int refusal(std::uint16_t operation, const std::string& token, const Json& params, std::uint16_t version = 1, const std::string& subject = "") const {
