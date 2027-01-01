@@ -10,7 +10,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/(?:\\.env\\.example|bootstrap\\.ts|env-cli\\.config\\.ts|package\\.json|tsconfig\\.json)$"
+      "pathPattern": "(^|/)server/(?:\\.env\\.example|bootstrap\\.ts|package\\.json|tsconfig\\.json)$"
     },
     {
       "pathPattern": "(^|/)server/scripts/(?:augur-npm\\.mjs|build-server\\.(?:mjs|d\\.mts)|db-init\\.ts|migrate\\.ts|pf-snapshot\\.ts|sqlite-to-postgres\\.ts|verify-dompurify-lock(?:\\.test)?\\.ts)$"

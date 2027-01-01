@@ -46,7 +46,7 @@
 | acceptance probe を Web 側 / Unity 側で実装 (= Step 9 残り) | runtime 側 from-scratch のため別フェーズ |
 | MinIO/S3 adapter 実装 | StubStorageSource を実 S3 adapter に差替 (v0.2) |
 | `praeforma` CLI 実装 | spec/cli.md ベース (v0.2) |
-| Notion/Google/Confluence token を Infisical に登録 | env-cli で各サイトの token 入れる |
+| Notion/Google/Confluence token を Infisical に登録 | Infisical の画面で各サイトの token を入れる |
 
 ## 優先度評価 (4 軸、 凍結解除後の中間時点)
 
