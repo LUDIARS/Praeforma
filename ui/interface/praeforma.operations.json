@@ -2644,6 +2644,109 @@
      "items"
     ]
    }
+  },
+  "revisions.moves": {
+   "level": "read",
+   "about": "指摘のうち、部品を動かす物。動かす前と後、シーンに反映できるか",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "project",
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "revision": {
+      "type": "integer"
+     },
+     "canApply": {
+      "type": "boolean"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "annotation": {
+         "type": "string"
+        },
+        "shot": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        },
+        "difference": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "ready",
+          "applied",
+          "blocked"
+         ]
+        },
+        "why": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "sceneRevision": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "appliedAt": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 の時刻"
+        }
+       },
+       "required": [
+        "annotation",
+        "shot",
+        "label",
+        "from",
+        "to",
+        "difference",
+        "state",
+        "why",
+        "sceneRevision",
+        "appliedAt"
+       ]
+      }
+     }
+    },
+    "required": [
+     "revision",
+     "canApply",
+     "items"
+    ]
+   }
   }
  }
 }

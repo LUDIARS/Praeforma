@@ -34,10 +34,11 @@ PF_WRITE_OPERATIONS=1 build-native/praeforma_native_test_declared_scenes   # 表
 
 | 段 | 操作 |
 |---|---|
-| `read` | `projects.list` `ux.show` `principles.list` `specs.list` `specs.show` `fragments.list` `scenes.services` `scenes.list` `scenes.show` `talk.show` `talk.proposals` |
+| `read` | `projects.list` `ux.show` `principles.list` `specs.list` `specs.show` `fragments.list` `scenes.services` `scenes.list` `scenes.show` `talk.show` `talk.proposals` `revisions.moves` |
 | `write` | `ux.stage.save` `ux.stage.move` `principles.save` `specs.follow` `specs.unfollow` |
 | `human` | `ux.stage.remove` `principles.adopt` `principles.reopen` `principles.retire` `principles.remove` |
 
+- 修正指摘の移動は、既存のプロジェクト閲覧権限と配置指摘の反映判定を使う。反映する操作ではない。画像・属性・反映者を返さず、現在の版、前後の値、差、反映済みかと理由だけを返す。
 - 会話の 2 操作は明示された `project` と対象を必須とし、既存の会話台帳を読む。会話の表示項目と提案の番号・採否だけを返す。採用・新規会話を実行しない。
 - その他の操作で `project` を省くと、見てよい中で最後に動いたプロジェクトになる。
 - 直す操作に `revision` を付けると、ほかの人が先に変えていた時に `changed_by_other` で断る。
