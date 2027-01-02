@@ -204,10 +204,7 @@ HttpReply get_conversation(const AppContext& app, RequestContext& ctx) {
 	const std::string pid = path_param(ctx, "pid");
 	http::require_role(*lease, pid, http::all_roles());
 	const std::string kind = http::query_param(ctx, "target_kind"), id = http::query_param(ctx, "target_id");
-	if (!routes::has_role(kTargetKinds, kind) || id.empty()) throw AppError::bad_request("target_required");
-	const auto conversation = find_conversation(*lease, pid, kind, id);
-	if (!conversation) return json_reply(Json{ { "conversation", nullptr }, { "messages", Json::array() } });
-	return json_reply(Json{ { "conversation", *conversation }, { "messages", select_messages(*lease, conversation->at("id").get<std::string>()) } });
+	return json_reply(read_conversation(*lease, pid, kind, id));
 }
 
 //最初の発話: 会話を (無ければ) 作って 1 往復
@@ -297,6 +294,13 @@ HttpReply apply_message(const AppContext& app, RequestContext& ctx) {
 	return json_reply(body, result.failed ? 207 : 200);
 }
 
+}
+
+Json read_conversation(Connection& db, const std::string& pid, const std::string& kind, const std::string& target_id) {
+	if (!routes::has_role(kTargetKinds, kind) || target_id.empty()) throw AppError::bad_request("target_required");
+	const auto conversation = find_conversation(db, pid, kind, target_id);
+	if (!conversation) return Json{ { "conversation", nullptr }, { "messages", Json::array() } };
+	return Json{ { "conversation", *conversation }, { "messages", select_messages(db, conversation->at("id").get<std::string>()) } };
 }
 
 std::vector<portus::RouteDef> conversation_routes(const AppContext& app) {

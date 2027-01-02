@@ -9,6 +9,7 @@ praeforma_native_sources(
 	src/pf/areas/a13_frontend/shapes.cpp
 	src/pf/areas/a13_frontend/site.cpp
 	src/pf/areas/a13_frontend/specs.cpp
+	src/pf/areas/a13_frontend/talk.cpp
 	src/pf/areas/a13_frontend/ux.cpp)
 praeforma_native_test(declared_scenes areas/13_scenes_tests.cpp)
 praeforma_native_test(declared_door areas/13_door_tests.cpp)

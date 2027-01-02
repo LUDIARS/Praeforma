@@ -6,5 +6,7 @@ praeforma_native_sources(
 	src/pf/areas/a06_conversations/conversations.cpp
 	src/pf/areas/a06_conversations/domain_proposals.cpp
 	src/pf/areas/a06_conversations/js_value.cpp
-	src/pf/areas/a06_conversations/prompt.cpp)
+	src/pf/areas/a06_conversations/prompt.cpp
+	src/pf/areas/a06_conversations/talk_view.cpp)
 praeforma_native_test(conversations areas/06_conversations_tests.cpp)
+praeforma_native_test(talk_view areas/06_talk_view_tests.cpp)

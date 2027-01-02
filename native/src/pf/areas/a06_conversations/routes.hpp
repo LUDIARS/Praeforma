@@ -10,6 +10,9 @@
 
 namespace pf::conversations {
 
+// 認可済み project の読取スナップショット。HTTP と MONAD 端から同じ保存処理を読む。
+lapilli::Json read_conversation(db::Connection& db, const std::string& pid, const std::string& kind, const std::string& target_id);
+
 ///api/projects/:pid/conversations (server/src/routes/conversations.ts)
 std::vector<portus::RouteDef> conversation_routes(const http::AppContext& app);
 ///api/projects/:pid/domain-proposals (server/src/routes/domain-proposals.ts)

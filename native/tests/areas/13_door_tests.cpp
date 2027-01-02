@@ -186,4 +186,30 @@ DB_TEST_CASE("口: 接続、回数、一覧、入力の形、1 回限り") {
 	CHECK_EQ(me.ask("close", Json{ { "session", "ui_none" } }).body["closed"], Json(false));
 }
 
+DB_TEST_CASE("会話: 同じ読取台帳、役割、提案の番号を保つ") {
+    const auto app = context(db, pf_test::database_url());
+    db.exec("INSERT INTO spec_conversations(id,project_id,target_kind,target_id,title,created_by) VALUES ('c1','p1','project','p1','会話','u1')");
+    db.exec(R"(INSERT INTO spec_messages(id,conversation_id,role,content,proposals,applied) VALUES ('msg1','c1','assistant','返事','[{"kind":"spec","title":"T","description":"D","applied":true}]'::jsonb,true))");
+    Door door(app, [] { return std::int64_t{ 1000 }; });
+    Screen me(door, "u1"), viewer(door, "u3"), other(door, "u2");
+    const Json target{ { "project", "p1" }, { "target_kind", "project" }, { "target_id", "p1" } };
+    const Json view = me.read("talk.show", target);
+    CHECK_EQ(view["conversation"]["id"], Json("c1"));
+    CHECK_EQ(view["messages"][0]["content"], Json("返事"));
+    CHECK(!view["messages"][0].contains("proposals"));
+    const Json proposals = me.read("talk.proposals", target);
+    CHECK_EQ(proposals["items"][0]["index"], Json(0));
+    CHECK_EQ(proposals["items"][0]["key"], Json("msg1:0"));
+    CHECK_EQ(proposals["items"][0]["applied"], Json(true));
+    CHECK_EQ(viewer.read("talk.proposals", target), proposals);
+    CHECK_EQ(viewer.read("talk.show", target), view);
+    CHECK_EQ(other.read("talk.proposals", target)["error"], Json("role_required"));
+    CHECK_EQ(me.act("talk.proposals", target)["error"], Json("operation_not_listed"));
+    Json absent = target;
+    absent["target_id"] = "missing";
+    CHECK(me.read("talk.show", absent)["conversation"].is_null());
+    CHECK(me.read("talk.proposals", absent)["items"].empty());
+    CHECK_EQ(me.read("talk.proposals", target), proposals);
+}
+
 PF_TEST_MAIN()
