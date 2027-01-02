@@ -56,7 +56,7 @@ bool Call::can_edit() { return std::ranges::find(kEditors, role_) != kEditors.en
 const std::vector<ScreenOperation>& screen_operations() {
 	static const std::vector<ScreenOperation> operations = [] {
 		std::vector<ScreenOperation> all;
-		for (auto part : { ux_operations(), spec_operations(), scene_operations() }) std::ranges::move(part, std::back_inserter(all));
+		for (auto part : { ux_operations(), spec_operations(), scene_operations(), talk_operations() }) std::ranges::move(part, std::back_inserter(all));
 		for (ScreenOperation& one : all) {
 			one.input_schema = expand_input(one.input, one.name);
 			one.output_schema = expand_shape(one.output, one.name);

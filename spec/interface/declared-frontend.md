@@ -34,10 +34,11 @@ PF_WRITE_OPERATIONS=1 build-native/praeforma_native_test_declared_scenes   # 表
 
 | 段 | 操作 |
 |---|---|
-| `read` | `projects.list` `ux.show` `principles.list` `specs.list` `specs.show` `fragments.list` `scenes.services` `scenes.list` `scenes.show` |
+| `read` | `projects.list` `ux.show` `principles.list` `specs.list` `specs.show` `fragments.list` `scenes.services` `scenes.list` `scenes.show` `talk.show` `talk.proposals` |
 | `write` | `ux.stage.save` `ux.stage.move` `principles.save` `specs.follow` `specs.unfollow` |
 | `human` | `ux.stage.remove` `principles.adopt` `principles.reopen` `principles.retire` `principles.remove` |
 
-- `project` を省くと、見てよい中で最後に動いたプロジェクトになる。
+- 会話の 2 操作は明示された `project` と対象を必須とし、既存の会話台帳を読む。会話の表示項目と提案の番号・採否だけを返す。採用・新規会話を実行しない。
+- その他の操作で `project` を省くと、見てよい中で最後に動いたプロジェクトになる。
 - 直す操作に `revision` を付けると、ほかの人が先に変えていた時に `changed_by_other` で断る。
 - 個人の画面 (Praeforma の外で動く画面) から、この口は使えない。使わせる時は、登録、許可、短い資格を先に作る。

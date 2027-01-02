@@ -457,7 +457,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "type": { "enum": ["object", "array", "string", "integer", "number", "boolean", ["array", "null"], ["string", "null"], ["integer", "null"], ["number", "null"], ["boolean", "null"]] },
+        "type": { "enum": ["object", "array", "string", "integer", "number", "boolean", ["object", "null"], ["array", "null"], ["string", "null"], ["integer", "null"], ["number", "null"], ["boolean", "null"]] },
         "description": { "type": "string" },
         "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/shape" } },
         "required": { "type": "array", "items": { "type": "string" } },

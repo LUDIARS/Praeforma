@@ -2456,6 +2456,194 @@
      "draw"
     ]
    }
+  },
+  "talk.show": {
+   "level": "read",
+   "about": "仕様を決める会話。相手 (プロジェクト、画面、部品、遷移) ごとに 1 つ",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "target_kind": {
+      "type": "string",
+      "enum": [
+       "project",
+       "domain",
+       "layout",
+       "object",
+       "transition"
+      ]
+     },
+     "target_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project",
+     "target_kind",
+     "target_id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "conversation": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "title": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "title"
+      ]
+     },
+     "messages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string",
+         "enum": [
+          "user",
+          "assistant",
+          "system"
+         ]
+        },
+        "content": {
+         "type": "string"
+        },
+        "applied": {
+         "type": "boolean"
+        },
+        "createdAt": {
+         "type": "string",
+         "description": "ISO 8601 の時刻"
+        }
+       },
+       "required": [
+        "id",
+        "role",
+        "content",
+        "applied",
+        "createdAt"
+       ]
+      }
+     }
+    },
+    "required": [
+     "conversation",
+     "messages"
+    ]
+   }
+  },
+  "talk.proposals": {
+   "level": "read",
+   "about": "AI の返事に付いた提案を、読める文で並べる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "target_kind": {
+      "type": "string",
+      "enum": [
+       "project",
+       "domain",
+       "layout",
+       "object",
+       "transition"
+      ]
+     },
+     "target_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project",
+     "target_kind",
+     "target_id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "conversation": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "index": {
+         "type": "integer"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "spec",
+          "transition",
+          "object"
+         ]
+        },
+        "title": {
+         "type": "string"
+        },
+        "detail": {
+         "type": "string"
+        },
+        "applied": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "key",
+        "message",
+        "index",
+        "kind",
+        "title",
+        "detail",
+        "applied"
+       ]
+      }
+     }
+    },
+    "required": [
+     "conversation",
+     "items"
+    ]
+   }
   }
  }
 }

@@ -63,6 +63,7 @@ Json operations_document();
 std::vector<ScreenOperation> ux_operations();
 std::vector<ScreenOperation> spec_operations();
 std::vector<ScreenOperation> scene_operations();
+std::vector<ScreenOperation> talk_operations();
 
 //--- 範囲で共有する物 ---
 //1 列目に JSON を返す問い合わせの全部の行 / 最初の行
