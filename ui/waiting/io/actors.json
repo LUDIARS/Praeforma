@@ -1,0 +1,66 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "actors",
+ "title": "アクター",
+ "about": "画面やゲームに出てくる人、物、部品です。",
+ "address": "#actors",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"actor-list","why":"登場する人や物と、どのドメインの物かを確かめる"}],
+ "parts": ["actor-list"],
+ "reads": [
+  {
+   "op": "actors.list",
+   "level": "read",
+   "about": "アクター。名前の順",
+   "route": "GET /api/projects/:project/objects",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].domainId": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["アクターはまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。","invalid_offset":"続きの場所が正しくありません。"},
+   "parts": ["actor-list"]
+  },
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].definitionValue": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["actor-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "actors.create",
+   "level": "write",
+   "about": "アクターを登録する",
+   "route": "POST /api/projects/:project/objects",
+   "input": {
+    "label": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "domain_id": {"type":"string","required":true,"from":["入力欄「ドメイン」"]},
+    "description": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","domain_required":"ドメインを 1 つ以上選んでください。","domain_not_available":"選んだドメインは、もう使えません。"},
+   "parts": ["actor-list"]
+  }
+ ],
+ "links": ["#project"]
+}

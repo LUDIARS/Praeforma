@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "screen-list",
+  "title": "画面の一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id", "name"] },
+  "reads": { "model": { "op": "flow.model", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.model.screens",
+      "key": "id",
+      "title": "{name}",
+      "empty": "画面はまだありません。",
+      "lines": ["部品 {widgets|count} 個、仕様 {requirements|count} 件", { "value": "ドメイン {domainName}", "when": { "path": "domainName", "empty": false } }],
+      "body": [{ "type": "link", "label": "部品と遷移を決める", "emit": { "event": "open", "with": { "id": "{id}", "name": "{name}" } } }]
+    },
+    {
+      "type": "form",
+      "title": "画面を足す",
+      "fields": [{ "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 }],
+      "submit": { "label": "足す", "op": "layouts.create", "input": { "project": "{$props.project}", "kind": "ui-2d" }, "done": "足しました。" }
+    }
+  ]
+}

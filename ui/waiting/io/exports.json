@@ -1,0 +1,31 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "exports",
+ "title": "書き出し",
+ "address": "#exports",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","kind":"spec"},
+ "needs": [{"part":"export-view","why":"設計を、ほかの道具や人へ渡せる文にする"}],
+ "parts": ["export-view"],
+ "reads": [
+  {
+   "op": "exports.text",
+   "level": "read",
+   "about": "書き出した文。流れ図、仕様書、仕様のまとまり、データの設計",
+   "route": "GET /api/projects/:project/export/:kind",
+   "planned": {"route":"GET /api/projects/:project/export/:kind","why":"流れ図と仕様書の口は、JSON ではなく文字をそのまま返す。ほかの 3 つは、今は画面が作っている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["flow","spec","spec-view","data-json","data-list"],"required":true,"from":["{$props.now}"]},
+    "group": {"type":"string","enum":["none","domain"],"required":false,"from":["{$state.group}"]}
+   },
+   "output": {"name":{"type":"string","text":"文字","required":true},"text":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["export-view"]
+  }
+ ],
+ "acts": [],
+ "links": ["#exports","#project"]
+}

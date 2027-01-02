@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "code-domains",
+  "title": "コードのドメイン",
+  "needs": [{ "part": "code-tie", "why": "設計のドメインが、コードのどこに当たるかをつなぐ" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "code-repo", "with": { "project": "{$state.project}" } },
+    { "type": "part", "part": "code-tie", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "ドメインの一覧へ戻る", "go": "domains", "with": { "project": "{$state.project}" } }
+  ]
+}

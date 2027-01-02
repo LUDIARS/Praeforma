@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "actors",
+  "title": "アクター",
+  "about": "画面やゲームに出てくる人、物、部品です。",
+  "needs": [{ "part": "actor-list", "why": "登場する人や物と、どのドメインの物かを確かめる" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "actor-list", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

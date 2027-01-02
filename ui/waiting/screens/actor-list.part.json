@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "actor-list",
+  "title": "アクターの一覧",
+  "props": { "project": { "type": "text" } },
+  "reads": {
+    "all": { "op": "actors.list", "input": { "project": "{$props.project}", "limit": 200 } },
+    "domains": { "op": "domains.list", "input": { "project": "{$props.project}" } }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{label}",
+      "empty": "アクターはまだありません。",
+      "lines": ["{description|or:説明はまだありません。}"],
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.domains.items",
+          "key": "id",
+          "title": "ドメイン: {name}",
+          "where": { "path": "id", "is": "{$up.domainId}" },
+          "lines": ["{definitionValue}"]
+        }
+      ]
+    },
+    { "type": "text", "value": "全部で {$reads.all.total} 件。出すのは 200 件までです。", "tone": "soft" },
+    {
+      "type": "fold",
+      "title": "アクターを登録する",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "label", "label": "名前", "input": "text", "required": true, "max": 200 },
+            {
+              "name": "domain_id",
+              "label": "ドメイン",
+              "input": "select",
+              "required": true,
+              "optionsFrom": { "from": "$reads.domains.items", "value": "{id}", "label": "{name}" }
+            },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 4000 }
+          ],
+          "submit": { "label": "登録する", "op": "actors.create", "input": { "project": "{$props.project}" }, "done": "登録しました。" }
+        }
+      ]
+    }
+  ]
+}

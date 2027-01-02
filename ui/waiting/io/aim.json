@@ -1,0 +1,132 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "aim",
+ "title": "UX の狙い",
+ "address": "#aim",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"aim-words","why":"だれに何を届ける企画かを、1 か所で読んで決める"},{"part":"constraint-list","why":"UX を考える時に守る条件を、並べて見る"}],
+ "parts": ["aim-words","constraint-list"],
+ "reads": [
+  {
+   "op": "aim.show",
+   "level": "read",
+   "about": "UX の狙い。価値の一文、ターゲット、遊ばれ方、感情、ゴール",
+   "route": "GET /api/projects/:project/ux-goal",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "definition.catchcopy": {"type":"string","text":"文字","required":true},
+    "definition.catchcopyOrigin": {"type":"string","text":"文字","required":true},
+    "definition.design": {"type":"string","text":"文字","required":true},
+    "definition.emotions": {"type":"string","text":"文字","required":true},
+    "definition.experience": {"type":"string","text":"文字","required":true},
+    "definition.goal": {"type":"string","text":"文字","required":true},
+    "definition.revision": {"type":"integer","text":"整数","required":true},
+    "definition.story": {"type":"string","text":"文字","required":true},
+    "definition.target": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["aim-words"]
+  },
+  {
+   "op": "constraints.list",
+   "level": "read",
+   "about": "企画、技術、運用などの制約",
+   "route": "GET /api/projects/:project/constraints",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "items[].detail": {"type":"string","text":"文字","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["planning","technical","other"],"text":"`planning` `technical` `other`","required":true},
+    "items[].revision": {"type":"integer","text":"整数","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["制約はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["constraint-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "aim.save",
+   "level": "write",
+   "about": "UX の狙いを書き直す。ほかの人が先に直していたら断る",
+   "route": "PUT /api/projects/:project/ux-goal",
+   "input": {
+    "catchcopy": {"type":"string","maxLength":80,"required":false,"from":["入力欄「目指す価値 (改行しない 1 文)」"]},
+    "target": {"type":"string","maxLength":20000,"required":false,"from":["入力欄「ターゲットユーザー」"]},
+    "story": {"type":"string","maxLength":20000,"required":false,"from":["入力欄「遊ばれ方、使われ方」"]},
+    "experience": {"type":"string","maxLength":20000,"required":true,"from":["入力欄「目指す体験」"]},
+    "emotions": {"type":"string","maxLength":20000,"required":false,"from":["入力欄「かかわる感情」"]},
+    "design": {"type":"string","maxLength":20000,"required":true,"from":["入力欄「体験の設計」"]},
+    "goal": {"type":"string","maxLength":20000,"required":true,"from":["入力欄「ゴール」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.aim.definition.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "ux_goal_revision_conflict": "ほかの人が先に UX の狙いを変えました。新しい中身を確かめてください。"
+   },
+   "note": "価値の一文は改行を受けない。だれが考えた文か (catchcopyOrigin は空、human、ai) は、サービスが決める。",
+   "parts": ["aim-words"]
+  },
+  {
+   "op": "constraints.update",
+   "level": "write",
+   "about": "制約を直す",
+   "route": "PUT /api/projects/:project/constraints/:id",
+   "input": {
+    "kind": {"type":"string","enum":["planning","technical","other"],"required":true,"from":["入力欄「種類」"]},
+    "title": {"type":"string","maxLength":80,"required":true,"from":["入力欄「見出し」"]},
+    "detail": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_constraint": "見出しは 1 行で 80 文字まで、説明は 4000 文字までです。",
+    "constraint_not_found": "この制約は見つかりません。",
+    "constraint_revision_conflict": "ほかの人が先にこの制約を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["constraint-list"]
+  },
+  {
+   "op": "constraints.remove",
+   "level": "human",
+   "about": "制約を消す。戻せない",
+   "route": "DELETE /api/projects/:project/constraints/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "constraint_not_found": "この制約は見つかりません。",
+    "constraint_revision_conflict": "ほかの人が先にこの制約を変えました。新しい中身を確かめてください。",
+    "expected_revision_required": "どの版を変えるのかが分かりません。読み直してください。"
+   },
+   "parts": ["constraint-list"]
+  }
+ ],
+ "links": ["#branches","#constraints","#domains","#project","#scenarios","#visuals","/ui/#ux?project={$state.project}"]
+}

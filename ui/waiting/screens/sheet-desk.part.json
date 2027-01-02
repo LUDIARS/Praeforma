@@ -1,0 +1,76 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sheet-desk",
+  "title": "企画概要書を作り直す、消す",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "gone": [] },
+  "reads": {
+    "one": { "op": "sheets.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } },
+    "visuals": { "op": "visuals.list", "input": { "project": "{$props.project}" } }
+  },
+  "words": { "vkind": { "key_visual": "キービジュアル", "concept_art": "コンセプトアート", "screenshot": "スクリーンショット" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": "自動の作り直しを止める",
+          "op": "sheets.auto",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "enabled": false },
+          "done": "止めました。",
+          "when": { "path": "$reads.one.sheet.autoUpdate", "is": true }
+        },
+        {
+          "type": "action",
+          "label": "自動で作り直す",
+          "op": "sheets.auto",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "enabled": true },
+          "confirm": "UX の狙い、仕様、画像が変わるたびに、AI が新しい版を作るようにします。そのたびに AI の使用量を使います。",
+          "done": "自動で作り直します。",
+          "when": { "path": "$reads.one.sheet.autoUpdate", "is": false }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "作り直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "visuals",
+              "label": "候補の画像 (6 枚まで)",
+              "input": "checks",
+              "blank": [],
+              "optionsFrom": { "from": "$reads.visuals.items", "value": "{id}", "label": "{label} ({kind|words:vkind})" },
+              "hint": "選ばなければ、前と同じ候補を使います。"
+            },
+            { "name": "instructions", "label": "作り直しで頼む事", "input": "textarea", "max": 2000 }
+          ],
+          "submit": {
+            "label": "AI に作り直させる",
+            "op": "sheets.make",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.sheet.revision}" },
+            "confirm": "UX の狙い、仕様の見出し、選んだ画像を AI に渡し、企画概要書を作らせます。数分から十数分かかり、AI の使用量を使います。新しい版になり、前の版も残ります。",
+            "done": "受け付けました。",
+            "screen": "/projects/{$props.project}?tab=concept-sheets"
+          }
+        }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "消す",
+      "op": "sheets.remove",
+      "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.sheet.revision}" },
+      "confirm": "「{$reads.one.sheet.design.title}」の企画概要書を、版 {$reads.one.sheet.latestRv} までの全部と一緒に消します。元には戻せません。",
+      "done": "消しました。",
+      "look": "danger",
+      "screen": "/projects/{$props.project}?tab=concept-sheets",
+      "emit": { "event": "gone" }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-add",
+  "title": "スプリントに断片を入れる",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "free": { "op": "sprints.unassigned", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "fold",
+      "title": "断片を入れる",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "fragmentIds",
+              "label": "入れる断片",
+              "input": "checks",
+              "required": true,
+              "optionsFrom": { "from": "$reads.free.items", "value": "{id}", "label": "{content|truncate:80}" }
+            }
+          ],
+          "submit": { "label": "入れる", "op": "sprints.add", "input": { "project": "{$props.project}", "id": "{$props.id}" }, "done": "入れました。" },
+          "when": { "path": "$reads.free.items", "empty": false }
+        },
+        { "type": "text", "value": "どのスプリントにも入っていない、未整理の断片はありません。", "tone": "soft", "when": { "path": "$reads.free.items", "empty": true } }
+      ]
+    }
+  ]
+}

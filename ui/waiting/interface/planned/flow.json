@@ -1,0 +1,23 @@
+{
+  "talk.proposals": {
+    "level": "read",
+    "about": "AI の返事に付いた提案を、読める文で並べる",
+    "route": "GET /api/projects/:project/conversations",
+    "why": "今の口の提案には、何番目かの番号が無い。仕様、遷移、部品で形も違い、画面が文にしている。",
+    "input": { "project": "text:40", "target_kind": "=project|domain|layout|object|transition", "target_id": "text" },
+    "output": {
+      "conversation": "text?",
+      "items": [{ "key": "text", "message": "text", "index": "integer", "kind": "=spec|transition|object", "title": "text", "detail": "text", "applied": "flag" }]
+    },
+    "errors": ["db_unavailable", "role_required", "target_required"]
+  },
+  "exports.text": {
+    "level": "read",
+    "about": "書き出した文。流れ図、仕様書、仕様のまとまり、データの設計",
+    "route": "GET /api/projects/:project/export/:kind",
+    "why": "流れ図と仕様書の口は、JSON ではなく文字をそのまま返す。ほかの 3 つは、今は画面が作っている。",
+    "input": { "project": "text:40", "kind": "=flow|spec|spec-view|data-json|data-list", "group?": "=none|domain" },
+    "output": { "name": "text", "text": "text" },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  }
+}

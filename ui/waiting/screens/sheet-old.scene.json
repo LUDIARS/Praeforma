@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sheet-old",
+  "title": "企画概要書の前の版",
+  "needs": [{ "part": "sheet-past", "why": "前の版で、何をどう伝えていたかを見返す" }],
+  "state": { "project": "", "id": "", "rv": "" },
+  "body": [
+    { "type": "part", "part": "sheet-past", "with": { "project": "{$state.project}", "id": "{$state.id}", "rv": "{$state.rv}" } },
+    { "type": "link", "label": "新しい版へ戻る", "go": "sheet", "with": { "project": "{$state.project}", "id": "{$state.id}" } }
+  ]
+}

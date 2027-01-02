@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "version-now",
+  "title": "今の版と、上げ方",
+  "props": { "project": { "type": "text" } },
+  "reads": { "log": { "op": "versions.list", "input": { "project": "{$props.project}" } } },
+  "body": [
+    { "type": "stat", "label": "仕様の版", "value": "{$reads.log.version}" },
+    { "type": "text", "value": "断片や仕様を足すと 3 つ目の数、体系化を反映すると 2 つ目の数、リリースを記録すると 1 つ目の数が上がります。", "tone": "soft" },
+    {
+      "type": "fold",
+      "title": "リリースを記録する",
+      "body": [
+        {
+          "type": "form",
+          "fields": [{ "name": "note", "label": "リリースの中身", "input": "textarea", "required": true, "max": 2000 }],
+          "submit": {
+            "label": "1 つ目の数を上げて記録する",
+            "op": "versions.release",
+            "input": { "project": "{$props.project}", "expectedRevision": "{$reads.log.head.revision}" },
+            "confirm": "今の仕様 (版 {$reads.log.version}) を、リリースとして記録します。配布はしません。記録は消せません。\n{$input.note}",
+            "done": "記録しました。",
+            "screen": "/projects/{$props.project}?tab=specs"
+          }
+        }
+      ],
+      "when": { "path": "$reads.log.canEdit", "is": true }
+    }
+  ]
+}

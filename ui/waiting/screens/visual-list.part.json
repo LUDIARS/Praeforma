@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "visual-list",
+  "title": "ビジュアルの一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "visuals.list", "input": { "project": "{$props.project}" } } },
+  "words": { "vkind": { "key_visual": "キービジュアル", "concept_art": "コンセプトアート", "screenshot": "スクリーンショット" } },
+  "body": [
+    { "type": "text", "value": "{$reads.all.items|count} 枚。{$reads.all.max} 枚まで登録できます。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{label}",
+      "group": { "by": "{kind}", "title": "{group|words:vkind} ({size})", "order": ["key_visual", "concept_art", "screenshot"] },
+      "empty": "画像はまだありません。",
+      "badges": [{ "value": "一押し", "tone": "accent", "when": { "path": "featured", "is": true } }],
+      "lines": [{ "value": "{note}", "when": { "path": "note", "empty": false } }, "{updatedAt|date}"],
+      "body": [{ "type": "link", "label": "画像を見る、直す", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    { "type": "link", "label": "画像を登録する (今までの画面)", "screen": "/projects/{$props.project}?tab=visuals", "when": { "path": "$reads.all.canEdit", "is": true } }
+  ]
+}

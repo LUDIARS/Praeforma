@@ -1,0 +1,75 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "handoff",
+ "title": "実装の依頼",
+ "address": "#handoff",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","kind":"","id":"","name":""},
+ "needs": [{"part":"handoff-list","why":"頼んだ実装が終わったか、失敗していないかを知る"}],
+ "parts": ["handoff-list","handoff-send"],
+ "reads": [
+  {
+   "op": "handoff.list",
+   "level": "read",
+   "about": "AI に頼んだ実装の進み",
+   "route": "GET /api/projects/:project/cc/status",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "configured": {"type":"boolean","text":"真偽","required":true},
+    "links[].ccId": {"type":"string","text":"文字","required":true},
+    "links[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "links[].id": {"type":"string","text":"文字","required":true},
+    "links[].lastSyncedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "links[].status": {"type":"string","enum":["queued","running","done","failed"],"text":"`queued` `running` `done` `failed`","required":true},
+    "links[].targetKind": {"type":"string","enum":["spec","layout","transition"],"text":"`spec` `layout` `transition`","required":true}
+   },
+   "empty": ["頼んだ実装はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["handoff-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "handoff.send",
+   "level": "human",
+   "about": "画面か遷移の実装を、AI の作業として頼む",
+   "route": "POST /api/projects/:project/cc/send",
+   "input": {
+    "note": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「相手に伝える事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["spec","layout","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "target_not_found": "相手が見つかりません。",
+    "anatomia_domain_required": "先に、ドメインをコードのドメインにつないでください。",
+    "cc_unconfigured": "頼む先が、サーバに設定されていません。",
+    "cc_unreachable": "頼む先につながりません。",
+    "cc_failed": "頼む先が断りました。",
+    "cc_bad_payload": "頼む先の返事が読めませんでした。",
+    "cc_template_required": "頼み方の型が、サーバに設定されていません。",
+    "cc_prompt_too_long": "伝える事が長すぎます。"
+   },
+   "parts": ["handoff-send"]
+  },
+  {
+   "op": "handoff.sync",
+   "level": "write",
+   "about": "頼んだ作業の進みを、相手に聞き直す",
+   "route": "POST /api/projects/:project/cc/sync",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": false,
+   "output": {"updated":{"type":"integer","text":"整数","required":true}},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","cc_unconfigured":"頼む先が、サーバに設定されていません。"},
+   "parts": ["handoff-list"]
+  }
+ ],
+ "links": ["#flow","#project"]
+}

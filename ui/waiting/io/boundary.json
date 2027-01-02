@@ -1,0 +1,124 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "boundary",
+ "title": "境界を直す",
+ "address": "#boundary",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","scenario":"","id":""},
+ "needs": [{"part":"boundary-desk","why":"AI の案のままでは合わない区切りを、人の言葉で直す"}],
+ "parts": ["boundary-desk"],
+ "reads": [
+  {
+   "op": "boundaries.drafts",
+   "level": "read",
+   "about": "境界の案を直している途中の物",
+   "route": "GET /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft",
+   "planned": {"route":"GET /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft","why":"直している途中の境界は、今は画面のメモリにだけある。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.scenario}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}
+   },
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].classification": {"type":"string","enum":["core","supporting","generic"],"text":"`core` `supporting` `generic`","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].in_scope": {"type":"string","text":"文字","required":true},
+    "items[].interactions": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].out_of_scope": {"type":"string","text":"文字","required":true},
+    "items[].responsibility": {"type":"string","text":"文字","required":true},
+    "items[].rules": {"type":"string","text":"文字","required":true},
+    "items[].ubiquitous_language": {"type":"string","text":"文字","required":true},
+    "items[].useCases": {"type":"array","text":"文字の並び","required":true},
+    "proposal.name": {"type":"string","text":"文字","required":true},
+    "proposal.purpose": {"type":"string","text":"文字","required":true},
+    "proposal.revision": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["境界がありません。1 つ以上足してください。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","ux_scenario_not_found":"このシナリオは見つかりません。","ux_boundary_proposal_not_found":"この境界の案は見つかりません。"},
+   "parts": ["boundary-desk"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "boundaries.draft",
+   "level": "write",
+   "about": "直している途中の境界を、足すか直す。並びは 1 行に 1 つ書く",
+   "route": "PUT /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft",
+   "planned": {"route":"PUT /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft","why":"上と同じ。"},
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "classification": {"type":"string","enum":["core","supporting","generic"],"required":true,"from":["入力欄「分類」"]},
+    "responsibility": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「する事」"]},
+    "in_scope": {"type":"string","maxLength":8000,"required":false,"from":["入力欄「中に入る物」"]},
+    "out_of_scope": {"type":"string","maxLength":8000,"required":false,"from":["入力欄「外に置く物」"]},
+    "rules": {"type":"string","maxLength":8000,"required":false,"from":["入力欄「決まり」"]},
+    "ubiquitous_language": {"type":"string","maxLength":8000,"required":false,"from":["入力欄「共通の言葉」"]},
+    "interactions": {"type":"string","maxLength":8000,"required":false,"from":["入力欄「ほかとのやり取り」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.scenario}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "boundary": {"type":"string","required":false,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "ux_scenario_not_found": "このシナリオは見つかりません。",
+    "ux_boundary_proposal_not_found": "この境界の案は見つかりません。"
+   },
+   "parts": ["boundary-desk"]
+  },
+  {
+   "op": "boundaries.drop",
+   "level": "write",
+   "about": "直している途中の境界を 1 つ外す",
+   "route": "DELETE /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft/:boundary",
+   "planned": {"route":"DELETE /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft/:boundary","why":"上と同じ。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.scenario}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "boundary": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","ux_scenario_not_found":"このシナリオは見つかりません。","ux_boundary_proposal_not_found":"この境界の案は見つかりません。"},
+   "parts": ["boundary-desk"]
+  },
+  {
+   "op": "boundaries.settle",
+   "level": "human",
+   "about": "直した境界で決める。決め直せない",
+   "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/decisions",
+   "planned": {"route":"POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/decisions","why":"今の口は、境界の並びを画面から受ける。途中の物をサービスが持てば、番号だけで決められる。"},
+   "input": {
+    "action": {"type":"string","enum":["revise","split","merge"],"required":true,"from":["入力欄「決め方」"]},
+    "rationale": {"type":"string","maxLength":8000,"required":true,"from":["入力欄「そう決めた訳」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.scenario}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expected_proposal_revision": {"type":"integer","required":true,"from":["{$reads.draft.proposal.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "ux_scenario_not_found": "このシナリオは見つかりません。",
+    "ux_boundary_proposal_not_found": "この境界の案は見つかりません。",
+    "ux_boundary_proposal_revision_conflict": "この案は、もう変わっています。読み直してください。",
+    "ux_analysis_stale": "案を作った後に、シナリオが変わりました。案を作り直してください。",
+    "decision_boundary_reference_mismatch": "境界の名前が重なっているか、使う場面が合いません。",
+    "ux_boundary_already_decided": "この案は、もう決まっています。"
+   },
+   "parts": ["boundary-desk"]
+  }
+ ],
+ "links": ["#boundaries"]
+}

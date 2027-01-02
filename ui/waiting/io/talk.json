@@ -1,0 +1,138 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "talk",
+ "title": "仕様の会話",
+ "address": "#talk",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","kind":"project","id":"project","name":""},
+ "needs": [{"part":"talk-log","why":"画面や遷移の細かい所を、話しながら決める"},{"part":"talk-ideas","why":"話の中で出た仕様や遷移を、確かめて登録する"}],
+ "parts": ["talk-ideas","talk-log"],
+ "reads": [
+  {
+   "op": "talk.show",
+   "level": "read",
+   "about": "仕様を決める会話。相手 (プロジェクト、画面、部品、遷移) ごとに 1 つ",
+   "route": "GET /api/projects/:project/conversations",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["project","domain","layout","object","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "output": {
+    "conversation": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "conversation.id": {"type":"string","text":"文字","required":false},
+    "messages[].content": {"type":"string","text":"文字","required":true},
+    "messages[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "messages[].id": {"type":"string","text":"文字","required":true},
+    "messages[].role": {"type":"string","enum":["user","assistant","system"],"text":"`user` `assistant` `system`","required":true}
+   },
+   "empty": ["まだ話していません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","target_required":"話す相手を選んでください。"},
+   "parts": ["talk-log"]
+  },
+  {
+   "op": "talk.proposals",
+   "level": "read",
+   "about": "AI の返事に付いた提案を、読める文で並べる",
+   "route": "GET /api/projects/:project/conversations",
+   "planned": {"route":"GET /api/projects/:project/conversations","why":"今の口の提案には、何番目かの番号が無い。仕様、遷移、部品で形も違い、画面が文にしている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["project","domain","layout","object","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "output": {
+    "conversation": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].applied": {"type":"boolean","text":"真偽","required":true},
+    "items[].detail": {"type":"string","text":"文字","required":true},
+    "items[].index": {"type":"integer","text":"整数","required":true},
+    "items[].key": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["spec","transition","object"],"text":"`spec` `transition` `object`","required":true},
+    "items[].message": {"type":"string","text":"文字","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["提案はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","target_required":"話す相手を選んでください。"},
+   "parts": ["talk-ideas"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "talk.start",
+   "level": "human",
+   "about": "会話を始め、AI に返事を書かせる",
+   "route": "POST /api/projects/:project/conversations",
+   "input": {
+    "message": {"type":"string","maxLength":8000,"required":true,"from":["入力欄「聞く事、頼む事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["project","domain","layout","object","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "target_required": "話す相手を選んでください。",
+    "llm_unavailable": "AI を呼べませんでした。",
+    "llm_failed": "AI が途中で止まりました。",
+    "llm_timeout": "AI の返事が、時間の中に来ませんでした。",
+    "llm_no_json": "AI の返事が読めませんでした。もう一度行ってください。",
+    "llm_bad_json": "AI の返事が読めませんでした。もう一度行ってください。"
+   },
+   "parts": ["talk-log"]
+  },
+  {
+   "op": "talk.send",
+   "level": "human",
+   "about": "会話の続きを送り、AI に返事を書かせる",
+   "route": "POST /api/projects/:project/conversations/:conversation/messages",
+   "input": {
+    "message": {"type":"string","maxLength":8000,"required":true,"from":["入力欄「聞く事、頼む事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "conversation": {"type":"string","maxLength":40,"required":true,"from":["{$reads.talk.conversation.id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "conversation_not_found": "この会話は見つかりません。",
+    "llm_unavailable": "AI を呼べませんでした。",
+    "llm_failed": "AI が途中で止まりました。",
+    "llm_timeout": "AI の返事が、時間の中に来ませんでした。",
+    "llm_no_json": "AI の返事が読めませんでした。もう一度行ってください。",
+    "llm_bad_json": "AI の返事が読めませんでした。もう一度行ってください。"
+   },
+   "parts": ["talk-log"]
+  },
+  {
+   "op": "talk.apply",
+   "level": "human",
+   "about": "AI の提案を、仕様、遷移、部品として登録する",
+   "route": "POST /api/projects/:project/conversations/:conversation/messages/:message/apply",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "conversation": {"type":"string","maxLength":40,"required":true,"from":["{$reads.ideas.conversation}"]},
+    "message": {"type":"string","maxLength":40,"required":true,"from":["{message}"]},
+    "indices": {"type":"array","items":{"type":"integer"},"required":true,"from":["[\"{index}\"]"]}
+   },
+   "confirm": true,
+   "output": {"failed":{"type":["object","null"],"text":"組 (空あり)","required":true},"failed.error":{"type":"string","text":"文字","required":false}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "conversation_not_found": "この会話は見つかりません。",
+    "message_not_found": "この返事は見つかりません。",
+    "not_assistant_message": "AI の返事だけを登録できます。"
+   },
+   "note": "1 つずつの失敗は、断りではなく failed に入る。",
+   "parts": ["talk-ideas"]
+  }
+ ],
+ "links": ["#flow","#project"]
+}

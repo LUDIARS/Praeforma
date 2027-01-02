@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "talk",
+  "title": "仕様の会話",
+  "needs": [{ "part": "talk-log", "why": "画面や遷移の細かい所を、話しながら決める" }, { "part": "talk-ideas", "why": "話の中で出た仕様や遷移を、確かめて登録する" }],
+  "state": { "project": "", "kind": "project", "id": "project", "name": "" },
+  "body": [
+    { "type": "part", "part": "talk-log", "with": { "project": "{$state.project}", "kind": "{$state.kind}", "id": "{$state.id}", "name": "{$state.name}" } },
+    {
+      "type": "section",
+      "title": "AI の提案",
+      "body": [{ "type": "part", "part": "talk-ideas", "with": { "project": "{$state.project}", "kind": "{$state.kind}", "id": "{$state.id}" } }]
+    },
+    { "type": "link", "label": "画面と遷移へ戻る", "go": "flow", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

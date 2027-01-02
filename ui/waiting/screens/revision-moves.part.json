@@ -1,0 +1,42 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "revision-moves",
+  "title": "動かした部品",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "moves": { "op": "revisions.moves", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "move": { "ready": "反映できる", "applied": "反映した", "blocked": "反映できない" }, "moveTone": { "ready": "accent", "applied": "good", "blocked": "soft" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.moves.items",
+      "key": "annotation",
+      "title": "{label}",
+      "empty": "部品を動かす指摘はありません。",
+      "badges": [{ "value": "{state|words:move}", "tone": "{state|words:moveTone}" }],
+      "lines": [
+        "{from} から {to} へ ({difference})",
+        { "value": "{why}", "when": { "path": "why", "empty": false } },
+        { "value": "{appliedAt|datetime} にシーンへ反映しました。", "when": { "path": "appliedAt", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "action",
+          "label": "シーンに反映する",
+          "op": "revisions.apply",
+          "input": {
+            "project": "{$props.project}",
+            "id": "{$props.id}",
+            "annotation": "{annotation}",
+            "expectedRevision": "{$reads.moves.revision}",
+            "expectedSceneRevision": "{sceneRevision}"
+          },
+          "confirm": "部品「{label}」を、{to} へ動かします。シーンの今の位置は上書きされます。",
+          "done": "シーンに反映しました。",
+          "screen": "/projects/{$props.project}?tab=revision-tasks",
+          "when": [{ "path": "state", "is": "ready" }, { "path": "$reads.moves.canApply", "is": true }]
+        }
+      ]
+    }
+  ]
+}

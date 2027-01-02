@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "data-set",
+  "title": "データの集まりの中身",
+  "needs": [{ "part": "data-set-body", "why": "1 つずつの項目の型、保存先、読める人を決める" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "data-set-body", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "link", "label": "データ設計へ戻る", "go": "data", "with": { "project": "{$state.project}" } }
+  ]
+}

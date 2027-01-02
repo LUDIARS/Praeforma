@@ -1,0 +1,37 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "spec-map",
+ "title": "仕様のまとまり",
+ "address": "#spec-map",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"spec-groups","why":"仕様の偏りと抜けを、状態や優先度のまとまりで見つける"}],
+ "parts": ["spec-groups"],
+ "reads": [
+  {
+   "op": "specs.find",
+   "level": "read",
+   "about": "体系の仕様を、計測と契約まで含めて読む",
+   "route": "GET /api/projects/:project/specs",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].category": {"type":"string","enum":["behavior","appearance","data","interaction"],"text":"`behavior` `appearance` `data` `interaction`","required":true},
+    "items[].code": {"type":"string","text":"文字","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].priority": {"type":"string","enum":["must","should","could","wont"],"text":"`must` `should` `could` `wont`","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].status": {"type":"string","enum":["draft","review","approved","obsolete"],"text":"`draft` `review` `approved` `obsolete`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].version": {"type":"integer","text":"整数","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまる仕様はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。","invalid_offset":"続きの場所が正しくありません。"},
+   "parts": ["spec-groups"]
+  }
+ ],
+ "acts": [],
+ "links": ["#exports","#project"]
+}

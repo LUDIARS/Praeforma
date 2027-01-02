@@ -1,0 +1,104 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "evidence-list",
+  "title": "証拠",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "scenarios.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "state": { "on": "scenario" },
+  "words": { "ekind": { "implementation": "実装", "test": "テスト", "anatomia": "コード解析", "manual": "人が確かめた" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.one.workspace.evidence",
+      "key": "id",
+      "title": "{sourceRef}",
+      "empty": "証拠はまだありません。",
+      "badges": [{ "value": "{kind|words:ekind}" }, { "value": "確かめ直しが要る", "tone": "warn", "when": { "path": "isStale", "is": true } }],
+      "lines": ["{sourceProjectKey} の {sourceRevision}、状態 {status}", "{recordedAt|datetime}"]
+    },
+    {
+      "type": "fold",
+      "title": "証拠を残す",
+      "body": [
+        { "type": "filter", "state": "on", "label": "何に対する証拠か", "options": [{ "value": "scenario", "label": "シナリオの全体" }, { "value": "use_case", "label": "使う場面" }] },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "value": "implementation",
+              "options": [{ "value": "implementation", "label": "実装" }, { "value": "test", "label": "テスト" }, { "value": "manual", "label": "人が確かめた" }]
+            },
+            { "name": "sourceProjectKey", "label": "出どころのプロジェクト", "input": "text", "required": true, "max": 100 },
+            { "name": "sourceRevision", "label": "コードか仕様の版", "input": "text", "required": true, "max": 500 },
+            { "name": "sourceRef", "label": "動かない指し方", "input": "text", "required": true, "max": 2000, "hint": "ファイルの道、テストの番号、URL など。" },
+            { "name": "status", "label": "状態", "input": "text", "required": true, "max": 100, "value": "candidate" }
+          ],
+          "submit": {
+            "label": "残す",
+            "op": "evidence.add",
+            "input": {
+              "project": "{$props.project}",
+              "scenario": "{$props.id}",
+              "targetKind": "scenario",
+              "expectedScenarioRevision": "{$reads.one.workspace.scenario.revision}",
+              "targetId": "{$props.id}"
+            },
+            "done": "残しました。"
+          },
+          "when": { "path": "$state.on", "is": "scenario" }
+        },
+        {
+          "type": "list",
+          "from": "$reads.one.workspace.useCases",
+          "key": "id",
+          "title": "{title}",
+          "when": { "path": "$state.on", "is": "use_case" },
+          "empty": "使う場面がまだありません。",
+          "body": [
+            {
+              "type": "fold",
+              "title": "この場面の証拠を残す",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "label": "種類",
+                      "input": "select",
+                      "required": true,
+                      "value": "implementation",
+                      "options": [{ "value": "implementation", "label": "実装" }, { "value": "test", "label": "テスト" }, { "value": "manual", "label": "人が確かめた" }]
+                    },
+                    { "name": "sourceProjectKey", "label": "出どころのプロジェクト", "input": "text", "required": true, "max": 100 },
+                    { "name": "sourceRevision", "label": "コードか仕様の版", "input": "text", "required": true, "max": 500 },
+                    { "name": "sourceRef", "label": "動かない指し方", "input": "text", "required": true, "max": 2000 },
+                    { "name": "status", "label": "状態", "input": "text", "required": true, "max": 100, "value": "candidate" }
+                  ],
+                  "submit": {
+                    "label": "残す",
+                    "op": "evidence.add",
+                    "input": {
+                      "project": "{$props.project}",
+                      "scenario": "{$props.id}",
+                      "targetKind": "use_case",
+                      "targetId": "{id}",
+                      "expectedScenarioRevision": "{$reads.one.workspace.scenario.revision}",
+                      "expectedUseCaseRevision": "{revision}"
+                    },
+                    "done": "残しました。"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

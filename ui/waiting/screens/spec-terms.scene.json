@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spec-terms",
+  "title": "仕様の計測と契約",
+  "needs": [{ "part": "spec-body", "why": "仕様の本文と条件を読む" }, { "part": "spec-measures", "why": "何で測り、何を満たせば報酬になるかを決める" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "spec-body", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "part", "part": "spec-measures", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "link", "label": "原則との関係を見る", "screen": "/ui/#spec?project={$state.project}&id={$state.id}" },
+    { "type": "link", "label": "体系へ戻る", "go": "spec-book", "with": { "project": "{$state.project}" } }
+  ]
+}

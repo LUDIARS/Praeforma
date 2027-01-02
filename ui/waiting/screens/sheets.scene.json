@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sheets",
+  "title": "企画概要書",
+  "about": "企画を 1 枚で伝える紙です。",
+  "needs": [{ "part": "sheet-progress", "why": "頼んだ作成が進んでいるか、止まっていないかを知る" }, { "part": "sheet-list", "why": "企画を 1 枚で伝える紙を選ぶ、作る" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "sheet-progress", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "sheet-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "sheet", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "aim.show": {
+    "level": "read",
+    "about": "UX の狙い。価値の一文、ターゲット、遊ばれ方、感情、ゴール",
+    "route": "GET /api/projects/:project/ux-goal",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "definition": {
+        "experience": "text",
+        "design": "text",
+        "goal": "text",
+        "story": "text",
+        "emotions": "text",
+        "catchcopy": "text",
+        "catchcopyOrigin": "text",
+        "target": "text",
+        "revision": "integer"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "aim.save": {
+    "level": "write",
+    "about": "UX の狙いを書き直す。ほかの人が先に直していたら断る",
+    "route": "PUT /api/projects/:project/ux-goal",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": {
+      "project": "text:40",
+      "expectedRevision": "integer",
+      "experience": "text:20000",
+      "design": "text:20000",
+      "goal": "text:20000",
+      "story?": "text:20000",
+      "emotions?": "text:20000",
+      "catchcopy?": "text:80",
+      "target?": "text:20000"
+    },
+    "output": {
+      "definition": {
+        "experience": "text",
+        "design": "text",
+        "goal": "text",
+        "story": "text",
+        "emotions": "text",
+        "catchcopy": "text",
+        "catchcopyOrigin": "text",
+        "target": "text",
+        "revision": "integer"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "project_not_found", "ux_goal_revision_conflict"],
+    "note": "価値の一文は改行を受けない。だれが考えた文か (catchcopyOrigin は空、human、ai) は、サービスが決める。"
+  },
+  "constraints.list": {
+    "level": "read",
+    "about": "企画、技術、運用などの制約",
+    "route": "GET /api/projects/:project/constraints",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "canEdit": "flag",
+      "items": [{ "id": "text", "kind": "=planning|technical|other", "title": "text", "detail": "text", "revision": "integer", "createdAt": "iso", "updatedAt": "iso" }]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "constraints.create": {
+    "level": "write",
+    "about": "制約を足す。1 つのプロジェクトに 200 件まで",
+    "route": "POST /api/projects/:project/constraints",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40", "kind": "=planning|technical|other", "title": "text:80", "detail?": "text:4000" },
+    "output": { "constraint": { "id": "text", "kind": "=planning|technical|other", "title": "text", "detail": "text", "revision": "integer", "createdAt": "iso", "updatedAt": "iso" } },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_constraint", "constraint_limit_reached"]
+  },
+  "constraints.update": {
+    "level": "write",
+    "about": "制約を直す",
+    "route": "PUT /api/projects/:project/constraints/:id",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "kind": "=planning|technical|other", "title": "text:80", "detail?": "text:4000", "expectedRevision": "integer" },
+    "output": { "constraint": { "id": "text", "kind": "=planning|technical|other", "title": "text", "detail": "text", "revision": "integer", "createdAt": "iso", "updatedAt": "iso" } },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_constraint", "constraint_not_found", "constraint_revision_conflict"]
+  },
+  "constraints.remove": {
+    "level": "human",
+    "about": "制約を消す。戻せない",
+    "route": "DELETE /api/projects/:project/constraints/:id",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "expectedRevision": "integer" },
+    "output": { "deleted": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "constraint_not_found", "constraint_revision_conflict", "expected_revision_required"]
+  },
+  "visuals.list": {
+    "level": "read",
+    "about": "登録した画像の名前と種類。画像そのものは入らない",
+    "route": "GET /api/projects/:project/visuals",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "canEdit": "flag",
+      "max": "integer",
+      "items": [
+        {
+          "id": "text",
+          "kind": "=key_visual|concept_art|screenshot",
+          "label": "text",
+          "note": "text",
+          "featured": "flag",
+          "mimeType": "=image/png|image/jpeg|image/webp",
+          "byteSize": "integer",
+          "digest": "text",
+          "revision": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "visuals.show": {
+    "level": "read",
+    "about": "画像 1 枚。画像そのものも入る",
+    "route": "GET /api/projects/:project/visuals/:id",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "visual": {
+        "id": "text",
+        "kind": "=key_visual|concept_art|screenshot",
+        "label": "text",
+        "note": "text",
+        "featured": "flag",
+        "mimeType": "=image/png|image/jpeg|image/webp",
+        "byteSize": "integer",
+        "digest": "text",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso",
+        "dataUrl": "text"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "visual_not_found"]
+  },
+  "visuals.update": {
+    "level": "write",
+    "about": "画像の名前、種類、メモ、一押しの印を直す",
+    "route": "PUT /api/projects/:project/visuals/:id",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "kind": "=key_visual|concept_art|screenshot",
+      "label": "text:60",
+      "note?": "text:1000",
+      "featured": "flag",
+      "expectedRevision": "integer"
+    },
+    "output": {
+      "visual": {
+        "id": "text",
+        "kind": "=key_visual|concept_art|screenshot",
+        "label": "text",
+        "note": "text",
+        "featured": "flag",
+        "mimeType": "=image/png|image/jpeg|image/webp",
+        "byteSize": "integer",
+        "digest": "text",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_visual", "visual_not_found", "visual_revision_conflict"]
+  },
+  "visuals.remove": {
+    "level": "human",
+    "about": "画像を消す。企画概要書の前の版で使った物は、その版のために残る",
+    "route": "DELETE /api/projects/:project/visuals/:id",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "expectedRevision": "integer" },
+    "output": { "deleted": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "visual_not_found", "visual_revision_conflict", "expected_revision_required"]
+  }
+}

@@ -1,0 +1,49 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "flow",
+ "title": "画面と遷移",
+ "about": "画面に部品を仮に置き、行き先を付けて、会話で仕様を育てます。",
+ "address": "#flow",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"screen-list","why":"作る画面の全部を並べ、部品と行き先を決めに行く"}],
+ "parts": ["screen-list"],
+ "reads": [
+  {
+   "op": "flow.model",
+   "level": "read",
+   "about": "画面、画面の中の部品、遷移をまとめた物",
+   "route": "GET /api/projects/:project/export/model.json",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "screens[].domainName": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "screens[].id": {"type":"string","text":"文字","required":true},
+    "screens[].name": {"type":"string","text":"文字","required":true},
+    "screens[].requirements": {"type":"array","text":"並び","required":true},
+    "screens[].widgets": {"type":"array","text":"並び","required":true}
+   },
+   "empty": ["画面はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["screen-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "layouts.create",
+   "level": "write",
+   "about": "シーンを登録する。解析で見つけた候補から登録する時は、その番号も渡す",
+   "route": "POST /api/projects/:project/layouts",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["world-3d","world-2d","ui-2d"],"required":false,"from":["ui-2d"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","anatomia_scene_already_registered":"このシーンは、もう登録されています。"},
+   "parts": ["screen-list"]
+  }
+ ],
+ "links": ["#code-domains","#exports","#flow-screen","#map","#project","#talk"]
+}

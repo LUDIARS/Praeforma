@@ -1,0 +1,88 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "map-scene",
+  "title": "選んだシーン",
+  "props": { "project": { "type": "text" }, "id": { "type": "text", "default": "" } },
+  "emits": { "pick": ["id"], "spec": ["id"] },
+  "reads": { "map": { "op": "map.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "statusTone": { "draft": "soft", "review": "warn", "approved": "good", "obsolete": "soft" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "lkind": { "ui-2d": "UI (2D)", "world-2d": "ワールド (2D)", "world-3d": "ワールド (3D)", "screen": "画面" },
+    "trigger": { "tap": "押す", "submit": "送る", "timeout": "時間が来る" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.map.scenes",
+      "key": "id",
+      "title": "{name}",
+      "when": { "path": "$props.id", "empty": false },
+      "where": { "path": "id", "is": "{$props.id}" },
+      "badges": [
+        { "value": "{kind|words:lkind}" },
+        { "value": "初めのシーン", "tone": "accent", "when": { "path": "isDefault", "is": true } },
+        { "value": "コードから取り込んだ", "when": { "path": "imported", "is": true } }
+      ],
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }, "ここへ来る道 {incomingCount} 本"],
+      "body": [
+        {
+          "type": "section",
+          "title": "行き先",
+          "body": [
+            {
+              "type": "list",
+              "from": "outgoing",
+              "key": "id",
+              "title": "{toName}",
+              "empty": "行き先はまだありません。",
+              "lines": [
+                "きっかけ: {trigger|words:trigger}",
+                { "value": "{label}", "when": { "path": "label", "empty": false } },
+                { "value": "条件: {condition}", "when": { "path": "condition", "empty": false } }
+              ],
+              "body": [{ "type": "link", "label": "このシーンを見る", "emit": { "event": "pick", "with": { "id": "{toLayoutId}" } } }]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "置いた仕様",
+          "body": [
+            {
+              "type": "list",
+              "from": "specs",
+              "key": "id",
+              "title": "{code} {title}",
+              "empty": "仕様はまだ置いていません。",
+              "badges": [
+                { "value": "{status|words:status}", "tone": "{status|words:statusTone}" },
+                { "value": "{priority|words:priority}" },
+                { "value": "アクターから", "when": { "path": "via", "is": "actor" } }
+              ],
+              "body": [{ "type": "link", "label": "仕様を開く", "emit": { "event": "spec", "with": { "id": "{id}" } } }]
+            }
+          ]
+        },
+        { "type": "link", "label": "シーンエディタで開く", "screen": "/projects/{$props.project}/layouts/{id}" }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "どのシーンにも置いていない仕様 ({$reads.map.unplacedSpecs|count})",
+      "when": { "path": "$reads.map.unplacedSpecs", "empty": false },
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.map.unplacedSpecs",
+          "key": "id",
+          "title": "{code} {title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }, { "value": "{priority|words:priority}" }],
+          "body": [{ "type": "link", "label": "仕様を開く", "emit": { "event": "spec", "with": { "id": "{id}" } } }]
+        }
+      ]
+    }
+  ]
+}

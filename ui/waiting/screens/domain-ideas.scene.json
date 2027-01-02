@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "domain-ideas",
+  "title": "足すとよいドメイン",
+  "needs": [{ "part": "domain-candidates", "why": "仕様の中で抜けている仕事のまとまりに気づく" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "domain-candidates", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "ドメインの一覧へ戻る", "go": "domains", "with": { "project": "{$state.project}" } }
+  ]
+}

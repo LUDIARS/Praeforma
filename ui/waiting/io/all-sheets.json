@@ -1,0 +1,42 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "all-sheets",
+ "title": "企画概要書の一覧",
+ "about": "全部のプロジェクトの、一番新しい版です。",
+ "address": "#all-sheets",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"all-sheets-list","why":"どのプロジェクトがどんな企画かを、1 枚ずつ見比べる"}],
+ "parts": ["all-sheets-list"],
+ "reads": [
+  {
+   "op": "sheets.all",
+   "level": "read",
+   "about": "全部のプロジェクトの企画概要書。更新が新しい順",
+   "route": "GET /api/concept-sheets",
+   "planned": {"route":"GET /api/concept-sheets","why":"今は、画面がプロジェクトの数だけ読みに行き、自分で並べている。"},
+   "input": {},
+   "output": {
+    "failures": {"type":"array","text":"並び","required":true},
+    "failures[].error": {"type":"string","text":"文字","required":true},
+    "failures[].project": {"type":"string","text":"文字","required":true},
+    "failures[].projectName": {"type":"string","text":"文字","required":true},
+    "items[].autoUpdate": {"type":"boolean","text":"真偽","required":true},
+    "items[].catchcopy": {"type":"string","text":"文字","required":true},
+    "items[].freshness": {"type":"string","enum":["current","outdated"],"text":"`current` `outdated`","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].project": {"type":"string","text":"文字","required":true},
+    "items[].projectName": {"type":"string","text":"文字","required":true},
+    "items[].rv": {"type":"integer","text":"整数","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true}
+   },
+   "empty": ["企画概要書はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["all-sheets-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#sheet"]
+}

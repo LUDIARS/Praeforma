@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sheet-progress",
+  "title": "作っている様子",
+  "props": { "project": { "type": "text" } },
+  "reads": { "state": { "op": "sheets.progress", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "why": {
+      "concept_sheet_ux_empty": "UX の狙いがまだ空です",
+      "concept_sheet_insufficient_ux": "UX の狙いだけでは、体験の核を言い切れませんでした",
+      "concept_sheet_quality_check_failed": "できた紙面が決まりに合いませんでした",
+      "concept_sheet_source_changed": "作っている間に、UX の狙いが変わりました",
+      "concept_sheet_visual_removed": "作っている間に、候補の画像が消されました",
+      "astra_unavailable": "作る AI を呼べませんでした",
+      "astra_failed": "作る AI が途中で止まりました",
+      "astra_no_output": "作る AI から何も返りませんでした",
+      "astra_timeout": "時間の中で終わりませんでした"
+    }
+  },
+  "body": [
+    {
+      "type": "text",
+      "value": "企画概要書を作っています。{$reads.state.job.startedAt|time} に始めました。数分から十数分かかります。",
+      "tone": "accent",
+      "when": { "path": "$reads.state.job.state", "is": "running" }
+    },
+    { "type": "text", "value": "作れませんでした: {$reads.state.job.error|words:why}", "tone": "bad", "when": { "path": "$reads.state.job.state", "is": "failed" } },
+    {
+      "type": "text",
+      "value": "元の内容が変わりました。{$reads.state.autoUpdate.scheduledAt|time} ごろに、自動で作り直します。",
+      "tone": "soft",
+      "when": { "path": "$reads.state.autoUpdate.scheduledAt", "empty": false }
+    }
+  ]
+}

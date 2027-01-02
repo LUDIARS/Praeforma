@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "constraints",
+  "title": "制約",
+  "about": "1 プレイの長さ、動かす所、期日など、守る条件です。",
+  "needs": [{ "part": "constraint-list", "why": "守る条件を、企画、技術、運用に分けて確かめる" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "constraint-list", "with": { "project": "{$state.project}", "edit": true } },
+    { "type": "part", "part": "constraint-new", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

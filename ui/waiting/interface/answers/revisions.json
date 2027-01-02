@@ -1,0 +1,170 @@
+{
+  "revisions.list": {
+    "level": "read",
+    "about": "動いている画面から送られた指摘。新しい順",
+    "route": "GET /api/projects/:project/revision-tasks",
+    "at": "../native/src/pf/routes/revision_tasks.cpp",
+    "input": { "project": "text:40", "status?": "=open|in_progress|resolved|rejected", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "title": "text",
+          "status": "=open|in_progress|resolved|rejected",
+          "layoutId": "text?",
+          "sceneName": "text?",
+          "app": { "name": "text", "build?": "text", "platform": "text", "engine": "=ergo|web|unity|other" },
+          "annotationCount": "integer",
+          "assignee": "text?",
+          "resolutionNote": "text",
+          "externalRef": "text?",
+          "fragmentId": "text?",
+          "revision": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso",
+          "resolvedAt": "iso?"
+        }
+      ],
+      "hasMore": "flag",
+      "counts": { "open": "integer", "in_progress": "integer", "resolved": "integer", "rejected": "integer" },
+      "canEdit": "flag"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_status", "invalid_page", "invalid_limit", "invalid_offset"]
+  },
+  "revisions.show": {
+    "level": "read",
+    "about": "指摘 1 件と、撮った画面、画面ごとの注釈",
+    "route": "GET /api/projects/:project/revision-tasks/:id",
+    "at": "../native/src/pf/routes/revision_tasks.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "task": {
+        "id": "text",
+        "title": "text",
+        "status": "=open|in_progress|resolved|rejected",
+        "layoutId": "text?",
+        "sceneName": "text?",
+        "app": { "name": "text", "build?": "text", "platform": "text", "engine": "=ergo|web|unity|other" },
+        "annotationCount": "integer",
+        "assignee": "text?",
+        "resolutionNote": "text",
+        "externalRef": "text?",
+        "fragmentId": "text?",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso",
+        "resolvedAt": "iso?"
+      },
+      "payload": {
+        "shots": [
+          {
+            "id": "text",
+            "scene?": { "layoutId?": "text", "frameId?": "text", "name?": "text" },
+            "viewport": { "width": "integer", "height": "integer", "scale": "number" },
+            "frame?": "integer",
+            "paused?": "flag"
+          }
+        ],
+        "annotations": [
+          {
+            "id": "text",
+            "shotId": "text",
+            "kind": "=select|pen|layout",
+            "note": "text",
+            "target?": { "kind": "=ui|actor|object|dom", "label?": "text", "path?": "text", "id?": "text", "attrs?": "any" }
+          }
+        ]
+      },
+      "images": [{ "shotId": "text", "contentType": "text", "byteLength": "integer", "deletedAt": "iso?", "url": "text?" }],
+      "canEdit": "flag",
+      "canApplyLayout?": "flag"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "revision_task_not_found"]
+  },
+  "revisions.update": {
+    "level": "write",
+    "about": "指摘の状態、担当、外の番号、対応の覚えを変える",
+    "route": "PATCH /api/projects/:project/revision-tasks/:id",
+    "at": "../native/src/pf/routes/revision_tasks.cpp",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "expectedRevision": "integer",
+      "status?": "=open|in_progress|resolved|rejected",
+      "assignee?": "text?",
+      "resolutionNote?": "text:4000",
+      "externalRef?": "text?"
+    },
+    "output": {
+      "task": {
+        "id": "text",
+        "title": "text",
+        "status": "=open|in_progress|resolved|rejected",
+        "layoutId": "text?",
+        "sceneName": "text?",
+        "app": { "name": "text", "build?": "text", "platform": "text", "engine": "=ergo|web|unity|other" },
+        "annotationCount": "integer",
+        "assignee": "text?",
+        "resolutionNote": "text",
+        "externalRef": "text?",
+        "fragmentId": "text?",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso",
+        "resolvedAt": "iso?"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "revision_task_not_found", "revision_task_revision_conflict", "revision_task_invalid_transition"]
+  },
+  "revisions.apply": {
+    "level": "human",
+    "about": "指摘で動かした先を、シーンの部品の位置にする",
+    "route": "POST /api/projects/:project/revision-tasks/:id/annotations/:annotation/apply-to-scene",
+    "at": "../native/src/pf/routes/revision_tasks.cpp",
+    "input": { "project": "text:40", "id": "text:40", "annotation": "text:64", "expectedRevision": "integer", "expectedSceneRevision": "integer" },
+    "output": {
+      "task": {
+        "id": "text",
+        "title": "text",
+        "status": "=open|in_progress|resolved|rejected",
+        "layoutId": "text?",
+        "sceneName": "text?",
+        "app": { "name": "text", "build?": "text", "platform": "text", "engine": "=ergo|web|unity|other" },
+        "annotationCount": "integer",
+        "assignee": "text?",
+        "resolutionNote": "text",
+        "externalRef": "text?",
+        "fragmentId": "text?",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso",
+        "resolvedAt": "iso?"
+      },
+      "layoutId": "text",
+      "elementId": "text"
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "revision_task_not_found",
+      "revision_annotation_not_found",
+      "revision_annotation_not_layout",
+      "revision_layout_not_linked",
+      "revision_layout_aspect_mismatch",
+      "revision_layout_already_applied",
+      "revision_task_revision_conflict",
+      "scene_revision_conflict",
+      "invalid_scene"
+    ]
+  },
+  "revisions.erase": {
+    "level": "human",
+    "about": "撮った画面の画像を消す。指摘の文は残る",
+    "route": "DELETE /api/projects/:project/revision-tasks/:id/images/:shot",
+    "at": "../native/src/pf/routes/revision_tasks.cpp",
+    "input": { "project": "text:40", "id": "text:40", "shot": "text:64" },
+    "output": { "deleted": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "revision_task_not_found", "revision_task_image_not_found"]
+  }
+}

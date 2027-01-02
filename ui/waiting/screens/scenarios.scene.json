@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "scenarios",
+  "title": "シナリオ",
+  "about": "操作する事も、見て感じる事も、届けたい体験として書きます。",
+  "needs": [{ "part": "scenario-list", "why": "やりたい体験を、流れに沿って書いた物から選ぶ、足す" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "scenario-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "scenario", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

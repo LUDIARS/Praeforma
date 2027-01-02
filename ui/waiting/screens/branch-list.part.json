@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "branch-list",
+  "title": "ブランチごとの設計データ",
+  "props": { "project": { "type": "text" } },
+  "reads": { "all": { "op": "branches.list", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "branch": { "none": "写しが無い", "invalid": "写しが読めない", "same": "今と同じ", "differs": "今と違う" },
+    "branchTone": { "none": "soft", "invalid": "bad", "same": "good", "differs": "warn" },
+    "file": { "same": "同じ", "changed": "中身が違う", "missing_in_branch": "ブランチに無い", "only_in_branch": "ブランチにだけある" }
+  },
+  "body": [
+    { "type": "text", "value": "リポ {$reads.all.repoDir}。写しは、作業しているブランチで書き出して、コードと一緒に残します。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "name",
+      "title": "{name}",
+      "empty": "ブランチがありません。",
+      "badges": [{ "value": "{state|words:branch}", "tone": "{state|words:branchTone}" }],
+      "lines": ["{commit|truncate:8}、{updatedAt|datetime}", { "value": "仕様の版 {branchSpecVersion}", "when": { "path": "branchSpecVersion", "empty": false } }],
+      "body": [
+        {
+          "type": "fold",
+          "title": "ファイル ({files|count})",
+          "when": { "path": "files", "empty": false },
+          "body": [{ "type": "table", "from": "files", "key": "path", "columns": [{ "label": "ファイル", "value": "{path}" }, { "label": "今との違い", "value": "{status|words:file}" }] }]
+        }
+      ]
+    }
+  ]
+}

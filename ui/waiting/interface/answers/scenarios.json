@@ -1,0 +1,372 @@
+{
+  "scenarios.list": {
+    "level": "read",
+    "about": "シナリオの一覧",
+    "route": "GET /api/projects/:project/ux-design/scenarios",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "name": "text",
+          "actor": "text",
+          "category": "=gameplay|expression",
+          "experience": "text",
+          "visualDirection": "text",
+          "context": "text",
+          "goal": "text",
+          "successOutcome": "text",
+          "sourceProjectKey": "text?",
+          "sourceRefs": ["text"],
+          "status": "=draft|reviewed",
+          "revision": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required"]
+  },
+  "scenarios.show": {
+    "level": "read",
+    "about": "シナリオ 1 つと、使う場面、境界の案、決めた事、証拠、画面の流れ",
+    "route": "GET /api/projects/:project/ux-design/scenarios/:id/workspace",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "workspace": {
+        "scenario": {
+          "id": "text",
+          "name": "text",
+          "actor": "text",
+          "category": "=gameplay|expression",
+          "experience": "text",
+          "visualDirection": "text",
+          "context": "text",
+          "goal": "text",
+          "successOutcome": "text",
+          "sourceProjectKey": "text?",
+          "sourceRefs": ["text"],
+          "status": "=draft|reviewed",
+          "revision": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        },
+        "useCases": [
+          {
+            "id": "text",
+            "title": "text",
+            "userIntent": "text",
+            "trigger": "text",
+            "preconditions": ["text"],
+            "successOutcome": "text",
+            "failureOutcomes": ["text"],
+            "interruptionRecovery": "text",
+            "ordinal": "integer",
+            "revision": "integer"
+          }
+        ],
+        "latestAnalysis": {
+          "?": true,
+          "id": "text",
+          "scenarioRevision": "integer",
+          "note": "text?",
+          "visibility": "=public|sensitive",
+          "status": "=running|completed|error",
+          "errorCode": "text?",
+          "createdAt": "iso",
+          "completedAt": "iso?"
+        },
+        "proposals": [
+          {
+            "id": "text",
+            "useCaseIds": ["text"],
+            "name": "text",
+            "purpose": "text",
+            "classification": "=core|supporting|generic",
+            "responsibilities": ["text"],
+            "businessRules": ["text"],
+            "inScope": ["text"],
+            "outOfScope": ["text"],
+            "collaborations": ["text"],
+            "assumptions": ["text"],
+            "unresolvedQuestions": ["text"],
+            "alternatives": ["text"],
+            "existingDomainRefs": ["text"],
+            "humanQuestions": ["text"],
+            "rationale": "text",
+            "confidence": "integer?",
+            "status": "=pending|accepted|rejected|externalized",
+            "revision": "integer",
+            "isCurrent": "flag"
+          }
+        ],
+        "decisions": [
+          {
+            "id": "text",
+            "proposalId": "text",
+            "action": "=accept|reject|revise|split|merge",
+            "rationale": "text",
+            "resultBoundaries": [
+              {
+                "name": "text",
+                "responsibility": "text",
+                "classification": "=core|supporting|generic",
+                "in_scope": ["text"],
+                "out_of_scope": ["text"],
+                "rules": ["text"],
+                "ubiquitous_language": ["text"],
+                "interactions": ["text"],
+                "use_case_ids": ["text"]
+              }
+            ],
+            "createdAt": "iso",
+            "decidedBy": "text"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "text",
+            "targetKind": "=scenario|use_case|proposal",
+            "targetId": "text",
+            "kind": "=implementation|test|anatomia|manual",
+            "sourceProjectKey": "text",
+            "sourceRevision": "text",
+            "sourceRef": "text",
+            "status": "text",
+            "scenarioRevision": "integer",
+            "isStale": "flag",
+            "recordedAt": "iso"
+          }
+        ],
+        "canvas": {
+          "revision": "integer",
+          "frames": [
+            {
+              "id": "text",
+              "name": "text",
+              "description": "text",
+              "scene_ref?": { "layout_id": "text", "frame_id": "text", "revision?": "integer" },
+              "device?": "=unspecified|desktop|mobile",
+              "states": [{ "id": "text", "name": "text", "condition": "text", "content": "text" }],
+              "x": "number",
+              "y": "number",
+              "width": "number",
+              "height": "number",
+              "viewport": { "width": "number", "height": "number" }
+            }
+          ],
+          "elements": [
+            {
+              "id": "text",
+              "frame_id": "text",
+              "kind": "=box|text|button|input|image|list",
+              "label": "text",
+              "x": "number",
+              "y": "number",
+              "width": "number",
+              "height": "number",
+              "sample_text": "text?"
+            }
+          ],
+          "transitions": [{ "id": "text", "from": { "frame_id": "text", "element_id": "text?" }, "to_frame_id": "text", "trigger": "text", "label": "text" }]
+        }
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "ux_scenario_not_found", "ux_canvas_not_found"]
+  },
+  "scenarios.create": {
+    "level": "write",
+    "about": "シナリオを作る",
+    "route": "POST /api/projects/:project/ux-design/scenarios",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": {
+      "project": "text:40",
+      "name": "text:200",
+      "actor": "text:500",
+      "category?": "=gameplay|expression",
+      "experience": "text:4000",
+      "visualDirection?": "text:16000",
+      "context?": "text:4000",
+      "goal": "text:4000",
+      "successOutcome": "text:4000"
+    },
+    "output": {
+      "scenario": {
+        "id": "text",
+        "name": "text",
+        "actor": "text",
+        "category": "=gameplay|expression",
+        "experience": "text",
+        "visualDirection": "text",
+        "context": "text",
+        "goal": "text",
+        "successOutcome": "text",
+        "sourceProjectKey": "text?",
+        "sourceRefs": ["text"],
+        "status": "=draft|reviewed",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "scenario_experience_required", "scenario_visual_direction_required"]
+  },
+  "scenarios.update": {
+    "level": "write",
+    "about": "シナリオを直す",
+    "route": "PATCH /api/projects/:project/ux-design/scenarios/:id",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "find": "/{scenarioId}",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "expectedRevision": "integer",
+      "name?": "text:200",
+      "actor?": "text:500",
+      "category?": "=gameplay|expression",
+      "experience?": "text:4000",
+      "visualDirection?": "text:16000",
+      "context?": "text:4000",
+      "goal?": "text:4000",
+      "successOutcome?": "text:4000"
+    },
+    "output": {
+      "scenario": {
+        "id": "text",
+        "name": "text",
+        "actor": "text",
+        "category": "=gameplay|expression",
+        "experience": "text",
+        "visualDirection": "text",
+        "context": "text",
+        "goal": "text",
+        "successOutcome": "text",
+        "sourceProjectKey": "text?",
+        "sourceRefs": ["text"],
+        "status": "=draft|reviewed",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "scenario_experience_required", "scenario_visual_direction_required", "ux_scenario_not_found", "ux_scenario_revision_conflict"]
+  },
+  "evidence.add": {
+    "level": "write",
+    "about": "証拠を残す。どの版のシナリオに対する物かも残る",
+    "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/evidence",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": {
+      "project": "text:40",
+      "scenario": "text:40",
+      "targetKind": "=scenario|use_case|proposal",
+      "targetId": "text",
+      "kind": "=implementation|test|anatomia|manual",
+      "sourceProjectKey": "text:100",
+      "sourceRevision": "text:500",
+      "sourceRef": "text:2000",
+      "status": "text:100",
+      "expectedScenarioRevision": "integer",
+      "expectedUseCaseRevision?": "integer?"
+    },
+    "output": { "evidence": { "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "ux_scenario_not_found",
+      "ux_scenario_revision_conflict",
+      "ux_use_case_revision_conflict",
+      "evidence_target_mismatch",
+      "ux_evidence_already_recorded"
+    ]
+  },
+  "scenarios.analyze": {
+    "level": "human",
+    "about": "使う場面から、コアドメインの境界の案を AI に作らせる",
+    "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/analysis",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": { "project": "text:40", "scenario": "text:40", "expected_revision": "integer", "note?": "text" },
+    "output": { "analysis?": { "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "ux_scenario_not_found",
+      "ux_scenario_revision_conflict",
+      "ux_analysis_stale",
+      "ux_analysis_failed",
+      "unknown_or_empty_use_case_selection",
+      "anatomia_repo_unset",
+      "llm_boundary_reference_mismatch",
+      "llm_unavailable",
+      "llm_failed",
+      "llm_timeout",
+      "llm_no_json",
+      "llm_bad_json"
+    ]
+  },
+  "boundaries.decide": {
+    "level": "human",
+    "about": "境界の案を、採るか採らないかを理由と一緒に決める。決め直せない",
+    "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/decisions",
+    "at": "../native/src/pf/routes/ux_design.cpp",
+    "input": {
+      "project": "text:40",
+      "scenario": "text:40",
+      "id": "text:40",
+      "action": "=accept|reject|revise|split|merge",
+      "expected_proposal_revision": "integer",
+      "rationale": "text:8000",
+      "result_boundaries?": [
+        {
+          "name": "text",
+          "responsibility": "text",
+          "classification?": "=core|supporting|generic",
+          "in_scope?": ["text"],
+          "out_of_scope?": ["text"],
+          "rules?": ["text"],
+          "ubiquitous_language?": ["text"],
+          "interactions?": ["text"],
+          "use_case_ids?": ["text"]
+        }
+      ]
+    },
+    "output": { "decision": { "?": true, "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "ux_scenario_not_found",
+      "ux_boundary_proposal_not_found",
+      "ux_boundary_proposal_revision_conflict",
+      "ux_analysis_stale",
+      "decision_boundary_reference_mismatch",
+      "ux_boundary_already_decided"
+    ],
+    "note": "採る時は、境界を result_boundaries で渡す。空だと断られる (bad_body)。核 (core) の境界が 1 つも無いと、採用しても「外に任せる」になる。"
+  },
+  "evidence.fetch": {
+    "level": "human",
+    "about": "境界の案に当たる実装を、コード解析から探して証拠に残す",
+    "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/anatomia-evidence",
+    "at": "../native/src/pf/areas/a05_studio/evidence.cpp",
+    "input": { "project": "text:40", "scenario": "text:40", "id": "text:40", "expectedProposalRevision": "integer", "query": "text:8000" },
+    "output": { "evidence": { "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "ux_scenario_not_found",
+      "ux_boundary_proposal_not_found",
+      "ux_boundary_proposal_revision_conflict",
+      "anatomia_repo_unset",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_upstream_failed",
+      "anatomia_bad_payload",
+      "ux_evidence_already_recorded"
+    ]
+  }
+}

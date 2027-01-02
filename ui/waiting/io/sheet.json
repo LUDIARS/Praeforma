@@ -1,0 +1,145 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "sheet",
+ "title": "企画概要書の中身",
+ "address": "#sheet",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"sheet-body","why":"企画の中身が 1 枚で伝わるかを、紙面で確かめる"}],
+ "parts": ["sheet-body","sheet-desk","sheet-progress"],
+ "reads": [
+  {
+   "op": "sheets.progress",
+   "level": "read",
+   "about": "企画概要書を作っている途中か、前の失敗と、自動で作り直す予定",
+   "route": "GET /api/projects/:project/concept-sheets/generation",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "autoUpdate.scheduledAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "job.error": {"type":"string","text":"文字","required":false},
+    "job.startedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "job.state": {"type":"string","enum":["running","failed"],"text":"`running` `failed`","required":false}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sheet-progress"]
+  },
+  {
+   "op": "sheets.show",
+   "level": "read",
+   "about": "企画概要書 1 枚の、一番新しい版",
+   "route": "GET /api/projects/:project/concept-sheets/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "sheet.autoUpdate": {"type":"boolean","text":"真偽","required":true},
+    "sheet.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "sheet.design.concept": {"type":"string","text":"文字","required":true},
+    "sheet.design.html": {"type":"string","text":"文字","required":true},
+    "sheet.design.scene.label": {"type":"string","text":"文字","required":true},
+    "sheet.design.scene.reason": {"type":"string","text":"文字","required":true},
+    "sheet.design.sections": {"type":"array","text":"文字の並び","required":true},
+    "sheet.design.title": {"type":"string","text":"文字","required":true},
+    "sheet.freshness": {"type":"string","enum":["current","outdated"],"text":"`current` `outdated`","required":true},
+    "sheet.images": {"type":"array","text":"並び","required":true},
+    "sheet.kind": {"type":"string","enum":["create","regenerate","auto","migrated"],"text":"`create` `regenerate` `auto` `migrated`","required":true},
+    "sheet.latestRv": {"type":"integer","text":"整数","required":true},
+    "sheet.revision": {"type":"integer","text":"整数","required":true},
+    "sheet.rv": {"type":"integer","text":"整数","required":true},
+    "versions[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "versions[].kind": {"type":"string","enum":["create","regenerate","auto","migrated"],"text":"`create` `regenerate` `auto` `migrated`","required":true},
+    "versions[].rv": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","concept_sheet_not_found":"この企画概要書は見つかりません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sheet-body","sheet-desk"]
+  },
+  {
+   "op": "visuals.list",
+   "level": "read",
+   "about": "登録した画像の名前と種類。画像そのものは入らない",
+   "route": "GET /api/projects/:project/visuals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["key_visual","concept_art","screenshot"],"text":"`key_visual` `concept_art` `screenshot`","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sheet-desk"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "sheets.auto",
+   "level": "write",
+   "about": "自動で作り直すかを切り替える",
+   "route": "PUT /api/projects/:project/concept-sheets/:id/auto-update",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "enabled": {"type":"boolean","required":true,"from":["false","true"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","concept_sheet_not_found":"この企画概要書は見つかりません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sheet-desk"]
+  },
+  {
+   "op": "sheets.make",
+   "level": "human",
+   "about": "企画概要書を AI に作らせるか、作り直させる。数分から十数分かかる",
+   "route": "POST /api/projects/:project/concept-sheets/generate",
+   "planned": {"route":"POST /api/projects/:project/concept-sheets/generate","why":"今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。 候補の画像も、前と同じという語か番号の並びのどちらかで、形が 2 つある。"},
+   "input": {
+    "visuals": {"type":"array","items":{"type":"string","maxLength":64},"required":false,"from":["入力欄「候補の画像 (6 枚まで)」"]},
+    "instructions": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「作り直しで頼む事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":false,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":false,"from":["{$reads.one.sheet.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_concept_sheet_request": "作り方の指定が正しくありません。",
+    "concept_sheet_generation_busy": "別の企画概要書を作っている途中です。終わってから行ってください。",
+    "concept_sheet_revision_conflict": "別の変更が先に保存されました。開き直してください。",
+    "concept_sheet_ux_empty": "UX の狙いがまだ空です。先に書いてください。",
+    "concept_sheet_visuals_required": "候補にできる画像がありません。ビジュアルに登録してください。",
+    "invalid_visual_selection": "選んだ画像が見つかりません。選び直してください。",
+    "scene_images_required": "候補の画像を 1 枚以上選んでください。",
+    "scene_images_too_large": "候補の画像が大きすぎます。合わせて 16MB までです。"
+   },
+   "note": "候補を 1 枚も選ばない時、作り直しなら前の候補、初めてなら既定の候補を使う。id が無ければ新しく作る。",
+   "parts": ["sheet-desk"]
+  },
+  {
+   "op": "sheets.remove",
+   "level": "human",
+   "about": "企画概要書を、全部の版と一緒に消す。戻せない",
+   "route": "DELETE /api/projects/:project/concept-sheets/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.sheet.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "concept_sheet_not_found": "この企画概要書は見つかりません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "concept_sheet_revision_conflict": "別の変更が先に保存されました。開き直してください。",
+    "expected_revision_required": "どの版を変えるのかが分かりません。読み直してください。"
+   },
+   "parts": ["sheet-desk"]
+  }
+ ],
+ "links": ["#sheet-old","#sheets","/projects/{$state.project}?tab=concept-sheets&sheet={$state.id}"]
+}

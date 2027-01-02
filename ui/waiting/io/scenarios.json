@@ -1,0 +1,62 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "scenarios",
+ "title": "シナリオ",
+ "about": "操作する事も、見て感じる事も、届けたい体験として書きます。",
+ "address": "#scenarios",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"scenario-list","why":"やりたい体験を、流れに沿って書いた物から選ぶ、足す"}],
+ "parts": ["scenario-list"],
+ "reads": [
+  {
+   "op": "scenarios.list",
+   "level": "read",
+   "about": "シナリオの一覧",
+   "route": "GET /api/projects/:project/ux-design/scenarios",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].actor": {"type":"string","text":"文字","required":true},
+    "items[].category": {"type":"string","enum":["gameplay","expression"],"text":"`gameplay` `expression`","required":true},
+    "items[].goal": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].status": {"type":"string","enum":["draft","reviewed"],"text":"`draft` `reviewed`","required":true}
+   },
+   "empty": ["シナリオはまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["scenario-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "scenarios.create",
+   "level": "write",
+   "about": "シナリオを作る",
+   "route": "POST /api/projects/:project/ux-design/scenarios",
+   "input": {
+    "category": {"type":"string","enum":["gameplay","expression"],"required":false,"from":["入力欄「分け方」"]},
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "actor": {"type":"string","maxLength":500,"required":true,"from":["入力欄「体験する人」"]},
+    "context": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「どんな時に」"]},
+    "goal": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「やりたい事 (流れに沿って)」"]},
+    "experience": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「つながる体験」"]},
+    "successOutcome": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「どうなれば成功か」"]},
+    "visualDirection": {"type":"string","maxLength":16000,"required":false,"from":["入力欄「シーン全体の表現の指示」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {"scenario.id":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "scenario_experience_required": "つながる体験を書いてください。",
+    "scenario_visual_direction_required": "表現のシナリオには、表現の指示が要ります。"
+   },
+   "parts": ["scenario-list"]
+  }
+ ],
+ "links": ["#project","#scenario"]
+}

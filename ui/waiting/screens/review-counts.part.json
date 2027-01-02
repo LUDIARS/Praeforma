@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "review-counts",
+  "title": "断片の数",
+  "props": { "project": { "type": "text" }, "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["kind"] },
+  "reads": { "n": { "op": "fragments.counts", "input": { "project": "{$props.project}" } } },
+  "state": { "kind": "{$props.now}" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "未整理", "value": "{$reads.n.pending}", "tone": "warn" },
+        { "type": "stat", "label": "体系に採用", "value": "{$reads.n.integrated}", "tone": "good" },
+        { "type": "stat", "label": "却下", "value": "{$reads.n.rejected}", "tone": "soft" }
+      ]
+    },
+    {
+      "type": "filter",
+      "state": "kind",
+      "label": "見る物",
+      "options": [
+        { "value": "structured", "label": "体系" },
+        { "value": "pending", "label": "未整理の断片" },
+        { "value": "integrated", "label": "採用した断片" },
+        { "value": "rejected", "label": "却下した断片" }
+      ],
+      "emit": { "event": "pick", "with": { "kind": "{$state.kind}" } }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "manuals",
+ "title": "説明書",
+ "about": "仕様と実装の資料から作る、使う人のための説明書です。",
+ "address": "#manuals",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"manual-list","why":"機能の使い方を、ふつうの言葉の説明書で読む"}],
+ "parts": ["manual-list","manual-new"],
+ "reads": [
+  {
+   "op": "manuals.list",
+   "level": "read",
+   "about": "機能の説明書。案だけの物は、編集できる人にだけ出る",
+   "route": "GET /api/projects/:project/manuals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {"items[].id":{"type":"string","text":"文字","required":true},"items[].published":{"type":"boolean","text":"真偽","required":true},"items[].title":{"type":"string","text":"文字","required":true}},
+   "empty": ["説明書はまだありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["manual-list"]
+  },
+  {
+   "op": "manuals.sources",
+   "level": "read",
+   "about": "説明書の元にできる仕様か断片",
+   "route": "GET /api/projects/:project/manuals/sources",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["spec","fragment"],"required":false,"from":["{$state.kind}"]},
+    "limit": {"type":"integer","required":false,"from":["200"]}
+   },
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].title":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["manual-new"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "manuals.make",
+   "level": "human",
+   "about": "資料から、説明書の案を AI に作らせる。出している説明書は変わらない",
+   "route": "POST /api/projects/:project/manuals/generate",
+   "planned": {"route":"POST /api/projects/:project/manuals/generate","why":"今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。"},
+   "input": {
+    "spec": {"type":"string","required":true,"from":["入力欄「元にする仕様か断片」"]},
+    "reference": {"type":"string","maxLength":300,"required":true,"from":["入力欄「実装の資料の出どころ」"]},
+    "version": {"type":"string","maxLength":200,"required":true,"from":["入力欄「実装の資料の版」"]},
+    "content": {"type":"string","maxLength":80000,"required":true,"from":["入力欄「実装の資料の中身」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": true,
+   "output": {"id":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_manual_source": "資料の出どころ、版、中身を確かめてください。中身は 20 文字以上です。",
+    "manual_spec_not_found": "元にする仕様か断片が見つかりません。",
+    "manual_source_too_large": "資料が多すぎます。範囲を絞ってください。",
+    "manual_insufficient_material": "資料だけでは説明書を書けませんでした。資料を足してください。",
+    "manual_quality_check_failed": "言葉と図の確かめを通りませんでした。資料を見直してください。",
+    "manual_source_changed": "元の仕様が変わりました。資料から作り直してください。",
+    "manual_revision_conflict": "ほかの人が先にこの説明書を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["manual-new"]
+  }
+ ],
+ "links": ["#manual","#project"]
+}

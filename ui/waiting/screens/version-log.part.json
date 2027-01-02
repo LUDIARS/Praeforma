@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "version-log",
+  "title": "版の記録",
+  "props": { "project": { "type": "text" } },
+  "reads": { "log": { "op": "versions.list", "input": { "project": "{$props.project}", "offset": "{$state.from|num}" } } },
+  "state": { "from": "0" },
+  "words": { "why": { "fragment-added": "断片を足した", "spec-added": "仕様を足した", "reconstruction": "体系化を反映した", "release": "リリース" } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "from",
+      "label": "見る範囲",
+      "options": [{ "value": "0", "label": "新しい 20 件" }, { "value": "20", "label": "その前の 20 件" }, { "value": "40", "label": "さらに前の 20 件" }, { "value": "60", "label": "もっと前の 20 件" }],
+      "as": "select"
+    },
+    {
+      "type": "list",
+      "from": "$reads.log.logs",
+      "key": "id",
+      "title": "{version} {kind|words:why}",
+      "empty": "記録はありません。入れる前の仕様は、版 0.0.0 から始まった物として扱います。",
+      "lines": [
+        "{created_at|datetime}",
+        { "value": "{payload.note}", "when": { "path": "payload.note", "empty": false } },
+        { "value": "{payload.after.title??payload.after.content}", "when": { "path": "payload.after", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "変わった仕様 ({payload.changes|count})",
+          "when": { "path": "payload.changes", "empty": false },
+          "body": [
+            {
+              "type": "list",
+              "from": "payload.changes",
+              "key": "id",
+              "title": "{after.title}",
+              "lines": [
+                "訳: {after.rationale}",
+                { "value": "変わる前: {before.title} {before.description}", "when": { "path": "before", "empty": false } },
+                "変わった後: {after.description}",
+                { "value": "元の断片 {fragments|count} 件", "when": { "path": "fragments", "empty": false } }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "却下した断片 ({payload.rejected|count})",
+          "when": { "path": "payload.rejected", "empty": false },
+          "body": [{ "type": "list", "from": "payload.rejected", "key": "fragmentId", "title": "{content|or:中身は残っていない}", "lines": ["訳: {reason}"] }]
+        },
+        {
+          "type": "fold",
+          "title": "次へ回した断片 ({payload.deferred|count})",
+          "when": { "path": "payload.deferred", "empty": false },
+          "body": [{ "type": "list", "from": "payload.deferred", "key": "fragmentId", "title": "{reason}" }]
+        }
+      ]
+    },
+    { "type": "text", "value": "これより前の記録もあります。", "tone": "soft", "when": { "path": "$reads.log.hasMore", "is": true } }
+  ]
+}

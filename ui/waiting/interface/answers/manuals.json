@@ -1,0 +1,82 @@
+{
+  "manuals.list": {
+    "level": "read",
+    "about": "機能の説明書。案だけの物は、編集できる人にだけ出る",
+    "route": "GET /api/projects/:project/manuals",
+    "at": "../native/src/pf/routes/manuals.cpp",
+    "input": { "project": "text:40", "limit?": "integer", "offset?": "integer" },
+    "output": { "canEdit": "flag", "hasMore": "flag", "items": [{ "id": "text", "title": "text", "published": "flag" }] },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_page", "invalid_limit", "invalid_offset"]
+  },
+  "manuals.show": {
+    "level": "read",
+    "about": "説明書 1 つ。案と元の資料は、編集できる人にだけ入る",
+    "route": "GET /api/projects/:project/manuals/:id",
+    "at": "../native/src/pf/routes/manuals.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "manual": {
+        "id": "text",
+        "document": {
+          "?": true,
+          "title": "text",
+          "purpose": "text",
+          "sections": [{ "heading": "text", "text": "text" }],
+          "diagram": { "caption": "text", "steps": [{ "label": "text", "branches": [{ "condition": "text", "result": "text" }] }] }
+        },
+        "proposal?": {
+          "?": true,
+          "title": "text",
+          "purpose": "text",
+          "sections": [{ "heading": "text", "text": "text" }],
+          "diagram": { "caption": "text", "steps": [{ "label": "text", "branches": [{ "condition": "text", "result": "text" }] }] }
+        },
+        "source?": { "?": true, "specId": "text", "specDigest": "text", "implementation": { "reference": "text", "version": "text", "content": "text" } },
+        "publishedSource?": { "?": true, "specId": "text", "specDigest": "text", "implementation": { "reference": "text", "version": "text", "content": "text" } },
+        "revision": "integer",
+        "updatedAt": "iso",
+        "freshness": "=current|outdated|unavailable"
+      },
+      "canEdit": "flag"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "manual_not_found"]
+  },
+  "manuals.sources": {
+    "level": "read",
+    "about": "説明書の元にできる仕様か断片",
+    "route": "GET /api/projects/:project/manuals/sources",
+    "at": "../native/src/pf/routes/manuals.cpp",
+    "input": { "project": "text:40", "kind?": "=spec|fragment", "limit?": "integer", "offset?": "integer" },
+    "output": { "items": [{ "id": "text", "title": "text" }], "hasMore": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_page", "invalid_limit", "invalid_offset"]
+  },
+  "manuals.publish": {
+    "level": "human",
+    "about": "説明書の案を、そのまま読む人へ出す版にする",
+    "route": "PUT /api/projects/:project/manuals/:id",
+    "at": "../native/src/pf/routes/manuals.cpp",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "expectedRevision": "integer",
+      "basis": "=saved|proposal",
+      "document": {
+        "title": "text",
+        "purpose": "text",
+        "sections": [{ "heading": "text", "text": "text" }],
+        "diagram": { "caption": "text", "steps": [{ "label": "text", "branches": [{ "condition": "text", "result": "text" }] }] }
+      }
+    },
+    "output": { "manual?": { "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "invalid_manual_document",
+      "manual_not_found",
+      "manual_basis_missing",
+      "manual_source_changed",
+      "manual_revision_conflict"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-body",
+  "title": "仕様の中身",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "specs.read", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": {
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" }
+  },
+  "body": [
+    { "type": "text", "value": "{$reads.one.spec.code} {$reads.one.spec.title}", "tone": "accent" },
+    { "type": "text", "value": "{$reads.one.spec.description|or:説明はありません。}" },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "状態", "value": "{$reads.one.spec.status|words:status}" },
+        { "label": "優先度", "value": "{$reads.one.spec.priority|words:priority}" },
+        { "label": "分類", "value": "{$reads.one.spec.category|words:category}" },
+        { "label": "版", "value": "{$reads.one.spec.version}" },
+        { "label": "前提", "value": "{$reads.one.spec.preconditions|join:／}", "when": { "path": "$reads.one.spec.preconditions", "empty": false } },
+        { "label": "終わった後", "value": "{$reads.one.spec.postconditions|join:／}", "when": { "path": "$reads.one.spec.postconditions", "empty": false } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "handoff.list": {
+    "level": "read",
+    "about": "AI に頼んだ実装の進み",
+    "route": "GET /api/projects/:project/cc/status",
+    "at": "../native/src/pf/areas/a08_management/cc_routes.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "configured": "flag",
+      "template": "text?",
+      "links": [
+        {
+          "id": "text",
+          "targetKind": "=spec|layout|transition",
+          "targetId": "text",
+          "ccKind": "text",
+          "ccId": "text",
+          "status": "=queued|running|done|failed",
+          "lastSyncedAt": "iso?",
+          "createdAt": "iso"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required"]
+  },
+  "handoff.send": {
+    "level": "human",
+    "about": "画面か遷移の実装を、AI の作業として頼む",
+    "route": "POST /api/projects/:project/cc/send",
+    "at": "../native/src/pf/areas/a08_management/cc_routes.cpp",
+    "input": { "project": "text:40", "target_kind": "=spec|layout|transition", "target_id": "text", "note?": "text:4000" },
+    "output": {
+      "link": {
+        "id": "text",
+        "targetKind": "=spec|layout|transition",
+        "targetId": "text",
+        "ccKind": "text",
+        "ccId": "text",
+        "status": "=queued|running|done|failed",
+        "lastSyncedAt": "iso?",
+        "createdAt": "iso"
+      },
+      "prompt_file_path": "text?"
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "project_not_found",
+      "target_not_found",
+      "anatomia_domain_required",
+      "cc_unconfigured",
+      "cc_unreachable",
+      "cc_failed",
+      "cc_bad_payload",
+      "cc_template_required",
+      "cc_prompt_too_long"
+    ]
+  },
+  "handoff.sync": {
+    "level": "write",
+    "about": "頼んだ作業の進みを、相手に聞き直す",
+    "route": "POST /api/projects/:project/cc/sync",
+    "at": "../native/src/pf/areas/a08_management/cc_routes.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "updated": "integer",
+      "links": [
+        {
+          "id": "text",
+          "targetKind": "=spec|layout|transition",
+          "targetId": "text",
+          "ccKind": "text",
+          "ccId": "text",
+          "status": "=queued|running|done|failed",
+          "lastSyncedAt": "iso?",
+          "createdAt": "iso"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "cc_unconfigured"]
+  }
+}

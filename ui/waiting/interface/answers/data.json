@@ -1,0 +1,57 @@
+{
+  "data.show": {
+    "level": "read",
+    "about": "データの設計と、確かめる所",
+    "route": "GET /api/projects/:project/data-design",
+    "at": "../native/src/pf/routes/design_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "snapshot": {
+        "definition": {
+          "schemaVersion": "integer",
+          "datasets": [
+            {
+              "id": "text",
+              "name": "text",
+              "label": "text",
+              "purpose": "text",
+              "kind": "=master|user",
+              "authority": "text",
+              "cardinality": "=per_user|collection",
+              "fields": [
+                {
+                  "id": "text",
+                  "name": "text",
+                  "type": "=text|integer|bigint|decimal|boolean|date|timestamp|json|uuid|binary",
+                  "required": "flag",
+                  "primaryKey": "flag",
+                  "description": "text",
+                  "referenceFieldId": "text?",
+                  "personalData": "flag",
+                  "protection": "=undecided|required|not_required",
+                  "protectionNote": "text",
+                  "readAccess": "text",
+                  "writeAccess": "text",
+                  "retention": "text",
+                  "storage": {
+                    "kind": "=unassigned|cernere_profile|cernere_project|service_db|local|object_storage",
+                    "field?": "text",
+                    "projectKey?": "text",
+                    "module?": "text",
+                    "column?": "text",
+                    "location?": "text"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "revision": "integer",
+        "updatedAt": "iso?"
+      },
+      "canEdit": "flag",
+      "issues": [{ "severity": "=error|warning", "path": "text", "message": "text" }]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "data_design_invalid_storage"]
+  }
+}

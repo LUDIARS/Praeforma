@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "domain",
+  "title": "ドメインの中身",
+  "needs": [{ "part": "domain-define", "why": "何の価値を出すまとまりかと、見せるシーンを決める" }, { "part": "domain-specs", "why": "このまとまりに属する仕様をつなぐ" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "domain-define", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "section", "title": "このドメインの仕様", "body": [{ "type": "part", "part": "domain-specs", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "link", "label": "コードのドメインとつなぐ", "go": "code-domains", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "ドメインの一覧へ戻る", "go": "domains", "with": { "project": "{$state.project}" } }
+  ]
+}

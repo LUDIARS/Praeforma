@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "visual",
+  "title": "画像",
+  "needs": [{ "part": "visual-body", "why": "画像を大きく見て、名前と一押しを決める" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "visual-body",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": { "gone": { "go": "visuals", "with": { "project": "{$state.project}" } } }
+    },
+    { "type": "link", "label": "ビジュアルへ戻る", "go": "visuals", "with": { "project": "{$state.project}" } }
+  ]
+}

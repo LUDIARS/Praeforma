@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "manual-list",
+  "title": "説明書の一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "manuals.list", "input": { "project": "{$props.project}", "limit": 200 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "説明書はまだありません。",
+      "badges": [{ "value": "案だけ", "tone": "warn", "when": { "path": "published", "is": false } }],
+      "body": [{ "type": "link", "label": "読む", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

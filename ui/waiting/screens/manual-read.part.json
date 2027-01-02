@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "manual-read",
+  "title": "説明書を読む",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "manuals.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "fresh": { "current": "今の内容のまま", "outdated": "元の内容が変わった", "unavailable": "元の資料を確かめられない" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "{$reads.one.manual.freshness|words:fresh}。今の動きと違うかもしれません。",
+      "tone": "warn",
+      "when": { "path": "$reads.one.manual.freshness", "not": "current" }
+    },
+    { "type": "text", "value": "まだ出していない説明書です。案を確かめてください。", "tone": "soft", "when": { "path": "$reads.one.manual.document", "empty": true } },
+    {
+      "type": "section",
+      "when": { "path": "$reads.one.manual.document", "empty": false },
+      "body": [
+        { "type": "text", "value": "{$reads.one.manual.document.title}", "tone": "accent" },
+        { "type": "text", "value": "{$reads.one.manual.document.purpose}" },
+        { "type": "list", "from": "$reads.one.manual.document.sections", "key": "heading", "title": "{heading}", "lines": ["{text}"] },
+        {
+          "type": "section",
+          "title": "{$reads.one.manual.document.diagram.caption}",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.one.manual.document.diagram.steps",
+              "key": "label",
+              "title": "{label}",
+              "body": [
+                {
+                  "type": "list",
+                  "from": "branches",
+                  "key": "condition",
+                  "title": "{condition}",
+                  "when": { "path": "branches", "empty": false },
+                  "lines": ["その時: {result}"]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

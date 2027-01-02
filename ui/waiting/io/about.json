@@ -1,0 +1,137 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "about",
+ "title": "概要",
+ "address": "#about",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"members","why":"だれがどの役割で入っているかを確かめる"},{"part":"domain-todos","why":"ドメインの決めていない所を見つけて、片づけに行く"}],
+ "parts": ["domain-todos","members","notion-sync","project-head"],
+ "reads": [
+  {
+   "op": "projects.show",
+   "level": "read",
+   "about": "プロジェクト 1 つ",
+   "route": "GET /api/projects/:project",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"project.description":{"type":["string","null"],"text":"文字 (空あり)","required":true},"project.name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["project-head"]
+  },
+  {
+   "op": "members.list",
+   "level": "read",
+   "about": "メンバーと役割",
+   "route": "GET /api/projects/:project/members",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].displayName": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].joinedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].role": {"type":"string","enum":["owner","planner","designer","programmer","reviewer","viewer"],"text":"`owner` `planner` `designer` `programmer` `reviewer` `viewer`","required":true},
+    "items[].userId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["メンバーはいません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["members"]
+  },
+  {
+   "op": "todos.domains",
+   "level": "read",
+   "about": "コアドメインとビジネスドメインのつながりで、まだ決めていない所",
+   "route": "GET /api/projects/:project/ux-design/definition-todos",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].domainId": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].evidence": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["missing-core","unclassified-domain","unlinked-business","empty-core"],"text":"`missing-core` `unclassified-domain` `unlinked-business` `empty-core`","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].ref": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["まだ決めていない所はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["domain-todos"]
+  },
+  {
+   "op": "notion.show",
+   "level": "read",
+   "about": "Notion のタスクボードとの同期の設定と、前の結果",
+   "route": "GET /api/projects/:project/notion-sync",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "config": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "config.autoSync": {"type":"boolean","text":"真偽","required":false},
+    "config.dataSourceId": {"type":"string","text":"文字","required":false},
+    "config.team": {"type":"string","text":"文字","required":false},
+    "lastRunAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "lastStatus": {"type":"string","text":"文字","required":true},
+    "periodicEnabled": {"type":"boolean","text":"真偽","required":true},
+    "retryAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "tokenConfigured": {"type":"boolean","text":"真偽","required":true},
+    "uncertain": {"type":"array","text":"並び","required":true},
+    "uncertain[].entityId": {"type":"string","text":"文字","required":true},
+    "uncertain[].kind": {"type":"string","enum":["spec","sprint","disposition"],"text":"`spec` `sprint` `disposition`","required":true},
+    "uncertain[].pageId": {"type":["string","null"],"text":"文字 (空あり)","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","spec_version_conflict":"ほかの人が先に仕様を変えました。新しい中身を確かめてから、もう一度行ってください。"},
+   "note": "オーナーとプランナーだけが読める。",
+   "parts": ["notion-sync"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "notion.run",
+   "level": "human",
+   "about": "Notion との同期を今すぐ行う。Notion に書き込む",
+   "route": "POST /api/projects/:project/notion-sync/run",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": true,
+   "output": {
+    "held": {"type":"integer","text":"整数","required":false},
+    "imported": {"type":"integer","text":"整数","required":false},
+    "published": {"type":"integer","text":"整数","required":false},
+    "rejectedStatus": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "reported": {"type":"integer","text":"整数","required":false}
+   },
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "notion_board_unconfigured": "つなぐボードをまだ決めていません。",
+    "notion_token_unconfigured": "サーバに Notion の鍵がありません。",
+    "notion_sync_busy": "同期の途中です。少し待ってください。",
+    "notion_rate_limited": "Notion の回数の上限に当たりました。時間をおいてください。",
+    "notion_rejected": "Notion が断りました。つなぐ先と権限を確かめてください。",
+    "notion_outcome_uncertain": "Notion の返事を確かめられませんでした。次の同期で照らします。",
+    "notion_sync_failed": "同期に失敗しました。",
+    "project_not_found": "このプロジェクトは見つかりません。"
+   },
+   "parts": ["notion-sync"]
+  },
+  {
+   "op": "notion.save",
+   "level": "human",
+   "about": "同期する相手のボードとチームを決める",
+   "route": "PUT /api/projects/:project/notion-sync",
+   "input": {
+    "dataSourceId": {"type":"string","required":true,"from":["入力欄「ボードの番号 (データソース ID)」"]},
+    "team": {"type":"string","maxLength":100,"required":true,"from":["入力欄「チームの名前」"]},
+    "autoSync": {"type":"boolean","required":true,"from":["入力欄「決まった時間ごとに同期する」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "invalid_notion_settings": "ボードの番号とチームの名前を確かめてください。",
+    "notion_board_team_in_use": "このボードとチームは、ほかのプロジェクトが使っています。",
+    "project_not_found": "このプロジェクトは見つかりません。"
+   },
+   "parts": ["notion-sync"]
+  }
+ ],
+ "links": ["#domain","#project"]
+}

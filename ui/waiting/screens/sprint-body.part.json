@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-body",
+  "title": "スプリントの中身",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "sprints.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": {
+    "impl": { "unverified": "実装は未確認", "unimplemented": "未実装", "implemented": "実装済み" },
+    "implTone": { "unverified": "soft", "unimplemented": "warn", "implemented": "good" },
+    "stage": { "empty": "断片がまだ無い", "checking": "確かめている", "ready": "体系化できる", "structured": "体系化した" }
+  },
+  "body": [
+    { "type": "text", "value": "{$reads.one.sprint.title}", "tone": "accent" },
+    { "type": "text", "value": "{$reads.one.sprint.goal}", "tone": "plain", "when": { "path": "$reads.one.sprint.goal", "empty": false } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "状態", "value": "{$reads.one.sprint.stage|words:stage}" },
+        { "label": "断片", "value": "{$reads.one.sprint.counts.total} 件" },
+        { "label": "実装済み", "value": "{$reads.one.sprint.counts.implemented} 件" },
+        { "label": "未実装", "value": "{$reads.one.sprint.counts.unimplemented} 件" },
+        { "label": "未確認", "value": "{$reads.one.sprint.counts.unverified} 件" },
+        { "label": "体系化した", "value": "{$reads.one.sprint.counts.reconstructed} 件" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.one.fragments",
+      "key": "id",
+      "title": "{content|truncate:80}",
+      "empty": "このスプリントに断片はありません。",
+      "badges": [
+        { "value": "{implementationState|words:impl}", "tone": "{implementationState|words:implTone}" },
+        { "value": "体系化した", "tone": "good", "when": { "path": "reconstructed", "is": true } }
+      ],
+      "lines": ["{content}", "出どころ {source}、{createdAt|datetime}", { "value": "確かめた根拠: {implementationEvidence}", "when": { "path": "implementationEvidence", "empty": false } }],
+      "body": [
+        {
+          "type": "part",
+          "part": "fragment-mark",
+          "when": { "path": "$reads.one.canEdit", "is": true },
+          "with": { "project": "{$props.project}", "fragment": "{$item}" }
+        },
+        {
+          "type": "action",
+          "label": "スプリントから外す",
+          "op": "sprints.remove",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "fragment": "{id}" },
+          "done": "外しました。断片は残っています。",
+          "when": [{ "path": "$reads.one.canEdit", "is": true }, { "path": "reconstructed", "is": false }]
+        }
+      ]
+    }
+  ]
+}

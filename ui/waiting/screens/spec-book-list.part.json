@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-book-list",
+  "title": "体系の仕様 (分類ごと)",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "specs.find", "input": { "project": "{$props.project}", "limit": 200 } } },
+  "state": { "q": "", "old": "obsolete" },
+  "words": {
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "statusTone": { "draft": "soft", "review": "warn", "approved": "good", "obsolete": "soft" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "q", "label": "題名で探す", "as": "text" },
+        { "type": "filter", "state": "old", "label": "廃止した物", "options": [{ "value": "obsolete", "label": "廃止した物は出さない" }], "all": "廃止した物も出す" }
+      ]
+    },
+    { "type": "text", "value": "全部で {$reads.all.total|number} 件。出すのは、最近変わった 200 件までです。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{code} {title}",
+      "where": [{ "path": "title", "has": "{$state.q}" }, { "path": "status", "not": "{$state.old}" }],
+      "sort": [{ "by": "category", "order": ["behavior", "appearance", "data", "interaction"] }, { "by": "code" }],
+      "group": { "by": "{category}", "title": "{group|words:category} ({size})", "order": ["behavior", "appearance", "data", "interaction"] },
+      "empty": "体系の仕様はまだありません。断片がまとまったら、体系へ整理します。",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }, { "value": "{priority|words:priority}" }],
+      "lines": [{ "value": "{description|truncate:160}", "when": { "path": "description", "empty": false } }, "版 {version}、{updatedAt|date} に更新"],
+      "body": [{ "type": "link", "label": "中身と、計測と契約", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

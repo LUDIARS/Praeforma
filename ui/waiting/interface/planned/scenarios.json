@@ -1,0 +1,108 @@
+{
+  "usecases.save": {
+    "level": "write",
+    "about": "使う場面を足すか直す。前提と失敗は、1 行に 1 つ書く",
+    "route": "POST・PATCH /api/projects/:project/ux-design/scenarios/:scenario/use-cases",
+    "why": "今の口は、前提と失敗した時を文字の並びで受ける。入力欄は並びを作れないので、文で受けて行で分ける。",
+    "input": {
+      "project": "text:40",
+      "scenario": "text:40",
+      "id?": "text:40",
+      "expectedRevision?": "integer",
+      "title": "text:200",
+      "userIntent": "text:4000",
+      "trigger": "text:2000",
+      "preconditions?": "text:8000",
+      "successOutcome": "text:4000",
+      "failureOutcomes?": "text:8000",
+      "interruptionRecovery?": "text:4000"
+    },
+    "output": { "useCase": { "id": "text" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "ux_scenario_not_found", "ux_use_case_revision_conflict"]
+  },
+  "scenarios.scene": {
+    "level": "write",
+    "about": "シナリオの画面に、登録したシーンを使う",
+    "route": "PUT /api/projects/:project/ux-design/scenarios/:scenario/canvas",
+    "why": "今の口は、画面の流れの全体を 1 度に入れ替える。",
+    "input": { "project": "text:40", "scenario": "text:40", "expected_revision": "integer", "layout": "text:40", "frame?": "text:120" },
+    "output": { "canvas": { "revision": "integer" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "ux_scenario_not_found", "ux_canvas_revision_conflict", "scenario_scene_not_in_project"],
+    "note": "frame は、付ける先の画面。無ければ新しい画面として足す。"
+  },
+  "boundaries.drafts": {
+    "level": "read",
+    "about": "境界の案を直している途中の物",
+    "route": "GET /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft",
+    "why": "直している途中の境界は、今は画面のメモリにだけある。",
+    "input": { "project": "text:40", "scenario": "text:40", "id": "text:40" },
+    "output": {
+      "proposal": { "name": "text", "purpose": "text", "revision": "integer" },
+      "items": [
+        {
+          "id": "text",
+          "name": "text",
+          "responsibility": "text",
+          "classification": "=core|supporting|generic",
+          "in_scope": "text",
+          "out_of_scope": "text",
+          "rules": "text",
+          "ubiquitous_language": "text",
+          "interactions": "text",
+          "useCases": ["text"]
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "ux_scenario_not_found", "ux_boundary_proposal_not_found"]
+  },
+  "boundaries.draft": {
+    "level": "write",
+    "about": "直している途中の境界を、足すか直す。並びは 1 行に 1 つ書く",
+    "route": "PUT /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft",
+    "why": "上と同じ。",
+    "input": {
+      "project": "text:40",
+      "scenario": "text:40",
+      "id": "text:40",
+      "boundary?": "text",
+      "name": "text:200",
+      "responsibility": "text:4000",
+      "classification": "=core|supporting|generic",
+      "in_scope?": "text:8000",
+      "out_of_scope?": "text:8000",
+      "rules?": "text:8000",
+      "ubiquitous_language?": "text:8000",
+      "interactions?": "text:8000"
+    },
+    "output": { "id": "text" },
+    "errors": ["db_unavailable", "role_required", "bad_body", "ux_scenario_not_found", "ux_boundary_proposal_not_found"]
+  },
+  "boundaries.drop": {
+    "level": "write",
+    "about": "直している途中の境界を 1 つ外す",
+    "route": "DELETE /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/draft/:boundary",
+    "why": "上と同じ。",
+    "input": { "project": "text:40", "scenario": "text:40", "id": "text:40", "boundary": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["db_unavailable", "role_required", "ux_scenario_not_found", "ux_boundary_proposal_not_found"]
+  },
+  "boundaries.settle": {
+    "level": "human",
+    "about": "直した境界で決める。決め直せない",
+    "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/decisions",
+    "why": "今の口は、境界の並びを画面から受ける。途中の物をサービスが持てば、番号だけで決められる。",
+    "input": { "project": "text:40", "scenario": "text:40", "id": "text:40", "action": "=revise|split|merge", "expected_proposal_revision": "integer", "rationale": "text:8000" },
+    "output": { "decision": { "id": "text" } },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "ux_scenario_not_found",
+      "ux_boundary_proposal_not_found",
+      "ux_boundary_proposal_revision_conflict",
+      "ux_analysis_stale",
+      "decision_boundary_reference_mismatch",
+      "ux_boundary_already_decided"
+    ]
+  }
+}

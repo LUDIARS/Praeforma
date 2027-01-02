@@ -1,0 +1,42 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "sheet-old",
+ "title": "企画概要書の前の版",
+ "address": "#sheet-old",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":"","rv":""},
+ "needs": [{"part":"sheet-past","why":"前の版で、何をどう伝えていたかを見返す"}],
+ "parts": ["sheet-past"],
+ "reads": [
+  {
+   "op": "sheets.version",
+   "level": "read",
+   "about": "企画概要書の、前の版",
+   "route": "GET /api/projects/:project/concept-sheets/:id/versions/:rv",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "rv": {"type":"integer","required":true,"from":["{$props.rv|num}"]}
+   },
+   "output": {
+    "sheet.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "sheet.design.concept": {"type":"string","text":"文字","required":true},
+    "sheet.design.html": {"type":"string","text":"文字","required":true},
+    "sheet.design.scene.label": {"type":"string","text":"文字","required":true},
+    "sheet.design.scene.reason": {"type":"string","text":"文字","required":true},
+    "sheet.design.sections": {"type":"array","text":"文字の並び","required":true},
+    "sheet.design.title": {"type":"string","text":"文字","required":true},
+    "sheet.images": {"type":"array","text":"並び","required":true},
+    "sheet.kind": {"type":"string","enum":["create","regenerate","auto","migrated"],"text":"`create` `regenerate` `auto` `migrated`","required":true},
+    "sheet.latestRv": {"type":"integer","text":"整数","required":true},
+    "sheet.rv": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","concept_sheet_not_found":"この企画概要書は見つかりません。","project_not_found":"このプロジェクトは見つかりません。","invalid_rv":"その版はありません。"},
+   "parts": ["sheet-past"]
+  }
+ ],
+ "acts": [],
+ "links": ["#sheet"]
+}

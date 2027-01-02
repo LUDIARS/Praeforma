@@ -1,0 +1,1 @@
+{ "service": "praeforma", "code": "Pf", "name": "Praeforma", "backend": "C++", "contract": "praeforma-front/1" }

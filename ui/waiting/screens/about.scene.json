@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "about",
+  "title": "概要",
+  "needs": [{ "part": "members", "why": "だれがどの役割で入っているかを確かめる" }, { "part": "domain-todos", "why": "ドメインの決めていない所を見つけて、片づけに行く" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "project-head", "with": { "project": "{$state.project}" } },
+    { "type": "part", "part": "members", "with": { "project": "{$state.project}" } },
+    {
+      "type": "section",
+      "title": "残っている事",
+      "body": [
+        {
+          "type": "part",
+          "part": "domain-todos",
+          "with": { "project": "{$state.project}" },
+          "on": { "open": { "go": "domain", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+        }
+      ]
+    },
+    { "type": "section", "title": "Notion のタスクボード", "body": [{ "type": "part", "part": "notion-sync", "with": { "project": "{$state.project}" } }] },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

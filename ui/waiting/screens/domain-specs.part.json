@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-specs",
+  "title": "ドメインの仕様",
+  "about": "先に分類と価値を決めたドメインだけにつなげる",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "all": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.links",
+      "key": "specId",
+      "title": "",
+      "where": { "path": "domainId", "is": "{$props.id}" },
+      "empty": "つないだ仕様はありません。",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.all.requirements",
+          "key": "id",
+          "title": "{code} {title}",
+          "where": { "path": "id", "is": "{$up.specId}" },
+          "body": [
+            {
+              "type": "action",
+              "label": "外す",
+              "op": "domains.link",
+              "input": { "project": "{$props.project}", "id": "{$props.id}", "spec": "{id}", "linked": false },
+              "done": "外しました。仕様は残っています。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "title": "仕様をつなぐ",
+      "fields": [
+        {
+          "name": "spec",
+          "label": "仕様",
+          "input": "select",
+          "required": true,
+          "optionsFrom": { "from": "$reads.all.requirements", "value": "{id}", "label": "{code} {title}" }
+        }
+      ],
+      "submit": { "label": "つなぐ", "op": "domains.link", "input": { "project": "{$props.project}", "id": "{$props.id}", "linked": true }, "done": "つなぎました。" }
+    }
+  ]
+}

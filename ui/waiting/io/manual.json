@@ -1,0 +1,183 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "manual",
+ "title": "説明書の中身",
+ "address": "#manual",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"manual-read","why":"機能で何ができるかと、手順と条件を読む"}],
+ "parts": ["manual-desk","manual-read"],
+ "reads": [
+  {
+   "op": "manuals.show",
+   "level": "read",
+   "about": "説明書 1 つ。案と元の資料は、編集できる人にだけ入る",
+   "route": "GET /api/projects/:project/manuals/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "manual.document": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "manual.document.diagram.caption": {"type":"string","text":"文字","required":false},
+    "manual.document.diagram.steps[].branches": {"type":"array","text":"並び","required":false},
+    "manual.document.diagram.steps[].branches[].condition": {"type":"string","text":"文字","required":false},
+    "manual.document.diagram.steps[].branches[].result": {"type":"string","text":"文字","required":false},
+    "manual.document.diagram.steps[].label": {"type":"string","text":"文字","required":false},
+    "manual.document.purpose": {"type":"string","text":"文字","required":false},
+    "manual.document.sections[].heading": {"type":"string","text":"文字","required":false},
+    "manual.document.sections[].text": {"type":"string","text":"文字","required":false},
+    "manual.document.title": {"type":"string","text":"文字","required":false},
+    "manual.freshness": {"type":"string","enum":["current","outdated","unavailable"],"text":"`current` `outdated` `unavailable`","required":true},
+    "manual.proposal": {"type":["object","null"],"text":"組 (空あり)","required":false},
+    "manual.proposal.diagram.caption": {"type":"string","text":"文字","required":false},
+    "manual.proposal.diagram.steps[].branches": {"type":"array","text":"並び","required":false},
+    "manual.proposal.diagram.steps[].branches[].condition": {"type":"string","text":"文字","required":false},
+    "manual.proposal.diagram.steps[].branches[].result": {"type":"string","text":"文字","required":false},
+    "manual.proposal.diagram.steps[].label": {"type":"string","text":"文字","required":false},
+    "manual.proposal.purpose": {"type":"string","text":"文字","required":false},
+    "manual.proposal.sections[].heading": {"type":"string","text":"文字","required":false},
+    "manual.proposal.sections[].text": {"type":"string","text":"文字","required":false},
+    "manual.proposal.title": {"type":"string","text":"文字","required":false},
+    "manual.revision": {"type":"integer","text":"整数","required":true},
+    "manual.source": {"type":["object","null"],"text":"組 (空あり)","required":false},
+    "manual.source.implementation.content": {"type":"string","text":"文字","required":false},
+    "manual.source.implementation.reference": {"type":"string","text":"文字","required":false},
+    "manual.source.implementation.version": {"type":"string","text":"文字","required":false},
+    "manual.source.specId": {"type":"string","text":"文字","required":false},
+    "manual.updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","manual_not_found":"この説明書は見つかりません。"},
+   "parts": ["manual-desk","manual-read"]
+  },
+  {
+   "op": "manuals.sources",
+   "level": "read",
+   "about": "説明書の元にできる仕様か断片",
+   "route": "GET /api/projects/:project/manuals/sources",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].title":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["manual-desk"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "manuals.publish",
+   "level": "human",
+   "about": "説明書の案を、そのまま読む人へ出す版にする",
+   "route": "PUT /api/projects/:project/manuals/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.manual.revision}"]},
+    "basis": {"type":"string","enum":["saved","proposal"],"required":true,"from":["proposal"]},
+    "document": {
+     "type": "object",
+     "properties": {
+      "title": {"type":"string"},
+      "purpose": {"type":"string"},
+      "sections": {"type":"array","items":{"type":"object","properties":{"heading":{"type":"string"},"text":{"type":"string"}},"required":["heading","text"]}},
+      "diagram": {
+       "type": "object",
+       "properties": {
+        "caption": {"type":"string"},
+        "steps": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {"label":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"condition":{"type":"string"},"result":{"type":"string"}},"required":["condition","result"]}}},
+          "required": ["label","branches"]
+         }
+        }
+       },
+       "required": ["caption","steps"]
+      }
+     },
+     "required": true,
+     "from": ["{$reads.one.manual.proposal}"]
+    }
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_manual_document": "説明の空いた所、長さ、言葉を確かめてください。",
+    "manual_not_found": "この説明書は見つかりません。",
+    "manual_basis_missing": "元の資料が残っていません。資料から作り直してください。",
+    "manual_source_changed": "元の仕様が変わりました。資料から作り直してください。",
+    "manual_revision_conflict": "ほかの人が先にこの説明書を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["manual-desk"]
+  },
+  {
+   "op": "manuals.revise",
+   "level": "write",
+   "about": "説明書の文を 1 か所だけ直す。直した物は案になる",
+   "route": "PUT /api/projects/:project/manuals/:id",
+   "planned": {"route":"PUT /api/projects/:project/manuals/:id","why":"今の口は、説明書の全体を 1 度に受ける。画面が組み立てている。"},
+   "input": {
+    "place": {"type":"string","enum":["title","purpose","section","caption","step"],"required":true,"from":["入力欄「直す所」"]},
+    "index": {"type":"integer","required":false,"from":["入力欄「何番目か」"]},
+    "heading": {"type":"string","maxLength":100,"required":false,"from":["入力欄「見出し」"]},
+    "text": {"type":"string","maxLength":1200,"required":true,"from":["入力欄「新しい文」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.manual.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_manual_document": "説明の空いた所、長さ、言葉を確かめてください。",
+    "manual_not_found": "この説明書は見つかりません。",
+    "manual_revision_conflict": "ほかの人が先にこの説明書を変えました。新しい中身を確かめてください。"
+   },
+   "note": "説明と図の段を足す、消す、条件を足す事は、今までの画面で行う。",
+   "parts": ["manual-desk"]
+  },
+  {
+   "op": "manuals.make",
+   "level": "human",
+   "about": "資料から、説明書の案を AI に作らせる。出している説明書は変わらない",
+   "route": "POST /api/projects/:project/manuals/generate",
+   "planned": {"route":"POST /api/projects/:project/manuals/generate","why":"今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。"},
+   "input": {
+    "spec": {"type":"string","required":true,"from":["入力欄「元にする仕様か断片」"]},
+    "reference": {"type":"string","maxLength":300,"required":true,"from":["入力欄「実装の資料の出どころ」"]},
+    "version": {"type":"string","maxLength":200,"required":true,"from":["入力欄「実装の資料の版」"]},
+    "content": {"type":"string","maxLength":80000,"required":true,"from":["入力欄「実装の資料の中身」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":false,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":false,"from":["{$reads.one.manual.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_manual_source": "資料の出どころ、版、中身を確かめてください。中身は 20 文字以上です。",
+    "manual_spec_not_found": "元にする仕様か断片が見つかりません。",
+    "manual_source_too_large": "資料が多すぎます。範囲を絞ってください。",
+    "manual_insufficient_material": "資料だけでは説明書を書けませんでした。資料を足してください。",
+    "manual_quality_check_failed": "言葉と図の確かめを通りませんでした。資料を見直してください。",
+    "manual_source_changed": "元の仕様が変わりました。資料から作り直してください。",
+    "manual_revision_conflict": "ほかの人が先にこの説明書を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["manual-desk"]
+  }
+ ],
+ "links": ["#manuals","/projects/{$state.project}?tab=specs&spec_kind=manual"]
+}

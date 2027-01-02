@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "studio-start",
+  "title": "何の仕様を決めるか",
+  "props": { "project": { "type": "text" } },
+  "emits": { "pick": ["kind", "id", "name"] },
+  "reads": { "domains": { "op": "domains.list", "input": { "project": "{$props.project}" } }, "layouts": { "op": "layouts.list", "input": { "project": "{$props.project}" } } },
+  "state": { "kind": "domain" },
+  "body": [
+    { "type": "filter", "state": "kind", "label": "決める相手", "options": [{ "value": "domain", "label": "ドメイン" }, { "value": "scene", "label": "シーン" }] },
+    {
+      "type": "list",
+      "from": "$reads.domains.items",
+      "key": "id",
+      "title": "{name}",
+      "when": { "path": "$state.kind", "is": "domain" },
+      "empty": "ドメインはまだありません。",
+      "lines": ["{definitionValue}"],
+      "body": [{ "type": "link", "label": "この仕様を決める", "emit": { "event": "pick", "with": { "kind": "domain", "id": "{id}", "name": "{name}" } } }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.layouts.items",
+      "key": "id",
+      "title": "{name}",
+      "when": { "path": "$state.kind", "is": "scene" },
+      "empty": "シーンはまだありません。",
+      "body": [{ "type": "link", "label": "この仕様を決める", "emit": { "event": "pick", "with": { "kind": "scene", "id": "{id}", "name": "{name}" } } }]
+    },
+    {
+      "type": "fold",
+      "title": "新しく作って決める",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "ドメインの名前", "input": "text", "required": true, "max": 200 },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 2000 }
+          ],
+          "submit": {
+            "label": "作る",
+            "op": "domains.create",
+            "input": { "project": "{$props.project}" },
+            "done": "作りました。",
+            "emit": { "event": "pick", "with": { "kind": "domain", "id": "{$result.domain.id}", "name": "{$result.domain.name}" } }
+          },
+          "when": { "path": "$state.kind", "is": "domain" }
+        },
+        {
+          "type": "form",
+          "fields": [{ "name": "name", "label": "シーンの名前", "input": "text", "required": true, "max": 200 }],
+          "submit": {
+            "label": "作る",
+            "op": "layouts.create",
+            "input": { "project": "{$props.project}" },
+            "done": "作りました。",
+            "emit": { "event": "pick", "with": { "kind": "scene", "id": "{$result.layout.id}", "name": "{$result.layout.name}" } }
+          },
+          "when": { "path": "$state.kind", "is": "scene" }
+        }
+      ]
+    }
+  ]
+}

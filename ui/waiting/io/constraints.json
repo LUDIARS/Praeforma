@@ -1,0 +1,106 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "constraints",
+ "title": "制約",
+ "about": "1 プレイの長さ、動かす所、期日など、守る条件です。",
+ "address": "#constraints",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"constraint-list","why":"守る条件を、企画、技術、運用に分けて確かめる"}],
+ "parts": ["constraint-list","constraint-new"],
+ "reads": [
+  {
+   "op": "constraints.list",
+   "level": "read",
+   "about": "企画、技術、運用などの制約",
+   "route": "GET /api/projects/:project/constraints",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "items[].detail": {"type":"string","text":"文字","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["planning","technical","other"],"text":"`planning` `technical` `other`","required":true},
+    "items[].revision": {"type":"integer","text":"整数","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["制約はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["constraint-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "constraints.update",
+   "level": "write",
+   "about": "制約を直す",
+   "route": "PUT /api/projects/:project/constraints/:id",
+   "input": {
+    "kind": {"type":"string","enum":["planning","technical","other"],"required":true,"from":["入力欄「種類」"]},
+    "title": {"type":"string","maxLength":80,"required":true,"from":["入力欄「見出し」"]},
+    "detail": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_constraint": "見出しは 1 行で 80 文字まで、説明は 4000 文字までです。",
+    "constraint_not_found": "この制約は見つかりません。",
+    "constraint_revision_conflict": "ほかの人が先にこの制約を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["constraint-list"]
+  },
+  {
+   "op": "constraints.remove",
+   "level": "human",
+   "about": "制約を消す。戻せない",
+   "route": "DELETE /api/projects/:project/constraints/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "constraint_not_found": "この制約は見つかりません。",
+    "constraint_revision_conflict": "ほかの人が先にこの制約を変えました。新しい中身を確かめてください。",
+    "expected_revision_required": "どの版を変えるのかが分かりません。読み直してください。"
+   },
+   "parts": ["constraint-list"]
+  },
+  {
+   "op": "constraints.create",
+   "level": "write",
+   "about": "制約を足す。1 つのプロジェクトに 200 件まで",
+   "route": "POST /api/projects/:project/constraints",
+   "input": {
+    "kind": {"type":"string","enum":["planning","technical","other"],"required":true,"from":["入力欄「種類」"]},
+    "title": {"type":"string","maxLength":80,"required":true,"from":["入力欄「見出し (1 行)」"]},
+    "detail": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_constraint": "見出しは 1 行で 80 文字まで、説明は 4000 文字までです。",
+    "constraint_limit_reached": "制約は 200 件までです。"
+   },
+   "parts": ["constraint-new"]
+  }
+ ],
+ "links": ["#project"]
+}

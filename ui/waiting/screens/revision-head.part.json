@@ -1,0 +1,86 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "revision-head",
+  "title": "指摘の状態",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "revisions.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "rstatus": { "open": "未対応", "in_progress": "対応中", "resolved": "対応済み", "rejected": "却下" } },
+  "body": [
+    { "type": "text", "value": "{$reads.one.task.title}", "tone": "accent" },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "状態", "value": "{$reads.one.task.status|words:rstatus}" },
+        { "label": "アプリ", "value": "{$reads.one.task.app.name} {$reads.one.task.app.build} ({$reads.one.task.app.platform})" },
+        { "label": "届いた時", "value": "{$reads.one.task.createdAt|datetime}" },
+        { "label": "終えた時", "value": "{$reads.one.task.resolvedAt|datetime}", "when": { "path": "$reads.one.task.resolvedAt", "empty": false } },
+        { "label": "断片", "value": "{$reads.one.task.fragmentId|or:なし}" },
+        { "label": "外の番号", "value": "{$reads.one.task.externalRef}", "when": { "path": "$reads.one.task.externalRef", "empty": false } },
+        { "label": "対応の覚え", "value": "{$reads.one.task.resolutionNote}", "when": { "path": "$reads.one.task.resolutionNote", "empty": false } }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": "対応を始める",
+          "op": "revisions.update",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.task.revision}", "status": "in_progress" },
+          "done": "対応中にしました。",
+          "look": "main",
+          "when": { "path": "$reads.one.task.status", "is": "open" }
+        },
+        {
+          "type": "action",
+          "label": "対応済みにする",
+          "op": "revisions.update",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.task.revision}", "status": "resolved" },
+          "done": "対応済みにしました。",
+          "look": "main",
+          "when": { "path": "$reads.one.task.status", "is": "in_progress" }
+        },
+        {
+          "type": "action",
+          "label": "却下する",
+          "op": "revisions.update",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.task.revision}", "status": "rejected" },
+          "confirm": "「{$reads.one.task.title}」を却下します。後で未対応へ戻せます。",
+          "done": "却下しました。",
+          "when": { "path": "$reads.one.task.status", "in": ["open", "in_progress"] }
+        },
+        {
+          "type": "action",
+          "label": "未対応へ戻す",
+          "op": "revisions.update",
+          "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.task.revision}", "status": "open" },
+          "done": "未対応へ戻しました。",
+          "when": { "path": "$reads.one.task.status", "not": "open" }
+        }
+      ],
+      "when": { "path": "$reads.one.canEdit", "is": true }
+    },
+    {
+      "type": "fold",
+      "title": "担当と覚えを書く",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "assignee", "label": "担当", "input": "text", "max": 128, "value": "{$reads.one.task.assignee}", "blank": null },
+            { "name": "externalRef", "label": "外の番号", "input": "text", "max": 256, "value": "{$reads.one.task.externalRef}", "blank": null, "hint": "ほかのタスク管理の番号など。" },
+            { "name": "resolutionNote", "label": "対応の覚え", "input": "textarea", "max": 4000, "value": "{$reads.one.task.resolutionNote}", "blank": "" }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "revisions.update",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.task.revision}" },
+            "done": "保存しました。"
+          }
+        }
+      ],
+      "when": { "path": "$reads.one.canEdit", "is": true }
+    }
+  ]
+}

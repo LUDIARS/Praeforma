@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-new",
+  "title": "ドメインを登録する",
+  "props": { "project": { "type": "text" } },
+  "emits": { "made": ["id"] },
+  "reads": { "domains": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "fold",
+      "title": "ドメインを登録する",
+      "body": [
+        { "type": "text", "value": "名前を登録し、次の画面で、分類と出す価値を決めます。", "tone": "soft" },
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 2000 },
+            {
+              "name": "parent_id",
+              "label": "上のドメイン",
+              "input": "select",
+              "optionsFrom": { "from": "$reads.domains.items", "value": "{id}", "label": "{name}" },
+              "hint": "選ばなければ、いちばん上になります。"
+            }
+          ],
+          "submit": {
+            "label": "登録して、分類を決める",
+            "op": "domains.create",
+            "input": { "project": "{$props.project}" },
+            "done": "登録しました。",
+            "emit": { "event": "made", "with": { "id": "{$result.domain.id}" } }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "code-domains",
+ "title": "コードのドメイン",
+ "address": "#code-domains",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"code-tie","why":"設計のドメインが、コードのどこに当たるかをつなぐ"}],
+ "parts": ["code-repo","code-tie"],
+ "reads": [
+  {
+   "op": "projects.show",
+   "level": "read",
+   "about": "プロジェクト 1 つ",
+   "route": "GET /api/projects/:project",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"project.anatomiaRepo":{"type":["string","null"],"text":"文字 (空あり)","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["code-repo"]
+  },
+  {
+   "op": "domains.code",
+   "level": "read",
+   "about": "コード解析で見つかったドメインと、登録したドメインとの照らし合わせ",
+   "route": "GET /api/projects/:project/anatomia/domains",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "catalog": {"type":"array","text":"並び","required":true},
+    "catalog[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "catalog[].implementorCount": {"type":"integer","text":"整数","required":true},
+    "catalog[].name": {"type":"string","text":"文字","required":true},
+    "matches[].anatomia_domain": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "matches[].candidates": {"type":"array","text":"文字の並び","required":true},
+    "matches[].domain_id": {"type":"string","text":"文字","required":true},
+    "matches[].exact": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "matches[].linked": {"type":"boolean","text":"真偽","required":true},
+    "matches[].name": {"type":"string","text":"文字","required":true},
+    "repo": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ドメインがありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "bad_anatomia_repo": "コード解析のリポの名前が正しくありません。",
+    "anatomia_project_not_found": "コード解析の側に、このリポがありません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。"
+   },
+   "parts": ["code-tie"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "projects.repo",
+   "level": "human",
+   "about": "プロジェクトにつなぐ、コード解析のリポを決める",
+   "route": "PATCH /api/projects/:project",
+   "input": {"anatomia_repo":{"type":["string","null"],"required":false,"from":["入力欄「リポの名前」"]},"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。"},
+   "note": "同じ口で、名前、説明、動く所、初めのシーンも変えられる。今の画面で変えるのはリポだけ。",
+   "parts": ["code-repo"]
+  },
+  {
+   "op": "domains.match",
+   "level": "write",
+   "about": "名前が同じドメインを、コード側のドメインへまとめてつなぐ",
+   "route": "POST /api/projects/:project/anatomia/match",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": true,
+   "output": {"linked":{"type":"array","text":"並び","required":true}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "bad_anatomia_repo": "コード解析のリポの名前が正しくありません。",
+    "anatomia_project_not_found": "コード解析の側に、このリポがありません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。"
+   },
+   "parts": ["code-tie"]
+  },
+  {
+   "op": "domains.tie",
+   "level": "write",
+   "about": "ドメイン 1 つを、コード側のドメインにつなぐか、外す",
+   "route": "PATCH /api/projects/:project/domains/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{domain_id}"]},
+    "anatomia_domain": {"type":["string","null"],"required":true,"from":["{exact}","null","入力欄「コード側のドメイン」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "note": "同じ口で、名前や色も変えられる。今の画面で変えるのは、コード側とのつながりだけ。",
+   "parts": ["code-tie"]
+  }
+ ],
+ "links": ["#domains"]
+}

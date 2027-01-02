@@ -1,0 +1,143 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "manual-desk",
+  "title": "説明書の案を直す",
+  "about": "編集できる人だけが使う",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": {
+    "one": { "op": "manuals.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } },
+    "sources": { "op": "manuals.sources", "input": { "project": "{$props.project}", "limit": 200 } }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "作った案",
+      "when": { "path": "$reads.one.manual.proposal", "empty": false },
+      "body": [
+        { "type": "text", "value": "{$reads.one.manual.proposal.title}", "tone": "accent" },
+        { "type": "text", "value": "{$reads.one.manual.proposal.purpose}" },
+        { "type": "list", "from": "$reads.one.manual.proposal.sections", "key": "heading", "title": "{heading}", "lines": ["{text}"] },
+        {
+          "type": "section",
+          "title": "{$reads.one.manual.proposal.diagram.caption}",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.one.manual.proposal.diagram.steps",
+              "key": "label",
+              "title": "{label}",
+              "body": [
+                {
+                  "type": "list",
+                  "from": "branches",
+                  "key": "condition",
+                  "title": "{condition}",
+                  "when": { "path": "branches", "empty": false },
+                  "lines": ["その時: {result}"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "label": "この案を出す",
+          "op": "manuals.publish",
+          "input": {
+            "project": "{$props.project}",
+            "id": "{$props.id}",
+            "expectedRevision": "{$reads.one.manual.revision}",
+            "basis": "proposal",
+            "document": "{$reads.one.manual.proposal}"
+          },
+          "confirm": "案「{$reads.one.manual.proposal.title}」を、読む人に出します。今出している説明書は、この案に替わります。",
+          "done": "出しました。",
+          "look": "main",
+          "screen": "/projects/{$props.project}?tab=specs&spec_kind=manual"
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "案の文を直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "place",
+              "label": "直す所",
+              "input": "select",
+              "required": true,
+              "options": [
+                { "value": "title", "label": "名前" },
+                { "value": "purpose", "label": "できる事" },
+                { "value": "section", "label": "説明" },
+                { "value": "caption", "label": "図の説明" },
+                { "value": "step", "label": "図の段" }
+              ]
+            },
+            { "name": "index", "label": "何番目か", "input": "number", "when": { "path": "$input.place", "in": ["section", "step"] }, "hint": "説明と図の段は、上からの番号 (初めは 1)。" },
+            { "name": "heading", "label": "見出し", "input": "text", "max": 100, "when": { "path": "$input.place", "is": "section" } },
+            { "name": "text", "label": "新しい文", "input": "textarea", "required": true, "max": 1200 }
+          ],
+          "submit": {
+            "label": "直す",
+            "op": "manuals.revise",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.manual.revision}" },
+            "done": "直しました。案として残っています。"
+          }
+        },
+        { "type": "text", "value": "説明や段を足す、消す事は、今までの画面で行います。", "tone": "soft" }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "資料から作り直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "spec",
+              "label": "元にする仕様か断片",
+              "input": "select",
+              "required": true,
+              "value": "{$reads.one.manual.source.specId}",
+              "optionsFrom": { "from": "$reads.sources.items", "value": "{id}", "label": "{title}" }
+            },
+            { "name": "reference", "label": "実装の資料の出どころ", "input": "text", "required": true, "max": 300, "value": "{$reads.one.manual.source.implementation.reference}" },
+            { "name": "version", "label": "実装の資料の版", "input": "text", "required": true, "max": 200, "value": "{$reads.one.manual.source.implementation.version}" },
+            {
+              "name": "content",
+              "label": "実装の資料の中身",
+              "input": "textarea",
+              "required": true,
+              "max": 80000,
+              "value": "{$reads.one.manual.source.implementation.content}",
+              "hint": "20 文字以上。個人の情報と秘密の値は入れないでください。"
+            }
+          ],
+          "submit": {
+            "label": "AI で案を作り直す",
+            "op": "manuals.make",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.manual.revision}" },
+            "confirm": "「{$input.reference}」({$input.version}) を AI に読ませ、説明書の案を作らせます。数分かかり、AI の使用量を使います。案は、読む人にはまだ出ません。",
+            "done": "案を作り直しました。",
+            "screen": "/projects/{$props.project}?tab=specs&spec_kind=manual"
+          }
+        }
+      ],
+      "when": { "path": "$reads.one.manual.source", "empty": false }
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "元の資料", "value": "{$reads.one.manual.source.implementation.reference|or:なし}" },
+        { "label": "資料の版", "value": "{$reads.one.manual.source.implementation.version|or:なし}" },
+        { "label": "最後に直した時", "value": "{$reads.one.manual.updatedAt|datetime}" }
+      ]
+    }
+  ]
+}

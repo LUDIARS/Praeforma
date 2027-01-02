@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "map",
+  "title": "遷移図",
+  "needs": [{ "part": "map-view", "why": "画面どうしのつながりを、図で見渡す" }, { "part": "map-scene", "why": "1 つの画面に、どの仕様と行き先があるかを読む" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "map-view",
+      "with": { "project": "{$state.project}", "now": "{$state.id}" },
+      "on": { "pick": { "go": "map", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    {
+      "type": "part",
+      "part": "map-scene",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": {
+        "pick": { "go": "map", "with": { "project": "{$state.project}", "id": "{$event.id}" } },
+        "spec": { "go": "spec-terms", "with": { "project": "{$state.project}", "id": "{$event.id}" } }
+      }
+    },
+    { "type": "link", "label": "画面と遷移を決める", "go": "flow", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "コードからシーンを取り込む", "go": "layouts", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "文字の流れ図を見る", "go": "exports", "with": { "project": "{$state.project}", "kind": "flow" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

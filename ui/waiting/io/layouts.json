@@ -1,0 +1,86 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "layouts",
+ "title": "シーンの登録",
+ "address": "#layouts",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"layout-list","why":"企画に要る画面や場面を、名前を付けて並べる"}],
+ "parts": ["layout-ideas","layout-list"],
+ "reads": [
+  {
+   "op": "layouts.list",
+   "level": "read",
+   "about": "登録したシーン",
+   "route": "GET /api/projects/:project/layouts",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].isDefault": {"type":"boolean","text":"真偽","required":true},
+    "items[].kind": {"type":"string","enum":["world-3d","world-2d","ui-2d"],"text":"`world-3d` `world-2d` `ui-2d`","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["シーンはまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["layout-list"]
+  },
+  {
+   "op": "layouts.proposals",
+   "level": "read",
+   "about": "コード解析で見つかったシーンの候補",
+   "route": "GET /api/projects/:project/anatomia/scene-proposals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "proposals[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "proposals[].evidence": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "proposals[].evidence.path": {"type":"string","text":"文字","required":false},
+    "proposals[].evidence.reason": {"type":"string","text":"文字","required":false},
+    "proposals[].evidence.start_line": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "proposals[].kind": {"type":"string","text":"文字","required":true},
+    "proposals[].label": {"type":"string","text":"文字","required":true},
+    "proposals[].origin": {"type":"string","text":"文字","required":true},
+    "proposals[].registered_layout_id": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "proposals[].scene_id": {"type":"string","text":"文字","required":true},
+    "proposals[].suggested_kind": {"type":"string","enum":["world-3d","world-2d","ui-2d"],"text":"`world-3d` `world-2d` `ui-2d`","required":true},
+    "stale": {"type":"boolean","text":"真偽","required":true},
+    "stale_reasons": {"type":"array","text":"文字の並び","required":true}
+   },
+   "empty": ["コードの中に、シーンは見つかりませんでした。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "bad_anatomia_repo": "コード解析のリポの名前が正しくありません。",
+    "anatomia_project_not_found": "コード解析の側に、このリポがありません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。"
+   },
+   "parts": ["layout-ideas"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "layouts.create",
+   "level": "write",
+   "about": "シーンを登録する。解析で見つけた候補から登録する時は、その番号も渡す",
+   "route": "POST /api/projects/:project/layouts",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "kind": {"type":"string","enum":["world-3d","world-2d","ui-2d"],"required":false,"from":["入力欄「種類」"]},
+    "description": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "anatomia_scene_id": {"type":"string","maxLength":200,"required":false,"from":["{scene_id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","anatomia_scene_already_registered":"このシーンは、もう登録されています。"},
+   "parts": ["layout-ideas","layout-list"]
+  }
+ ],
+ "links": ["#flow","#map","#project","/projects/{$props.project}/layouts/{id}"]
+}

@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "layouts",
+  "title": "シーンの登録",
+  "needs": [{ "part": "layout-list", "why": "企画に要る画面や場面を、名前を付けて並べる" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "layout-list", "with": { "project": "{$state.project}" } },
+    { "type": "fold", "title": "コードから見つける", "body": [{ "type": "part", "part": "layout-ideas", "with": { "project": "{$state.project}" } }] },
+    { "type": "link", "label": "遷移図で見る", "go": "map", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "画面と遷移を決める", "go": "flow", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

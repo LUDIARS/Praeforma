@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "members",
+  "title": "メンバー",
+  "props": { "project": { "type": "text" } },
+  "reads": { "all": { "op": "members.list", "input": { "project": "{$props.project}" } } },
+  "words": { "role": { "owner": "オーナー", "planner": "プランナー", "designer": "デザイナー", "programmer": "プログラマー", "reviewer": "レビュアー", "viewer": "見る人" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{displayName??userId}",
+      "empty": "メンバーはいません。",
+      "badges": [{ "value": "{role|words:role}" }],
+      "lines": ["{joinedAt|date} から"]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "studio.ingest": {
+    "level": "human",
+    "about": "資料の文から、ドメインとシーンの下書きを AI に作らせる。まだ登録はしない",
+    "route": "POST /api/projects/:project/studio/ingest",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "material": "text:50000", "kind?": "=spec-doc|screen-list|anatomia-result|other" },
+    "output": { "proposal": { "domains": [{ "name": "text", "description": "text" }], "scenes": [{ "name": "text", "description": "text" }] } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "llm_unavailable", "llm_failed", "llm_timeout", "llm_no_json", "llm_bad_json"]
+  },
+  "studio.suggest": {
+    "level": "human",
+    "about": "ドメインかシーンに要る仕様を、AI に提案させる。まだ登録はしない",
+    "route": "POST /api/projects/:project/studio/suggest",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "target_kind": "=domain|scene|transition", "target_id": "text", "note?": "text:4000" },
+    "output": {
+      "requirements": [
+        {
+          "code?": "text",
+          "title": "text",
+          "description": "text",
+          "priority": "=must|should|could|wont",
+          "category": "=behavior|appearance|data|interaction",
+          "preconditions": ["text"],
+          "postconditions": ["text"],
+          "acceptance": [{ "text": "text", "level": "=manual|assertion|event", "kind": "=positive|negative", "expression?": "text?" }]
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "project_not_found", "target_not_found", "llm_unavailable", "llm_failed", "llm_timeout", "llm_no_json", "llm_bad_json"]
+  },
+  "studio.graph": {
+    "level": "read",
+    "about": "ドメインかシーンに関わるコードと、そのつながり",
+    "route": "GET /api/projects/:project/studio/graph",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "target_kind": "=domain|scene", "target_id": "text" },
+    "output": {
+      "nodes": [
+        {
+          "id": "text",
+          "node_key": "text",
+          "label": "text",
+          "node_type": "=symbol|file|domain|spec|external",
+          "source": "=anatomia|manual",
+          "status": "=linked|candidate|dismissed"
+        }
+      ],
+      "edges": [{ "id": "text", "from_node": "text", "to_node": "text", "relation": "=calls|depends|implements|related" }],
+      "latest_run": { "?": true, "id": "text", "status": "text", "query": "text", "node_count": "integer", "edge_count": "integer", "summary": "text?", "created_at": "iso" }
+    },
+    "errors": ["db_unavailable", "role_required"]
+  },
+  "studio.search": {
+    "level": "human",
+    "about": "コード解析に、関わるコードを探させる。前に見つけた物は入れ替わる",
+    "route": "POST /api/projects/:project/studio/anatomia-link",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "target_kind": "=domain|scene|transition", "target_id": "text", "query?": "text:2000" },
+    "output": {
+      "summary": "text?",
+      "nodes": [
+        {
+          "id": "text",
+          "node_key": "text",
+          "label": "text",
+          "node_type": "=symbol|file|domain|spec|external",
+          "source": "=anatomia|manual",
+          "status": "=linked|candidate|dismissed"
+        }
+      ]
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "project_not_found",
+      "target_not_found",
+      "anatomia_repo_unset",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_upstream_failed",
+      "anatomia_bad_payload"
+    ]
+  },
+  "studio.mark": {
+    "level": "write",
+    "about": "見つけたコードを、関わる物にするか、外す",
+    "route": "PATCH /api/projects/:project/studio/graph/nodes/:id",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "id": "text:40", "status": "=linked|candidate|dismissed" },
+    "output": {
+      "node": { "id": "text", "node_key": "text", "label": "text", "node_type": "=symbol|file|domain|spec|external", "source": "=anatomia|manual", "status": "=linked|candidate|dismissed" }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "not_found"]
+  },
+  "studio.forget": {
+    "level": "human",
+    "about": "見つけたコードを、図から消す",
+    "route": "DELETE /api/projects/:project/studio/graph/nodes/:id",
+    "at": "../native/src/pf/areas/a05_studio/studio.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": { "ok": "flag" },
+    "errors": ["db_unavailable", "role_required", "not_found"]
+  }
+}

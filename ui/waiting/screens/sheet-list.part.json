@@ -1,0 +1,58 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sheet-list",
+  "title": "企画概要書の一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": {
+    "all": { "op": "sheets.list", "input": { "project": "{$props.project}", "limit": 100 } },
+    "visuals": { "op": "visuals.list", "input": { "project": "{$props.project}" } }
+  },
+  "words": { "vkind": { "key_visual": "キービジュアル", "concept_art": "コンセプトアート", "screenshot": "スクリーンショット" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{catchcopy??title}",
+      "empty": "企画概要書はまだありません。",
+      "badges": [
+        { "value": "版 {rv}" },
+        { "value": "UX などが変わった", "tone": "warn", "when": { "path": "freshness", "is": "outdated" } },
+        { "value": "自動の作り直しは止めている", "when": { "path": "autoUpdate", "is": false } }
+      ],
+      "lines": ["{title}", "{updatedAt|date}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    {
+      "type": "fold",
+      "title": "新しく作る",
+      "body": [
+        { "type": "text", "value": "候補にできる画像がありません。先にビジュアルへ登録してください。", "tone": "warn", "when": { "path": "$reads.visuals.items", "empty": true } },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "visuals",
+              "label": "候補の画像 (6 枚まで)",
+              "input": "checks",
+              "blank": [],
+              "optionsFrom": { "from": "$reads.visuals.items", "value": "{id}", "label": "{label} ({kind|words:vkind})" },
+              "hint": "選ばなければ、キービジュアル、一押しの順で選びます。"
+            }
+          ],
+          "submit": {
+            "label": "AI に作らせる",
+            "op": "sheets.make",
+            "input": { "project": "{$props.project}" },
+            "confirm": "UX の狙い、仕様の見出し、選んだ画像を AI に渡し、企画概要書を作らせます。数分から十数分かかり、AI の使用量を使います。",
+            "done": "受け付けました。できると一覧に出ます。",
+            "screen": "/projects/{$props.project}?tab=concept-sheets"
+          }
+        }
+      ],
+      "when": { "path": "$reads.all.canEdit", "is": true }
+    }
+  ]
+}

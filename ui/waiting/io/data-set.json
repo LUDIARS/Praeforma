@@ -1,0 +1,177 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "data-set",
+ "title": "データの集まりの中身",
+ "address": "#data-set",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"data-set-body","why":"1 つずつの項目の型、保存先、読める人を決める"}],
+ "parts": ["data-set-body"],
+ "reads": [
+  {
+   "op": "data.show",
+   "level": "read",
+   "about": "データの設計と、確かめる所",
+   "route": "GET /api/projects/:project/data-design",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "snapshot.definition.datasets[].authority": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].cardinality": {"type":"string","enum":["per_user","collection"],"text":"`per_user` `collection`","required":true},
+    "snapshot.definition.datasets[].fields": {"type":"array","text":"並び","required":true},
+    "snapshot.definition.datasets[].fields[].description": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].id": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].name": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].personalData": {"type":"boolean","text":"真偽","required":true},
+    "snapshot.definition.datasets[].fields[].primaryKey": {"type":"boolean","text":"真偽","required":true},
+    "snapshot.definition.datasets[].fields[].protection": {"type":"string","enum":["undecided","required","not_required"],"text":"`undecided` `required` `not_required`","required":true},
+    "snapshot.definition.datasets[].fields[].protectionNote": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].readAccess": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].required": {"type":"boolean","text":"真偽","required":true},
+    "snapshot.definition.datasets[].fields[].retention": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].fields[].storage.column": {"type":"string","text":"文字","required":false},
+    "snapshot.definition.datasets[].fields[].storage.field": {"type":"string","text":"文字","required":false},
+    "snapshot.definition.datasets[].fields[].storage.kind": {
+     "type": "string",
+     "enum": ["unassigned","cernere_profile","cernere_project","service_db","local","object_storage"],
+     "text": "`unassigned` `cernere_profile` `cernere_project` `service_db` `local` `object_storage`",
+     "required": true
+    },
+    "snapshot.definition.datasets[].fields[].storage.location": {"type":"string","text":"文字","required":false},
+    "snapshot.definition.datasets[].fields[].type": {
+     "type": "string",
+     "enum": ["text","integer","bigint","decimal","boolean","date","timestamp","json","uuid","binary"],
+     "text": "`text` `integer` `bigint` `decimal` `boolean` `date` `timestamp` `json` `uuid` `binary`",
+     "required": true
+    },
+    "snapshot.definition.datasets[].fields[].writeAccess": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].id": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].kind": {"type":"string","enum":["master","user"],"text":"`master` `user`","required":true},
+    "snapshot.definition.datasets[].label": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].name": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].purpose": {"type":"string","text":"文字","required":true},
+    "snapshot.revision": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["このデータの集まりは見つかりません。","項目はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","data_design_invalid_storage":"残っている設計が読めません。"},
+   "parts": ["data-set-body"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "data.sets-save",
+   "level": "write",
+   "about": "データの集まりを足すか直す",
+   "route": "PUT /api/projects/:project/data-design",
+   "planned": {"route":"PUT /api/projects/:project/data-design","why":"今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。"},
+   "input": {
+    "label": {"type":"string","maxLength":200,"required":false,"from":["入力欄「見せる名前」"]},
+    "name": {"type":"string","maxLength":63,"required":true,"from":["入力欄「名前 (英数字)」"]},
+    "purpose": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「何のためか」"]},
+    "kind": {"type":"string","enum":["master","user"],"required":true,"from":["入力欄「分類」"]},
+    "cardinality": {"type":"string","enum":["per_user","collection"],"required":true,"from":["入力欄「行の数」"]},
+    "authority": {"type":"string","maxLength":500,"required":false,"from":["入力欄「だれが正しい値を持つか」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.data.snapshot.revision}"]},
+    "id": {"type":"string","required":false,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_data_design": "設計の値を確かめてください。名前は英小文字、数字、_ だけです。",
+    "data_design_revision_conflict": "ほかの人が先に設計を変えました。新しい中身を確かめてください。",
+    "dataset_not_found": "このデータの集まりは見つかりません。"
+   },
+   "parts": ["data-set-body"]
+  },
+  {
+   "op": "data.sets-remove",
+   "level": "human",
+   "about": "データの集まりを、中の項目と一緒に消す。ほかからの参照も外れる",
+   "route": "PUT /api/projects/:project/data-design",
+   "planned": {"route":"PUT /api/projects/:project/data-design","why":"今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.data.snapshot.revision}"]},
+    "id": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_data_design": "設計の値を確かめてください。名前は英小文字、数字、_ だけです。",
+    "data_design_revision_conflict": "ほかの人が先に設計を変えました。新しい中身を確かめてください。",
+    "dataset_not_found": "このデータの集まりは見つかりません。"
+   },
+   "parts": ["data-set-body"]
+  },
+  {
+   "op": "data.fields-save",
+   "level": "write",
+   "about": "項目を足すか直す",
+   "route": "PUT /api/projects/:project/data-design",
+   "planned": {"route":"PUT /api/projects/:project/data-design","why":"今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。"},
+   "input": {
+    "name": {"type":"string","maxLength":63,"required":true,"from":["入力欄「項目の名前 (英数字)」"]},
+    "type": {"type":"string","enum":["text","integer","bigint","decimal","boolean","date","timestamp","json","uuid","binary"],"required":true,"from":["入力欄「型」"]},
+    "required": {"type":"boolean","required":false,"from":["入力欄「必ず要る」"]},
+    "primaryKey": {"type":"boolean","required":false,"from":["入力欄「行を見分ける項目」"]},
+    "description": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「説明」"]},
+    "personalData": {"type":"boolean","required":false,"from":["入力欄「その人の個人の情報」"]},
+    "protection": {"type":"string","enum":["undecided","required","not_required"],"required":true,"from":["入力欄「守るか」"]},
+    "protectionNote": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「守り方と訳」"]},
+    "readAccess": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「読める人」"]},
+    "writeAccess": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「書ける人」"]},
+    "retention": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「残す長さと消し方」"]},
+    "storageKind": {"type":"string","enum":["unassigned","cernere_profile","cernere_project","service_db","local","object_storage"],"required":false,"from":["入力欄「保存先」"]},
+    "storagePlace": {"type":"string","maxLength":500,"required":false,"from":["入力欄「保存先の名前」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.data.snapshot.revision}"]},
+    "set": {"type":"string","required":true,"from":["{$up.id}","{id}"]},
+    "id": {"type":"string","required":false,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_data_design": "設計の値を確かめてください。名前は英小文字、数字、_ だけです。",
+    "data_design_revision_conflict": "ほかの人が先に設計を変えました。新しい中身を確かめてください。",
+    "dataset_not_found": "このデータの集まりは見つかりません。"
+   },
+   "parts": ["data-set-body"]
+  },
+  {
+   "op": "data.fields-remove",
+   "level": "human",
+   "about": "項目を消す。ほかからの参照も外れる",
+   "route": "PUT /api/projects/:project/data-design",
+   "planned": {"route":"PUT /api/projects/:project/data-design","why":"今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.data.snapshot.revision}"]},
+    "set": {"type":"string","required":true,"from":["{$up.id}"]},
+    "id": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_data_design": "設計の値を確かめてください。名前は英小文字、数字、_ だけです。",
+    "data_design_revision_conflict": "ほかの人が先に設計を変えました。新しい中身を確かめてください。",
+    "dataset_not_found": "このデータの集まりは見つかりません。"
+   },
+   "parts": ["data-set-body"]
+  }
+ ],
+ "links": ["#data"]
+}

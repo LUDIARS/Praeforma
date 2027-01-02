@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "fragment-mark",
+  "title": "断片の実装の状態",
+  "props": { "project": { "type": "text" }, "fragment": { "type": "object" } },
+  "body": [
+    {
+      "type": "fold",
+      "title": "実装の状態を変える",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "implementationState",
+              "label": "実装の状態",
+              "input": "select",
+              "required": true,
+              "value": "{$props.fragment.implementationState}",
+              "options": [{ "value": "unverified", "label": "実装は未確認" }, { "value": "unimplemented", "label": "未実装" }, { "value": "implemented", "label": "実装済み" }]
+            },
+            {
+              "name": "implementationEvidence",
+              "label": "確かめた根拠",
+              "input": "textarea",
+              "max": 4000,
+              "value": "{$props.fragment.implementationEvidence}",
+              "blank": "",
+              "hint": "実装済みにする時は必ず書きます。"
+            }
+          ],
+          "submit": {
+            "label": "変える",
+            "op": "fragments.mark",
+            "input": { "project": "{$props.project}", "id": "{$props.fragment.id}", "expectedRevision": "{$props.fragment.revision}" },
+            "done": "変えました。"
+          }
+        }
+      ]
+    }
+  ]
+}

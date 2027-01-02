@@ -1,0 +1,148 @@
+{
+  "sprints.list": {
+    "level": "read",
+    "about": "断片をまとめたスプリント。新しい順に 100 件まで",
+    "route": "GET /api/projects/:project/spec-sprints",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "title": "text",
+          "goal": "text",
+          "createdBy": "text",
+          "createdAt": "iso",
+          "counts": { "total": "integer", "implemented": "integer", "unimplemented": "integer", "unverified": "integer", "reconstructed": "integer", "pendingNotImplemented": "integer" },
+          "stage": "=empty|checking|ready|structured"
+        }
+      ],
+      "canEdit": "flag",
+      "canReconstruct": "flag"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "sprints.show": {
+    "level": "read",
+    "about": "スプリント 1 つと、中の断片",
+    "route": "GET /api/projects/:project/spec-sprints/:id",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "title": "text",
+        "goal": "text",
+        "createdBy": "text",
+        "createdAt": "iso",
+        "counts": { "total": "integer", "implemented": "integer", "unimplemented": "integer", "unverified": "integer", "reconstructed": "integer", "pendingNotImplemented": "integer" },
+        "stage": "=empty|checking|ready|structured"
+      },
+      "fragments": [
+        {
+          "id": "text",
+          "content": "text",
+          "source": "text",
+          "createdAt": "iso",
+          "implementationState": "=unverified|unimplemented|implemented",
+          "implementationEvidence": "text",
+          "implementationUpdatedAt": "iso?",
+          "revision": "integer",
+          "reconstructed": "flag"
+        }
+      ],
+      "canEdit": "flag",
+      "canReconstruct": "flag"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "sprint_not_found"]
+  },
+  "sprints.unassigned": {
+    "level": "read",
+    "about": "どのスプリントにも入っていない、未整理の断片。200 件まで",
+    "route": "GET /api/projects/:project/spec-sprints/unassigned",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "content": "text",
+          "source": "text",
+          "createdAt": "iso",
+          "implementationState": "=unverified|unimplemented|implemented",
+          "implementationEvidence": "text",
+          "implementationUpdatedAt": "iso?",
+          "revision": "integer",
+          "reconstructed": "flag"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "sprints.create": {
+    "level": "write",
+    "about": "スプリントを作る",
+    "route": "POST /api/projects/:project/spec-sprints",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "title": "text:200", "goal?": "text:2000", "fragmentIds?": ["text:64"] },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "title": "text",
+        "goal": "text",
+        "createdBy": "text",
+        "createdAt": "iso",
+        "counts": { "total": "integer", "implemented": "integer", "unimplemented": "integer", "unverified": "integer", "reconstructed": "integer", "pendingNotImplemented": "integer" },
+        "stage": "=empty|checking|ready|structured"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_sprint", "fragment_not_found", "fragment_in_other_sprint", "spec_version_conflict"]
+  },
+  "sprints.add": {
+    "level": "write",
+    "about": "断片をスプリントに入れる",
+    "route": "POST /api/projects/:project/spec-sprints/:id/fragments",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "fragmentIds": ["text:64"] },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "title": "text",
+        "goal": "text",
+        "createdBy": "text",
+        "createdAt": "iso",
+        "counts": { "total": "integer", "implemented": "integer", "unimplemented": "integer", "unverified": "integer", "reconstructed": "integer", "pendingNotImplemented": "integer" },
+        "stage": "=empty|checking|ready|structured"
+      }
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "invalid_sprint_fragments",
+      "sprint_not_found",
+      "fragment_not_found",
+      "fragment_in_other_sprint",
+      "spec_version_conflict"
+    ]
+  },
+  "sprints.remove": {
+    "level": "write",
+    "about": "断片をスプリントから外す。断片は消えない",
+    "route": "DELETE /api/projects/:project/spec-sprints/:id/fragments/:fragment",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "fragment": "text:40" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "title": "text",
+        "goal": "text",
+        "createdBy": "text",
+        "createdAt": "iso",
+        "counts": { "total": "integer", "implemented": "integer", "unimplemented": "integer", "unverified": "integer", "reconstructed": "integer", "pendingNotImplemented": "integer" },
+        "stage": "=empty|checking|ready|structured"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "sprint_not_found", "fragment_not_in_sprint", "fragment_already_structured", "spec_version_conflict"]
+  }
+}

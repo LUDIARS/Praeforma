@@ -1,0 +1,67 @@
+{
+  "data.sets-save": {
+    "level": "write",
+    "about": "データの集まりを足すか直す",
+    "route": "PUT /api/projects/:project/data-design",
+    "why": "今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。",
+    "input": {
+      "project": "text:40",
+      "expectedRevision": "integer",
+      "id?": "text",
+      "label?": "text:200",
+      "name": "text:63",
+      "purpose?": "text:4000",
+      "kind": "=master|user",
+      "cardinality": "=per_user|collection",
+      "authority?": "text:500"
+    },
+    "output": { "id": "text" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_data_design", "data_design_revision_conflict", "dataset_not_found"]
+  },
+  "data.sets-remove": {
+    "level": "human",
+    "about": "データの集まりを、中の項目と一緒に消す。ほかからの参照も外れる",
+    "route": "PUT /api/projects/:project/data-design",
+    "why": "今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。",
+    "input": { "project": "text:40", "expectedRevision": "integer", "id": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_data_design", "data_design_revision_conflict", "dataset_not_found"]
+  },
+  "data.fields-save": {
+    "level": "write",
+    "about": "項目を足すか直す",
+    "route": "PUT /api/projects/:project/data-design",
+    "why": "今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。",
+    "input": {
+      "project": "text:40",
+      "expectedRevision": "integer",
+      "set": "text",
+      "id?": "text",
+      "name": "text:63",
+      "type": "=text|integer|bigint|decimal|boolean|date|timestamp|json|uuid|binary",
+      "required?": "flag",
+      "primaryKey?": "flag",
+      "description?": "text:4000",
+      "referenceFieldId?": "text?",
+      "personalData?": "flag",
+      "protection": "=undecided|required|not_required",
+      "protectionNote?": "text:2000",
+      "readAccess?": "text:2000",
+      "writeAccess?": "text:2000",
+      "retention?": "text:2000",
+      "storageKind?": "=unassigned|cernere_profile|cernere_project|service_db|local|object_storage",
+      "storagePlace?": "text:500"
+    },
+    "output": { "id": "text" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_data_design", "data_design_revision_conflict", "dataset_not_found"]
+  },
+  "data.fields-remove": {
+    "level": "human",
+    "about": "項目を消す。ほかからの参照も外れる",
+    "route": "PUT /api/projects/:project/data-design",
+    "why": "今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。",
+    "input": { "project": "text:40", "expectedRevision": "integer", "set": "text", "id": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_data_design", "data_design_revision_conflict", "dataset_not_found"]
+  }
+}

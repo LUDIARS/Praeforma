@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "scenario",
+  "title": "シナリオの中身",
+  "needs": [
+    { "part": "scenario-body", "why": "だれのどんな体験を作るのかを、言葉で決める" },
+    { "part": "usecase-list", "why": "始まりから失敗した時までを、場面ごとに決める" },
+    { "part": "scenario-flow", "why": "どの画面をどの順に通るかを見る" }
+  ],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "scenario-body", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "section", "title": "使う場面", "body": [{ "type": "part", "part": "usecase-list", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "section", "title": "画面の流れ", "body": [{ "type": "part", "part": "scenario-flow", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "link", "label": "コアドメインの境界を決める", "go": "boundaries", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "fold", "title": "実装の証拠と確かめ", "body": [{ "type": "part", "part": "evidence-list", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "link", "label": "シナリオの一覧へ戻る", "go": "scenarios", "with": { "project": "{$state.project}" } }
+  ]
+}

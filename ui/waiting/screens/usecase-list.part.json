@@ -1,0 +1,81 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "usecase-list",
+  "title": "使う場面",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "scenarios.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "body": [
+    { "type": "text", "value": "表現のシナリオには、使う場面を書きません。", "tone": "soft", "when": { "path": "$reads.one.workspace.scenario.category", "is": "expression" } },
+    {
+      "type": "list",
+      "from": "$reads.one.workspace.useCases",
+      "key": "id",
+      "title": "{title}",
+      "when": { "path": "$reads.one.workspace.scenario.category", "is": "gameplay" },
+      "sort": [{ "by": "ordinal" }],
+      "empty": "使う場面はまだありません。",
+      "lines": [
+        "{trigger} の時、{userIntent}",
+        "うまくいくと: {successOutcome}",
+        { "value": "前もって要る事: {preconditions|join:／}", "when": { "path": "preconditions", "empty": false } },
+        { "value": "うまくいかない時: {failureOutcomes|join:／}", "when": { "path": "failureOutcomes", "empty": false } },
+        { "value": "止まった後: {interruptionRecovery}", "when": { "path": "interruptionRecovery", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "title", "label": "名前", "input": "text", "required": true, "max": 200, "value": "{title}" },
+                { "name": "userIntent", "label": "人がしたい事", "input": "textarea", "required": true, "max": 4000, "value": "{userIntent}" },
+                { "name": "trigger", "label": "始まるきっかけ", "input": "text", "required": true, "max": 2000, "value": "{trigger}" },
+                { "name": "preconditions", "label": "前もって要る事", "input": "textarea", "max": 8000, "value": "{preconditions|join:／}", "blank": "", "hint": "1 行に 1 つ書きます。" },
+                { "name": "successOutcome", "label": "うまくいった時", "input": "textarea", "required": true, "max": 4000, "value": "{successOutcome}" },
+                {
+                  "name": "failureOutcomes",
+                  "label": "うまくいかない時",
+                  "input": "textarea",
+                  "max": 8000,
+                  "value": "{failureOutcomes|join:／}",
+                  "blank": "",
+                  "hint": "1 行に 1 つ書きます。"
+                },
+                { "name": "interruptionRecovery", "label": "途中で止まった後の戻り方", "input": "textarea", "max": 4000, "value": "{interruptionRecovery}", "blank": "" }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "usecases.save",
+                "input": { "project": "{$props.project}", "scenario": "{$props.id}", "id": "{id}", "expectedRevision": "{revision}" },
+                "done": "保存しました。"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "使う場面を足す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "title", "label": "名前", "input": "text", "required": true, "max": 200 },
+            { "name": "userIntent", "label": "人がしたい事", "input": "textarea", "required": true, "max": 4000 },
+            { "name": "trigger", "label": "始まるきっかけ", "input": "text", "required": true, "max": 2000 },
+            { "name": "preconditions", "label": "前もって要る事", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "successOutcome", "label": "うまくいった時", "input": "textarea", "required": true, "max": 4000 },
+            { "name": "failureOutcomes", "label": "うまくいかない時", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "interruptionRecovery", "label": "途中で止まった後の戻り方", "input": "textarea", "max": 4000, "blank": "" }
+          ],
+          "submit": { "label": "足す", "op": "usecases.save", "input": { "project": "{$props.project}", "scenario": "{$props.id}" }, "done": "足しました。" }
+        }
+      ],
+      "when": { "path": "$reads.one.workspace.scenario.category", "is": "gameplay" }
+    }
+  ]
+}

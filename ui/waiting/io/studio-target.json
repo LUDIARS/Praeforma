@@ -1,0 +1,173 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "studio-target",
+ "title": "仕様を具体にする",
+ "address": "#studio-target",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","kind":"domain","id":"","name":""},
+ "needs": [{"part":"studio-suggest","why":"抜けている仕様を、提案の中から選んで足す"},{"part":"code-graph","why":"決めた仕様が、今のコードのどこに関わるかを知る"}],
+ "parts": ["code-graph","studio-suggest"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["studio-suggest"]
+  },
+  {
+   "op": "studio.graph",
+   "level": "read",
+   "about": "ドメインかシーンに関わるコードと、そのつながり",
+   "route": "GET /api/projects/:project/studio/graph",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["domain","scene"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "output": {
+    "edges": {"type":"array","text":"並び","required":true},
+    "edges[].from_node": {"type":"string","text":"文字","required":true},
+    "edges[].id": {"type":"string","text":"文字","required":true},
+    "edges[].relation": {"type":"string","enum":["calls","depends","implements","related"],"text":"`calls` `depends` `implements` `related`","required":true},
+    "edges[].to_node": {"type":"string","text":"文字","required":true},
+    "latest_run": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "latest_run.summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "nodes": {"type":"array","text":"並び","required":true},
+    "nodes[].id": {"type":"string","text":"文字","required":true},
+    "nodes[].label": {"type":"string","text":"文字","required":true},
+    "nodes[].node_type": {"type":"string","enum":["symbol","file","domain","spec","external"],"text":"`symbol` `file` `domain` `spec` `external`","required":true},
+    "nodes[].status": {"type":"string","enum":["linked","candidate","dismissed"],"text":"`linked` `candidate` `dismissed`","required":true}
+   },
+   "empty": ["まだ見つけていません。","ここからのつながりはありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["code-graph"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "studio.suggest",
+   "level": "human",
+   "about": "ドメインかシーンに要る仕様を、AI に提案させる。まだ登録はしない",
+   "route": "POST /api/projects/:project/studio/suggest",
+   "input": {
+    "note": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「今やりたい事、気を付ける事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["domain","scene","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "confirm": true,
+   "output": {
+    "requirements[].acceptance": {"type":"array","text":"並び","required":true},
+    "requirements[].acceptance[].text": {"type":"string","text":"文字","required":true},
+    "requirements[].category": {"type":"string","enum":["behavior","appearance","data","interaction"],"text":"`behavior` `appearance` `data` `interaction`","required":true},
+    "requirements[].description": {"type":"string","text":"文字","required":true},
+    "requirements[].postconditions": {"type":"array","text":"文字の並び","required":true},
+    "requirements[].preconditions": {"type":"array","text":"文字の並び","required":true},
+    "requirements[].priority": {"type":"string","enum":["must","should","could","wont"],"text":"`must` `should` `could` `wont`","required":true},
+    "requirements[].title": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "target_not_found": "相手が見つかりません。",
+    "llm_unavailable": "AI を呼べませんでした。",
+    "llm_failed": "AI が途中で止まりました。",
+    "llm_timeout": "AI の返事が、時間の中に来ませんでした。",
+    "llm_no_json": "AI の返事が読めませんでした。もう一度行ってください。",
+    "llm_bad_json": "AI の返事が読めませんでした。もう一度行ってください。"
+   },
+   "parts": ["studio-suggest"]
+  },
+  {
+   "op": "specs.adopt",
+   "level": "write",
+   "about": "AI が提案した仕様を登録する。番号はサービスが付ける",
+   "route": "POST /api/projects/:project/specs",
+   "planned": {"route":"POST /api/projects/:project/specs","why":"今は、番号を画面が乱数で作り、確かめる条件の形も画面が直して送っている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["domain","scene"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]},
+    "domain": {"type":"string","required":false,"from":["{$state.domain}"]},
+    "title": {"type":"string","maxLength":200,"required":true,"from":["{title}"]},
+    "description": {"type":"string","maxLength":20000,"required":false,"from":["{description}"]},
+    "priority": {"type":"string","enum":["must","should","could","wont"],"required":false,"from":["{priority}"]},
+    "category": {"type":"string","enum":["behavior","appearance","data","interaction"],"required":false,"from":["{category}"]},
+    "preconditions": {"type":"array","items":{"type":"string"},"required":false,"from":["{preconditions}"]},
+    "postconditions": {"type":"array","items":{"type":"string"},"required":false,"from":["{postconditions}"]},
+    "acceptance": {
+     "type": "array",
+     "items": {"type":"object","properties":{"text":{"type":"string"},"level":{"type":"string"},"kind":{"type":"string"},"expression":{"type":["string","null"]}},"required":["text","level","kind"]},
+     "required": false,
+     "from": ["{acceptance}"]
+    }
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","domain_required":"ドメインを 1 つ以上選んでください。","domain_not_available":"選んだドメインは、もう使えません。"},
+   "parts": ["studio-suggest"]
+  },
+  {
+   "op": "studio.search",
+   "level": "human",
+   "about": "コード解析に、関わるコードを探させる。前に見つけた物は入れ替わる",
+   "route": "POST /api/projects/:project/studio/anatomia-link",
+   "input": {
+    "query": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「探す言葉」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "target_kind": {"type":"string","enum":["domain","scene","transition"],"required":true,"from":["{$props.kind}"]},
+    "target_id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "target_not_found": "相手が見つかりません。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_upstream_failed": "コード解析の側で失敗しました。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。"
+   },
+   "parts": ["code-graph"]
+  },
+  {
+   "op": "studio.mark",
+   "level": "write",
+   "about": "見つけたコードを、関わる物にするか、外す",
+   "route": "PATCH /api/projects/:project/studio/graph/nodes/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "status": {"type":"string","enum":["linked","candidate","dismissed"],"required":true,"from":["linked","dismissed"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["code-graph"]
+  },
+  {
+   "op": "studio.forget",
+   "level": "human",
+   "about": "見つけたコードを、図から消す",
+   "route": "DELETE /api/projects/:project/studio/graph/nodes/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["code-graph"]
+  }
+ ],
+ "links": ["#spec-book","#studio"]
+}

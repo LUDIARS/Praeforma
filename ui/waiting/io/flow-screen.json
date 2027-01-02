@@ -1,0 +1,100 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "flow-screen",
+ "title": "画面の部品と遷移",
+ "address": "#flow-screen",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"screen-parts","why":"画面に置く物と、押した時にどこへ行くかを決める"}],
+ "parts": ["screen-parts"],
+ "reads": [
+  {
+   "op": "flow.model",
+   "level": "read",
+   "about": "画面、画面の中の部品、遷移をまとめた物",
+   "route": "GET /api/projects/:project/export/model.json",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "screens": {"type":"array","text":"並び","required":true},
+    "screens[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "screens[].id": {"type":"string","text":"文字","required":true},
+    "screens[].name": {"type":"string","text":"文字","required":true},
+    "screens[].widgets": {"type":"array","text":"並び","required":true},
+    "screens[].widgets[].action": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "screens[].widgets[].label": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "screens[].widgets[].name": {"type":"string","text":"文字","required":true},
+    "screens[].widgets[].placementId": {"type":"string","text":"文字","required":true},
+    "screens[].widgets[].widget": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "transitions[].condition": {"type":"string","text":"文字","required":true},
+    "transitions[].fromLayoutId": {"type":"string","text":"文字","required":true},
+    "transitions[].id": {"type":"string","text":"文字","required":true},
+    "transitions[].label": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "transitions[].toLayoutId": {"type":"string","text":"文字","required":true},
+    "transitions[].trigger": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この画面は見つかりません。","部品はまだありません。","遷移はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["screen-parts"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "widgets.create",
+   "level": "write",
+   "about": "画面に部品を仮に置く",
+   "route": "POST /api/projects/:project/layouts/:layout/widgets",
+   "input": {
+    "widget": {"type":"string","enum":["button","label","list","input","image","tab","modal","custom"],"required":true,"from":["入力欄「種類」"]},
+    "label": {"type":"string","maxLength":200,"required":true,"from":["入力欄「見せる文字」"]},
+    "action": {"type":"string","enum":["navigate","submit","toggle","none"],"required":false,"from":["入力欄「押した時」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "layout": {"type":"string","maxLength":40,"required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["screen-parts"]
+  },
+  {
+   "op": "transitions.remove",
+   "level": "human",
+   "about": "遷移を消す。戻せない",
+   "route": "DELETE /api/projects/:project/transitions/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["screen-parts"]
+  },
+  {
+   "op": "transitions.create",
+   "level": "write",
+   "about": "画面から画面への遷移を足す",
+   "route": "POST /api/projects/:project/transitions",
+   "input": {
+    "to_layout_id": {"type":"string","required":true,"from":["入力欄「行き先」"]},
+    "source_object_id": {"type":["string","null"],"required":false,"from":["入力欄「元の部品」"]},
+    "trigger": {"type":"string","maxLength":86,"required":false,"from":["入力欄「操作」","入力欄「出来事の名前」","event:{$input.trigger}"]},
+    "condition": {"type":"string","maxLength":500,"required":false,"from":["入力欄「条件」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "from_layout_id": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "from_layout_not_in_project": "元の画面が見つかりません。",
+    "to_layout_not_in_project": "行き先の画面が見つかりません。",
+    "source_object_not_found": "元の部品が見つかりません。",
+    "source_object_not_on_from_layout": "元の部品は、この画面にありません。",
+    "transition_exists": "同じ遷移が、もうあります。"
+   },
+   "note": "きっかけは tap、submit、timeout か、event: で始まる名前。",
+   "parts": ["screen-parts"]
+  }
+ ],
+ "links": ["#flow","#handoff","#talk","/projects/{$props.project}/layouts/{id}"]
+}

@@ -1,0 +1,87 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-candidates",
+  "title": "足すとよいドメイン",
+  "about": "オーナーとプランナーだけが読める",
+  "props": { "project": { "type": "text" } },
+  "reads": { "scan": { "op": "domains.scan", "input": { "project": "{$props.project}", "includeAnatomia": "{$state.code}" } } },
+  "state": { "code": "" },
+  "body": [
+    { "type": "text", "value": "仕様と断片 {$reads.scan.material.sources|count} 件を見て、コアドメインと比べます。", "tone": "soft" },
+    { "type": "filter", "state": "code", "label": "コードのドメインも照らす", "options": [{ "value": "true", "label": "照らす" }], "all": "照らさない" },
+    {
+      "type": "section",
+      "title": "比べるコアドメイン",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.scan.material.registered",
+          "key": "id",
+          "title": "{name}",
+          "where": { "path": "kind", "is": "core" },
+          "empty": "コアドメインがありません。先に登録してください。",
+          "lines": ["{value??description}"]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "コードにあり、まだ登録していない物",
+      "body": [{ "type": "list", "from": "$reads.scan.material.unregistered", "key": "name", "title": "{name}", "empty": "ありません。", "lines": ["{description}"] }],
+      "when": { "path": "$reads.scan.material.includesAnatomia", "is": true }
+    },
+    {
+      "type": "action",
+      "label": "AI に候補を出させる",
+      "op": "domains.propose",
+      "input": { "project": "{$props.project}", "includeAnatomia": "{$reads.scan.material.includesAnatomia}" },
+      "confirm": "仕様と断片 {$reads.scan.material.sources|count} 件を AI に読ませ、足すとよいビジネスドメインを挙げさせます。数分かかり、AI の使用量を使います。まだ登録はしません。",
+      "done": "候補が出ました。",
+      "look": "main",
+      "screen": "/projects/{$props.project}?tab=domains",
+      "show": [
+        {
+          "type": "list",
+          "from": "$result.candidates",
+          "key": "name",
+          "title": "{name}",
+          "empty": "根拠のある候補はありませんでした。",
+          "lines": ["する仕事: {responsibility}", "出す価値: {value}"],
+          "body": [
+            {
+              "type": "list",
+              "from": "coreComparisons",
+              "key": "coreId",
+              "title": "",
+              "body": [
+                { "type": "list", "from": "$result.material.registered", "key": "id", "title": "{name} との違い", "where": { "path": "id", "is": "{$up.coreId}" } },
+                { "type": "text", "value": "関係: {relationship}。分ける訳: {difference}" }
+              ]
+            },
+            {
+              "type": "fold",
+              "title": "根拠 ({sourceRefs|count})",
+              "body": [
+                {
+                  "type": "list",
+                  "from": "$result.material.sources",
+                  "key": "ref",
+                  "title": "{content|truncate:300}",
+                  "where": { "path": "$up.sourceRefs", "has": "{ref}" }
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "label": "ビジネスドメインとして登録する",
+              "op": "domains.create",
+              "input": { "project": "{$props.project}", "name": "{name}", "description": "{responsibility}", "definition": { "kind": "business", "value": "{value}" } },
+              "done": "登録しました。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

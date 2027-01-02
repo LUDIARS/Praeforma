@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "flow",
+  "title": "画面と遷移",
+  "about": "画面に部品を仮に置き、行き先を付けて、会話で仕様を育てます。",
+  "needs": [{ "part": "screen-list", "why": "作る画面の全部を並べ、部品と行き先を決めに行く" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "screen-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "flow-screen", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "企画の全体について話す", "go": "talk", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "遷移図で見る", "go": "map", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "仕様書を書き出す", "go": "exports", "with": { "project": "{$state.project}", "kind": "spec" } },
+    { "type": "link", "label": "コードのドメイン", "go": "code-domains", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

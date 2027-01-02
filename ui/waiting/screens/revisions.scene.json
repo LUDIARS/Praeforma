@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "revisions",
+  "title": "仕様修正",
+  "about": "動いているアプリの画面から送られた指摘です。",
+  "needs": [{ "part": "revision-list", "why": "動いている画面から届いた指摘を、未対応の物から片づける" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "revision-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "revision", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

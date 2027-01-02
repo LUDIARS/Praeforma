@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "branches",
+  "title": "ブランチの設計データ",
+  "needs": [{ "part": "branch-list", "why": "作業中のブランチが、今の設計とずれていないかを見つける" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "branch-list", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "UX の狙いへ戻る", "go": "aim", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

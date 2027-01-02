@@ -1,0 +1,126 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "boundary-desk",
+  "title": "境界を直す",
+  "props": { "project": { "type": "text" }, "scenario": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "settled": [] },
+  "reads": { "draft": { "op": "boundaries.drafts", "input": { "project": "{$props.project}", "scenario": "{$props.scenario}", "id": "{$props.id}" } } },
+  "words": { "bclass": { "core": "UX のコア", "supporting": "支える", "generic": "よくある物" } },
+  "body": [
+    { "type": "text", "value": "元の案: {$reads.draft.proposal.name}。{$reads.draft.proposal.purpose}", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.draft.items",
+      "key": "id",
+      "title": "{name}",
+      "empty": "境界がありません。1 つ以上足してください。",
+      "badges": [{ "value": "{classification|words:bclass}" }],
+      "lines": [
+        "{responsibility}",
+        { "value": "中に入る物: {in_scope}", "when": { "path": "in_scope", "empty": false } },
+        { "value": "使う場面: {useCases|join}", "when": { "path": "useCases", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200, "value": "{name}" },
+                {
+                  "name": "classification",
+                  "label": "分類",
+                  "input": "select",
+                  "required": true,
+                  "value": "{classification}",
+                  "options": [{ "value": "core", "label": "UX のコア" }, { "value": "supporting", "label": "支える" }, { "value": "generic", "label": "よくある物" }]
+                },
+                { "name": "responsibility", "label": "する事", "input": "textarea", "required": true, "max": 4000, "value": "{responsibility}" },
+                { "name": "in_scope", "label": "中に入る物", "input": "textarea", "max": 8000, "value": "{in_scope}", "blank": "", "hint": "1 行に 1 つ書きます。" },
+                { "name": "out_of_scope", "label": "外に置く物", "input": "textarea", "max": 8000, "value": "{out_of_scope}", "blank": "", "hint": "1 行に 1 つ書きます。" },
+                { "name": "rules", "label": "決まり", "input": "textarea", "max": 8000, "value": "{rules}", "blank": "", "hint": "1 行に 1 つ書きます。" },
+                {
+                  "name": "ubiquitous_language",
+                  "label": "共通の言葉",
+                  "input": "textarea",
+                  "max": 8000,
+                  "value": "{ubiquitous_language}",
+                  "blank": "",
+                  "hint": "1 行に 1 つ書きます。"
+                },
+                { "name": "interactions", "label": "ほかとのやり取り", "input": "textarea", "max": 8000, "value": "{interactions}", "blank": "", "hint": "1 行に 1 つ書きます。" }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "boundaries.draft",
+                "input": { "project": "{$props.project}", "scenario": "{$props.scenario}", "id": "{$props.id}", "boundary": "{id}" },
+                "done": "保存しました。"
+              }
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "label": "この境界を外す",
+          "op": "boundaries.drop",
+          "input": { "project": "{$props.project}", "scenario": "{$props.scenario}", "id": "{$props.id}", "boundary": "{id}" },
+          "done": "外しました。"
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "境界を足す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+            {
+              "name": "classification",
+              "label": "分類",
+              "input": "select",
+              "required": true,
+              "value": "core",
+              "options": [{ "value": "core", "label": "UX のコア" }, { "value": "supporting", "label": "支える" }, { "value": "generic", "label": "よくある物" }]
+            },
+            { "name": "responsibility", "label": "する事", "input": "textarea", "required": true, "max": 4000 },
+            { "name": "in_scope", "label": "中に入る物", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "out_of_scope", "label": "外に置く物", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "rules", "label": "決まり", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "ubiquitous_language", "label": "共通の言葉", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" },
+            { "name": "interactions", "label": "ほかとのやり取り", "input": "textarea", "max": 8000, "blank": "", "hint": "1 行に 1 つ書きます。" }
+          ],
+          "submit": { "label": "足す", "op": "boundaries.draft", "input": { "project": "{$props.project}", "scenario": "{$props.scenario}", "id": "{$props.id}" }, "done": "足しました。" }
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "title": "この形で決める",
+      "fields": [
+        {
+          "name": "action",
+          "label": "決め方",
+          "input": "select",
+          "required": true,
+          "value": "revise",
+          "options": [{ "value": "revise", "label": "直して採用" }, { "value": "split", "label": "分けて採用" }, { "value": "merge", "label": "まとめて採用" }]
+        },
+        { "name": "rationale", "label": "そう決めた訳", "input": "textarea", "required": true, "max": 8000 }
+      ],
+      "submit": {
+        "label": "決める",
+        "op": "boundaries.settle",
+        "input": { "project": "{$props.project}", "scenario": "{$props.scenario}", "id": "{$props.id}", "expected_proposal_revision": "{$reads.draft.proposal.revision}" },
+        "confirm": "境界 {$reads.draft.items|count} 個の形で決めます。決め直せません。\n訳: {$input.rationale}",
+        "done": "決めました。",
+        "screen": "/projects/{$props.project}/ux-design?scenario={$props.scenario}",
+        "emit": { "event": "settled" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "fragment-pile",
+  "title": "断片 (整理の結果ごと)",
+  "props": { "project": { "type": "text" }, "only": { "type": "text", "default": "" }, "edit": { "type": "flag", "default": false } },
+  "reads": { "found": { "op": "fragments.find", "input": { "project": "{$props.project}", "disposition": "{$props.only}", "limit": "{$state.limit|num}" } } },
+  "state": { "limit": "50" },
+  "words": {
+    "impl": { "unverified": "実装は未確認", "unimplemented": "未実装", "implemented": "実装済み" },
+    "implTone": { "unverified": "soft", "unimplemented": "warn", "implemented": "good" },
+    "disposed": { "pending": "未整理", "integrated": "体系に採用", "rejected": "却下" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "id",
+      "title": "{content|truncate:80}",
+      "empty": "ここに当たる断片はありません。",
+      "badges": [{ "value": "{implementationState|words:impl}", "tone": "{implementationState|words:implTone}" }, { "value": "{disposition.state|words:disposed}" }],
+      "lines": [
+        { "value": "{content}", "when": { "path": "content", "empty": false } },
+        "出どころ {source}、{createdAt|datetime}",
+        { "value": "体系の版 {disposition.version}", "when": { "path": "disposition.version", "empty": false } },
+        { "value": "却下した訳: {disposition.reason}", "when": { "path": "disposition.reason", "empty": false } },
+        { "value": "確かめた根拠: {implementationEvidence}", "when": { "path": "implementationEvidence", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "part",
+          "part": "fragment-mark",
+          "when": [{ "path": "$props.edit", "is": true }, { "path": "$reads.found.canEdit", "is": true }],
+          "with": { "project": "{$props.project}", "fragment": "{$item}" }
+        }
+      ]
+    },
+    { "type": "text", "value": "まだ続きがあります。一度に出す数を増やすか、整理の結果で絞ってください。", "tone": "soft", "when": { "path": "$reads.found.hasMore", "is": true } },
+    { "type": "filter", "state": "limit", "label": "一度に出す数", "options": [{ "value": "50", "label": "50 件" }, { "value": "200", "label": "200 件" }], "as": "select" }
+  ]
+}

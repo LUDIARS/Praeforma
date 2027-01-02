@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-todos",
+  "title": "ドメインのつながりの残り",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "left": { "op": "todos.domains", "input": { "project": "{$props.project}" } } },
+  "state": { "q": "" },
+  "words": { "todo": { "missing-core": "コアドメインがまだ無い", "unclassified-domain": "分類がまだ", "unlinked-business": "コアドメインに所属していない", "empty-core": "中身の無いコアドメイン" } },
+  "body": [
+    { "type": "text", "value": "コードの側の所属は、ここでは扱いません。", "tone": "soft" },
+    { "type": "filter", "state": "q", "label": "名前で絞る", "as": "text" },
+    {
+      "type": "list",
+      "from": "$reads.left.items",
+      "key": "ref",
+      "title": "{name}",
+      "where": { "path": "name", "has": "{$state.q}" },
+      "empty": "まだ決めていない所はありません。",
+      "badges": [{ "value": "{kind|words:todo}", "tone": "warn" }],
+      "lines": ["{evidence}"],
+      "body": [{ "type": "link", "label": "ドメインで決める", "emit": { "event": "open", "with": { "id": "{domainId}" } } }]
+    }
+  ]
+}

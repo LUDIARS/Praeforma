@@ -1,0 +1,365 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "praeforma",
+ "contract": "praeforma-front/1",
+ "operations": {
+  "boundaries.draft": {
+   "level": "write",
+   "about": "直している途中の境界を、足すか直す。並びは 1 行に 1 つ書く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "boundary": {"type":"string"},
+     "name": {"type":"string","maxLength":200},
+     "responsibility": {"type":"string","maxLength":4000},
+     "classification": {"type":"string","enum":["core","supporting","generic"]},
+     "in_scope": {"type":"string","maxLength":8000},
+     "out_of_scope": {"type":"string","maxLength":8000},
+     "rules": {"type":"string","maxLength":8000},
+     "ubiquitous_language": {"type":"string","maxLength":8000},
+     "interactions": {"type":"string","maxLength":8000}
+    },
+    "required": ["project","scenario","id","name","responsibility","classification"]
+   }
+  },
+  "boundaries.drafts": {
+   "level": "read",
+   "about": "境界の案を直している途中の物",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"scenario":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},
+    "required": ["project","scenario","id"]
+   }
+  },
+  "boundaries.drop": {
+   "level": "write",
+   "about": "直している途中の境界を 1 つ外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"scenario":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"boundary":{"type":"string"}},
+    "required": ["project","scenario","id","boundary"]
+   }
+  },
+  "boundaries.settle": {
+   "level": "human",
+   "about": "直した境界で決める。決め直せない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "action": {"type":"string","enum":["revise","split","merge"]},
+     "expected_proposal_revision": {"type":"integer"},
+     "rationale": {"type":"string","maxLength":8000}
+    },
+    "required": ["project","scenario","id","action","expected_proposal_revision","rationale"]
+   }
+  },
+  "data.fields-remove": {
+   "level": "human",
+   "about": "項目を消す。ほかからの参照も外れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"},"set":{"type":"string"},"id":{"type":"string"}},
+    "required": ["project","expectedRevision","set","id"]
+   }
+  },
+  "data.fields-save": {
+   "level": "write",
+   "about": "項目を足すか直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "set": {"type":"string"},
+     "id": {"type":"string"},
+     "name": {"type":"string","maxLength":63},
+     "type": {"type":"string","enum":["text","integer","bigint","decimal","boolean","date","timestamp","json","uuid","binary"]},
+     "required": {"type":"boolean"},
+     "primaryKey": {"type":"boolean"},
+     "description": {"type":"string","maxLength":4000},
+     "referenceFieldId": {"type":["string","null"]},
+     "personalData": {"type":"boolean"},
+     "protection": {"type":"string","enum":["undecided","required","not_required"]},
+     "protectionNote": {"type":"string","maxLength":2000},
+     "readAccess": {"type":"string","maxLength":2000},
+     "writeAccess": {"type":"string","maxLength":2000},
+     "retention": {"type":"string","maxLength":2000},
+     "storageKind": {"type":"string","enum":["unassigned","cernere_profile","cernere_project","service_db","local","object_storage"]},
+     "storagePlace": {"type":"string","maxLength":500}
+    },
+    "required": ["project","expectedRevision","set","name","type","protection"]
+   }
+  },
+  "data.sets-remove": {
+   "level": "human",
+   "about": "データの集まりを、中の項目と一緒に消す。ほかからの参照も外れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"},"id":{"type":"string"}},
+    "required": ["project","expectedRevision","id"]
+   }
+  },
+  "data.sets-save": {
+   "level": "write",
+   "about": "データの集まりを足すか直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "id": {"type":"string"},
+     "label": {"type":"string","maxLength":200},
+     "name": {"type":"string","maxLength":63},
+     "purpose": {"type":"string","maxLength":4000},
+     "kind": {"type":"string","enum":["master","user"]},
+     "cardinality": {"type":"string","enum":["per_user","collection"]},
+     "authority": {"type":"string","maxLength":500}
+    },
+    "required": ["project","expectedRevision","name","kind","cardinality"]
+   }
+  },
+  "exports.text": {
+   "level": "read",
+   "about": "書き出した文。流れ図、仕様書、仕様のまとまり、データの設計",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"kind":{"type":"string","enum":["flow","spec","spec-view","data-json","data-list"]},"group":{"type":"string","enum":["none","domain"]}},
+    "required": ["project","kind"]
+   }
+  },
+  "fragments.add": {
+   "level": "write",
+   "about": "断片を 1 つ残す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"content":{"type":"string","maxLength":20000}},"required":["project","content"]}
+  },
+  "manuals.make": {
+   "level": "human",
+   "about": "資料から、説明書の案を AI に作らせる。出している説明書は変わらない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "spec": {"type":"string"},
+     "reference": {"type":"string","maxLength":300},
+     "version": {"type":"string","maxLength":200},
+     "content": {"type":"string","maxLength":80000}
+    },
+    "required": ["project","spec","reference","version","content"]
+   }
+  },
+  "manuals.revise": {
+   "level": "write",
+   "about": "説明書の文を 1 か所だけ直す。直した物は案になる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "place": {"type":"string","enum":["title","purpose","section","caption","step"]},
+     "index": {"type":"integer"},
+     "heading": {"type":"string","maxLength":100},
+     "text": {"type":"string","maxLength":1200}
+    },
+    "required": ["project","id","expectedRevision","place","text"]
+   }
+  },
+  "rebuilds.apply": {
+   "level": "human",
+   "about": "採否を決めた体系化の案を、仕様へ反映する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "rebuilds.mark": {
+   "level": "write",
+   "about": "体系化の案の変更 1 つを、採らない事にするか、採る事へ戻す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"index":{"type":"integer"},"declined":{"type":"boolean"},"reason":{"type":"string","maxLength":2000}},
+    "required": ["project","id","index","declined"]
+   }
+  },
+  "rebuilds.review": {
+   "level": "read",
+   "about": "スプリントの体系化の案を、変更ごとの採否と一緒に読む",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"sprintId":{"type":"string","maxLength":40}},"required":["project","sprintId"]}
+  },
+  "revisions.moves": {
+   "level": "read",
+   "about": "指摘のうち、部品を動かす物。動かす前と後、シーンに反映できるか",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "scenarios.scene": {
+   "level": "write",
+   "about": "シナリオの画面に、登録したシーンを使う",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "expected_revision": {"type":"integer"},
+     "layout": {"type":"string","maxLength":40},
+     "frame": {"type":"string","maxLength":120}
+    },
+    "required": ["project","scenario","expected_revision","layout"]
+   }
+  },
+  "sheets.all": {"level":"read","about":"全部のプロジェクトの企画概要書。更新が新しい順","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "sheets.make": {
+   "level": "human",
+   "about": "企画概要書を AI に作らせるか、作り直させる。数分から十数分かかる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "visuals": {"type":"array","items":{"type":"string","maxLength":64}},
+     "instructions": {"type":"string","maxLength":2000}
+    },
+    "required": ["project"]
+   }
+  },
+  "specs.adopt": {
+   "level": "write",
+   "about": "AI が提案した仕様を登録する。番号はサービスが付ける",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "target_kind": {"type":"string","enum":["domain","scene"]},
+     "target_id": {"type":"string"},
+     "domain": {"type":"string"},
+     "title": {"type":"string","maxLength":200},
+     "description": {"type":"string","maxLength":20000},
+     "priority": {"type":"string","enum":["must","should","could","wont"]},
+     "category": {"type":"string","enum":["behavior","appearance","data","interaction"]},
+     "preconditions": {"type":"array","items":{"type":"string"}},
+     "postconditions": {"type":"array","items":{"type":"string"}},
+     "acceptance": {
+      "type": "array",
+      "items": {"type":"object","properties":{"text":{"type":"string"},"level":{"type":"string"},"kind":{"type":"string"},"expression":{"type":["string","null"]}},"required":["text","level","kind"]}
+     }
+    },
+    "required": ["project","target_kind","target_id","title"]
+   }
+  },
+  "specs.contract": {
+   "level": "write",
+   "about": "仕様に、条件と報酬を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "prev_version": {"type":"integer"},
+     "subject": {"type":"string","maxLength":200},
+     "condition": {"type":"string","maxLength":2000},
+     "judgement": {"type":"string","maxLength":2000},
+     "rewardContent": {"type":"string","maxLength":500},
+     "amount": {"type":"number"},
+     "rewardUnit": {"type":"string","maxLength":50},
+     "grantTiming": {"type":"string","maxLength":500},
+     "exceptions": {"type":"string","maxLength":2000}
+    },
+    "required": ["project","id","prev_version"]
+   }
+  },
+  "specs.measure": {
+   "level": "write",
+   "about": "仕様に、数で測る物を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "prev_version": {"type":"integer"},
+     "subject": {"type":"string","maxLength":200},
+     "metric": {"type":"string","maxLength":200},
+     "unit": {"type":"string","maxLength":50},
+     "method": {"type":"string","maxLength":2000},
+     "period": {"type":"string","maxLength":200},
+     "target": {"type":"string","maxLength":2000},
+     "observedValue": {"type":"number"},
+     "observedUnit": {"type":"string","maxLength":50},
+     "observedAt": {"type":"string","maxLength":40},
+     "observedRef": {"type":"string","maxLength":500}
+    },
+    "required": ["project","id","prev_version","metric","unit"]
+   }
+  },
+  "specs.untie": {
+   "level": "write",
+   "about": "仕様から、計測か契約を 1 つ外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "prev_version": {"type":"integer"},
+     "kind": {"type":"string","enum":["measurement","contract"]},
+     "term": {"type":"string","maxLength":64}
+    },
+    "required": ["project","id","prev_version","kind","term"]
+   }
+  },
+  "talk.proposals": {
+   "level": "read",
+   "about": "AI の返事に付いた提案を、読める文で並べる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["project","domain","layout","object","transition"]},"target_id":{"type":"string"}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "usecases.save": {
+   "level": "write",
+   "about": "使う場面を足すか直す。前提と失敗は、1 行に 1 つ書く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "title": {"type":"string","maxLength":200},
+     "userIntent": {"type":"string","maxLength":4000},
+     "trigger": {"type":"string","maxLength":2000},
+     "preconditions": {"type":"string","maxLength":8000},
+     "successOutcome": {"type":"string","maxLength":4000},
+     "failureOutcomes": {"type":"string","maxLength":8000},
+     "interruptionRecovery": {"type":"string","maxLength":4000}
+    },
+    "required": ["project","scenario","title","userIntent","trigger","successOutcome"]
+   }
+  }
+ }
+}
