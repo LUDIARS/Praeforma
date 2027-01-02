@@ -16,8 +16,10 @@ if (existsSync(values.out) && readdirSync(values.out).length) { console.error("�
 const WEB = fileURLToPath(new URL("../web/", import.meta.url)), { read } = door(values.url), files = {};
 mkdirSync(join(values.out, "data"), { recursive: true });
 const put = (name, data) => writeFileSync(join(values.out, name), JSON.stringify(data));
-// 同じ答えに、いくつの頼み方があってもファイルは 1 つ
-const keep = (name, data, ...asks) => { const file = `data/${name}.json`; put(file, data); for (const [op, input] of asks) files[op + " " + JSON.stringify(Object.fromEntries(Object.entries(input).sort(([a], [b]) => (a < b ? -1 : 1))))] = file; };
+// 細かい答えは 12 個ずつ 1 つのファイルにまとめる (置ける数に限りのある所のため)。同じ答えに、いくつの頼み方があっても置くのは 1 つ
+const PACK = 12, packs = new Map();
+function packed(group, name, data) { const pack = packs.get(group) ?? { number: 1, all: {} }; packs.set(group, pack); if (Object.keys(pack.all).length >= PACK) { pack.number += 1; pack.all = {}; } pack.all[name] = data; const file = `data/${group}-${pack.number}.json`; put(file, pack.all); return `${file}#${name}`; }
+const keep = (name, data, ...asks) => { const file = Array.isArray(name) ? packed(...name, data) : `data/${name}.json`; if (!Array.isArray(name)) put(file, data); for (const [op, input] of asks) files[op + " " + JSON.stringify(Object.fromEntries(Object.entries(input).sort(([a], [b]) => (a < b ? -1 : 1))))] = file; };
 
 // 企画。写しでは書けないので、書く所は閉じておく
 const projects = (await read("projects.list")).projects, project = values.project ? projects.find((one) => one.id === values.project) : projects[0];
@@ -26,7 +28,7 @@ keep("projects", { projects: project ? [project] : [] }, ["projects.list", {}]);
 if (project) {
   const both = (op, more = {}) => [[op, { project: project.id, ...more }], [op, more]];
   for (const op of ["ux.show", "principles.list", "specs.list", "fragments.list"]) { const data = await read(op, { project: project.id }); if ("can_edit" in data) data.can_edit = false; keep(op, data, ...both(op)); }
-  for (const { id } of (await read("specs.list", { project: project.id })).specs) keep(`spec-${id}`, { ...(await read("specs.show", { project: project.id, id })), can_edit: false }, ...both("specs.show", { id }));
+  for (const { id } of (await read("specs.list", { project: project.id })).specs) keep(["spec", id], { ...(await read("specs.show", { project: project.id, id })), can_edit: false }, ...both("specs.show", { id }));
 }
 
 // シーン。写しに入れた枝だけを、選べる枝にする
@@ -37,7 +39,7 @@ let scenes = 0;
 for (const { repo, app, ref } of chosen) {
   const ways = [{ repo }, { repo, app }, { repo, app, ref }, { repo, ref }], list = await read("scenes.list", { repo, app });
   keep(`scenes-${repo}-${app}`, { ...list, service: only(list.service) }, ...ways.map((one) => ["scenes.list", one]));
-  for (const { name } of list.scenes) { const one = await read("scenes.show", { repo, app, scene: name }); keep(`scene-${repo}-${app}-${name}`, { ...one, service: only(one.service) }, ...ways.map((way) => ["scenes.show", { ...way, scene: name }])); scenes += 1; }
+  for (const { name } of list.scenes) { const one = await read("scenes.show", { repo, app, scene: name }); keep([`scene-${repo}-${app}`, name], { ...one, service: only(one.service) }, ...ways.map((way) => ["scenes.show", { ...way, scene: name }])); scenes += 1; }
 }
 
 for (const name of ["preview.html", "screen.css", "pf.css", "declaration.js", "screen.js", "front.js", "draws.js", "samples.js", "preview.js", "copy.js", "page.js"]) cpSync(join(WEB, name), join(values.out, name));

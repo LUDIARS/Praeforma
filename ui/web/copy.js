@@ -21,7 +21,7 @@ globalThis.PF_COPY = (() => {
       const results = await Promise.all(body.reads.map(async ({ key, op, input }) => {
         const file = files[op + " " + JSON.stringify(Object.fromEntries(Object.entries(input ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))))];
         if (!file) return { key, state: "failed", error: "not_in_copy" };
-        const data = await read(file), mark = await hash(data);
+        const [place, name] = file.split("#"), all = await read(place), data = name === undefined ? all : all[name], mark = await hash(data);
         return body.known?.[key] === mark ? { key, state: "same", mark } : { key, state: "changed", mark, data };
       }));
       return { results, nextInMs: 3600000 };
