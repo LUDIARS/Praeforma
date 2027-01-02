@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "ux",
+  "title": "UX",
+  "about": "体験の流れと感情曲線です。ここから引いた原則が、仕様の決まりになります。",
+  "needs": [
+    { "part": "ux-curve", "why": "コンテンツを通した感情の動きを、ひと目で見ます。" },
+    { "part": "ux-stages", "why": "カスタマージャーニーの場面ごとに、何をして何を感じるかを残します。" },
+    { "part": "principle-list", "why": "体験から引いた原則と、それに従う仕様をたどります。" }
+  ],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "project-pick", "with": { "now": "{$state.project}" }, "on": { "pick": { "go": "ux", "with": { "project": "{$event.project}" } } } },
+    { "type": "part", "part": "ux-curve", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "ux-stages",
+      "with": { "project": "{$state.project}" },
+      "on": { "principle": { "go": "principle", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    {
+      "type": "part",
+      "part": "principle-list",
+      "with": { "project": "{$state.project}" },
+      "on": {
+        "open": { "go": "principle", "with": { "project": "{$state.project}", "id": "{$event.id}" } },
+        "spec": { "go": "spec", "with": { "project": "{$state.project}", "id": "{$event.id}" } }
+      }
+    },
+    { "type": "part", "part": "ux-about", "with": { "project": "{$state.project}" } }
+  ]
+}

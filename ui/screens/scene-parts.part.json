@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-parts",
+  "title": "シーンのパーツ",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "パーツ",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.parts",
+          "key": "name",
+          "title": "{title}",
+          "empty": "パーツを置いていません。",
+          "badges": [
+            { "value": "必須", "tone": "accent", "when": { "path": "required", "is": true } },
+            { "value": "{replaces} の差し替え", "when": { "path": "replaces", "empty": false } }
+          ],
+          "lines": [{ "value": "{why}", "tone": "plain", "when": { "path": "why", "empty": false } }, "{name}"]
+        }
+      ]
+    }
+  ]
+}

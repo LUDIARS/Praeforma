@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-list",
+  "title": "体系の仕様",
+  "about": "原則に従っているかの印で絞れる",
+  "props": { "project": { "type": "text", "default": "" } },
+  "emits": { "open": ["id"] },
+  "reads": { "page": { "op": "specs.list", "input": { "project": "{$props.project}" } } },
+  "state": { "mark": "", "q": "" },
+  "words": {
+    "mark": { "follows": "原則に従う", "none": "原則なし", "conflicts": "原則と食い違う", "stale": "見直しが要る" },
+    "markTone": { "follows": "good", "none": "soft", "conflicts": "bad", "stale": "warn" },
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" }
+  },
+  "body": [
+    { "type": "detail", "rows": [{ "label": "仕様の版", "value": "{$reads.page.version|or:まだない}" }, { "label": "仕様", "value": "{$reads.page.counts.all} 件" }] },
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "原則に従う", "value": "{$reads.page.counts.follows}", "tone": "good" },
+        { "type": "stat", "label": "原則なし", "value": "{$reads.page.counts.none}", "tone": "soft" },
+        { "type": "stat", "label": "食い違う", "value": "{$reads.page.counts.conflicts}", "tone": "bad" },
+        { "type": "stat", "label": "見直し", "value": "{$reads.page.counts.stale}", "tone": "warn" }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "mark",
+          "label": "印",
+          "all": "すべて",
+          "options": [
+            { "value": "follows", "label": "原則に従う" },
+            { "value": "none", "label": "原則なし" },
+            { "value": "conflicts", "label": "原則と食い違う" },
+            { "value": "stale", "label": "見直しが要る" }
+          ]
+        },
+        { "type": "filter", "as": "text", "state": "q", "label": "題名で探す" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.page.specs",
+      "key": "id",
+      "where": [{ "path": "mark", "is": "{$state.mark}" }, { "path": "title", "has": "{$state.q}" }],
+      "sort": [{ "by": "mark", "order": ["conflicts", "stale", "none", "follows"] }],
+      "title": "{code} {title}",
+      "empty": "当てはまる仕様はありません。",
+      "badges": [{ "value": "{mark|words:mark}", "tone": "{mark|words:markTone}" }, { "value": "{status|words:status}" }],
+      "lines": ["{priority|words:priority}、{category|words:category}、版 {version}、{updated_at|date} に更新"],
+      "body": [
+        { "type": "list", "when": { "path": "principles", "empty": false }, "from": "principles", "key": "id", "title": "", "lines": ["原則 {code} {title}"] },
+        { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }
+      ]
+    }
+  ]
+}

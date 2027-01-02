@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main, feat/cpp-native]
-    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'ui/**', 'lib/lapilli', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/src/**', 'server/migrations/**', 'server/scripts/**', 'shared/**', 'web/**', 'ui/**', 'lib/lapilli', '.github/workflows/native.yml']
 
 jobs:
   linux:
@@ -46,6 +46,19 @@ jobs:
       # 担当ごとの突き合わせ (native/tests/parity/suites/)。SDK・Unity の直結と複数人モードを含む。相手はすべて代役
       - name: Suite parity with the Node server
         run: node native/tests/parity/suite-parity.mjs --native build-native/praeforma-native
+
+      # MONAD の画面 (/ui): 宣言の検査と、本物のサーバと Chrome で全部の画面を開いて操作する確かめ。データは見本だけ
+      - name: Screens
+        run: node --test ui/tests/*.test.mjs
+      - name: Screens in Chrome
+        run: node ui/tests/browser.mjs --native build-native/praeforma-native --chrome "$(which google-chrome)" --out ui-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-pictures
+          path: ui-pictures
+          if-no-files-found: ignore
+          retention-days: 7
 
   # clang でもビルドと単体テストが通ることを確かめる (AIFormat §C4.11 の想定コンパイラは clang と MSVC)。
   # Node 版との突き合わせは linux のほうだけで流す。

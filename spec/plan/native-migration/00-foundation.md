@@ -18,6 +18,7 @@
 | 10 | 受け入れの event・評価・終了、ブランチの写し | `a10_acceptance_events` | 移植済み [記録](10-acceptance-events.md) |
 | 11 | 体系の組み立ての段 (Node 版に無い。チェーンの段と今の口が共に呼ぶ) | `a11_structure` | 定義は [spec-structure.md](../../interface/spec-structure.md) |
 | 12 | ほかのサービスからの読み取り (Node 版に無い。設定したときだけ開く) | `a12_service_link` | 定義は [service-link.md](../../interface/service-link.md) |
+| 13 | MONAD の画面 (UX・仕様・シーン) と、各サービスのシーンの確認 (Node 版に無い) | `a13_frontend` | 定義は [declared-frontend.md](../../interface/declared-frontend.md) |
 
 2026-12-23 に 10 の範囲がすべて `feat/cpp-native` に入った。Node 版の API のルートはすべて転送の表 (`server/src/lib/native-routes/`) にある (`/api/health` は両方が自分で答える)。
 `server/scripts/` の道具のうち、migrate・db-init・写しの書き出しも C++ に移した ([11-tools.md](11-tools.md))。Node 版だけに残るのは、SQLite から Postgres への写しと `env-cli` (Infisical)、Node のビルド用の道具。

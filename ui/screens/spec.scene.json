@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spec",
+  "title": "仕様の詳細",
+  "needs": [{ "part": "spec-rules", "why": "この仕様がどの原則と場面に沿うかを見て、決めます。" }, { "part": "spec-detail", "why": "仕様の中身を読みます。" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "spec-detail", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    {
+      "type": "part",
+      "part": "spec-rules",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": { "principle": { "go": "principle", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "仕様の一覧へ戻る", "go": "specs", "with": { "project": "{$state.project}" } }
+  ]
+}

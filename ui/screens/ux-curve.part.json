@@ -1,0 +1,58 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "ux-curve",
+  "title": "感情曲線",
+  "about": "場面を左から順に並べ、ねらいの感情と、遊んだ人の実測を線で見せる",
+  "props": { "project": { "type": "text", "default": "" } },
+  "reads": { "ux": { "op": "ux.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "value": {
+      "0": "0 ふつう",
+      "1": "+1 少しうれしい",
+      "2": "+2",
+      "3": "+3 うれしい",
+      "4": "+4",
+      "5": "+5 とてもうれしい",
+      "-5": "−5 とてもつらい",
+      "-4": "−4",
+      "-3": "−3 つらい",
+      "-2": "−2",
+      "-1": "−1 少しつらい"
+    }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "感情曲線",
+      "body": [
+        {
+          "type": "custom",
+          "when": { "path": "$reads.ux.stages", "empty": false },
+          "draw": "emotion-curve",
+          "with": { "stages": "{$reads.ux.stages}", "drop": "{$reads.ux.curve.drop}" }
+        },
+        { "type": "text", "tone": "soft", "when": { "path": "$reads.ux.stages", "empty": true }, "value": "まだ場面がありません。下の「場面を足す」から、体験の流れを順に書いてください。" },
+        {
+          "type": "detail",
+          "when": { "path": "$reads.ux.stages", "empty": false },
+          "rows": [
+            { "label": "いちばん高い所", "value": "{$reads.ux.curve.peak.name} ({$reads.ux.curve.peak.valence|words:value})" },
+            { "label": "いちばん低い所", "value": "{$reads.ux.curve.low.name} ({$reads.ux.curve.low.valence|words:value})" },
+            {
+              "label": "いちばん下がる所",
+              "value": "{$reads.ux.curve.drop.from} から {$reads.ux.curve.drop.to} で {$reads.ux.curve.drop.by} 下がる",
+              "when": { "path": "$reads.ux.curve.drop", "empty": false }
+            },
+            {
+              "label": "ねらいと実測の差",
+              "value": "{$reads.ux.curve.off.name}: ねらい {$reads.ux.curve.off.aimed}、実測 {$reads.ux.curve.off.observed}",
+              "when": { "path": "$reads.ux.curve.off", "empty": false }
+            },
+            { "label": "原則を引いていない場面", "value": "{$reads.ux.counts.without_principle} / {$reads.ux.counts.stages}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

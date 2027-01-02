@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "specs",
+  "title": "仕様",
+  "about": "体系 (ストラクチャード) と断片 (フラグメント) です。体系の仕様には、どの原則に従うかを付けます。",
+  "needs": [{ "part": "spec-list", "why": "体系の仕様と、原則に従っているかを見ます。" }, { "part": "fragment-list", "why": "まだ体系に入れていない断片を見ます。" }],
+  "state": { "project": "", "kind": "structured" },
+  "body": [
+    {
+      "type": "part",
+      "part": "project-pick",
+      "with": { "now": "{$state.project}" },
+      "on": { "pick": { "go": "specs", "with": { "kind": "{$state.kind}", "project": "{$event.project}" } } }
+    },
+    {
+      "type": "part",
+      "part": "spec-kind",
+      "with": { "project": "{$state.project}", "kind": "{$state.kind}" },
+      "on": { "pick": { "go": "specs", "with": { "project": "{$state.project}", "kind": "{$event.kind}" } } }
+    },
+    {
+      "type": "part",
+      "part": "spec-list",
+      "when": { "path": "$state.kind", "is": "structured" },
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "spec", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "part", "part": "fragment-list", "when": { "path": "$state.kind", "is": "fragment" }, "with": { "project": "{$state.project}" } }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-index",
+  "title": "シーンの一覧",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" } },
+  "emits": { "open": ["name"], "ref": ["ref"] },
+  "reads": { "page": { "op": "scenes.list", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}" } } },
+  "state": { "mark": "", "q": "", "ref": "{$props.ref}" },
+  "words": { "mark": { "ok": "そろっている", "waiting": "まだ無い操作を使う", "broken": "直す所がある" }, "markTone": { "ok": "good", "waiting": "warn", "broken": "bad" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.page.service.repo}: {$reads.page.service.title}",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "読んだ所", "value": "{$reads.page.service.ref} の {$reads.page.service.short} ({$reads.page.service.committed_at|datetime})" },
+            { "label": "内容", "value": "{$reads.page.service.subject}" }
+          ]
+        },
+        {
+          "type": "filter",
+          "as": "select",
+          "when": { "path": "$reads.page.service.refs.1", "empty": false },
+          "state": "ref",
+          "label": "枝",
+          "all": "既定の枝",
+          "optionsFrom": { "from": "$reads.page.service.refs", "value": "{value}" },
+          "emit": { "event": "ref", "with": { "ref": "{$state.ref}" } }
+        },
+        {
+          "type": "row",
+          "body": [
+            { "type": "stat", "label": "シーン", "value": "{$reads.page.counts.all}" },
+            { "type": "stat", "label": "そろっている", "value": "{$reads.page.counts.ok}", "tone": "good" },
+            { "type": "stat", "label": "まだ無い操作を使う", "value": "{$reads.page.counts.waiting}", "tone": "warn" },
+            { "type": "stat", "label": "直す所がある", "value": "{$reads.page.counts.broken}", "tone": "bad" },
+            { "type": "stat", "label": "仕様につながらない", "value": "{$reads.page.counts.unlinked}", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "list",
+          "when": { "path": "$reads.page.service.problems", "empty": false },
+          "from": "$reads.page.service.problems",
+          "key": "what",
+          "title": "",
+          "lines": [{ "value": "{what}", "tone": "bad" }]
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "mark",
+          "label": "様子",
+          "all": "すべて",
+          "options": [{ "value": "ok", "label": "そろっている" }, { "value": "waiting", "label": "まだ無い操作を使う" }, { "value": "broken", "label": "直す所がある" }]
+        },
+        { "type": "filter", "as": "text", "state": "q", "label": "題名で探す" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.page.scenes",
+      "key": "name",
+      "where": [{ "path": "mark", "is": "{$state.mark}" }, { "path": "title", "has": "{$state.q}" }],
+      "limit": 400,
+      "title": "{title}",
+      "empty": "当てはまるシーンはありません。",
+      "badges": [
+        { "value": "{mark|words:mark}", "tone": "{mark|words:markTone}" },
+        { "value": "メニュー", "when": { "path": "menu", "is": true } },
+        { "value": "仕様につながらない", "when": { "path": "specs", "is": 0 } }
+      ],
+      "lines": ["{name}、パーツ {parts}、読む {reads}、行う {acts}、仕様 {specs}", { "value": "直す所 {problems}", "tone": "bad", "when": { "path": "problems", "not": 0 } }],
+      "body": [{ "type": "link", "label": "開いて確かめる", "emit": { "event": "open", "with": { "name": "{name}" } } }]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "service-list",
+  "title": "画面を持つサービス",
+  "emits": { "open": ["repo", "app"] },
+  "reads": { "page": { "op": "scenes.services" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.page.services",
+      "key": "path",
+      "title": "{repo}: {title}",
+      "empty": "MONAD の画面を持つサービスが、まだリポの置き場にありません。",
+      "badges": [
+        { "value": "そろっている", "tone": "good", "when": { "path": "broken", "is": 0 } },
+        { "value": "直す所 {broken}", "tone": "bad", "when": { "path": "broken", "not": 0 } },
+        { "value": "main の前", "tone": "warn", "when": { "path": "on_main", "is": false } }
+      ],
+      "lines": [
+        { "value": "シーン {scenes}、パーツ {parts}、操作 {operations}", "tone": "plain" },
+        { "value": "まだ口の無い操作 {planned}", "tone": "warn", "when": { "path": "planned", "not": 0 } },
+        "仕様 {specs} 本のうちの記述から、{linked} シーンにつながった",
+        "{ref} の {short} ({committed_at|datetime})、契約 {contract}"
+      ],
+      "body": [{ "type": "link", "label": "シーンを見る", "emit": { "event": "open", "with": { "repo": "{repo}", "app": "{app}" } } }]
+    },
+    {
+      "type": "list",
+      "when": { "path": "$reads.page.unread", "empty": false },
+      "from": "$reads.page.unread",
+      "key": "repo",
+      "title": "{repo} は読めません",
+      "lines": [{ "value": "{why}", "tone": "bad" }]
+    }
+  ]
+}

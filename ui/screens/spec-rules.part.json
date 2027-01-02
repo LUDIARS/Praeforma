@@ -1,0 +1,95 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-rules",
+  "title": "従う原則",
+  "about": "仕様と原則の関係を決める",
+  "props": { "project": { "type": "text", "default": "" }, "id": { "type": "text" } },
+  "emits": { "principle": ["id"] },
+  "reads": { "page": { "op": "specs.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "stance": { "follows": "従う", "conflicts": "食い違う" }, "stanceTone": { "follows": "good", "conflicts": "bad" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "この仕様の決まり (原則と、根拠の体験)",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.spec.principles",
+          "key": "id",
+          "title": "{code} {title}",
+          "empty": "まだ、どの原則に従うかを決めていません。",
+          "badges": [{ "value": "{stance|words:stance}", "tone": "{stance|words:stanceTone}" }, { "value": "見直しが要る", "tone": "warn", "when": { "path": "stale", "is": true } }],
+          "lines": [
+            { "value": "{statement}", "tone": "plain" },
+            { "value": "メモ: {note}", "when": { "path": "note", "empty": false } },
+            { "value": "決めた後に、仕様か原則が変わりました。今の中身で合っているかを確かめて、もう一度決めてください。", "tone": "warn", "when": { "path": "stale", "is": true } },
+            "{decided_at|date} に決めた"
+          ],
+          "body": [
+            { "type": "list", "from": "stages", "key": "id", "title": "", "empty": "根拠の場面がありません。", "lines": ["体験: {ordinal}. {name} ({emotion}、感情 {valence})"] },
+            {
+              "type": "row",
+              "body": [
+                { "type": "link", "label": "原則を開く", "emit": { "event": "principle", "with": { "id": "{id}" } } },
+                {
+                  "type": "action",
+                  "label": "今の中身で「従う」と決め直す",
+                  "op": "specs.follow",
+                  "when": [{ "path": "stale", "is": true }, { "path": "state", "is": "adopted" }, { "path": "$reads.page.can_edit", "is": true }],
+                  "input": { "project": "{$reads.page.project.id}", "spec": "{$reads.page.spec.id}", "principle": "{id}", "stance": "follows", "note": "{note}" },
+                  "done": "決め直しました。"
+                },
+                {
+                  "type": "action",
+                  "label": "関係を外す",
+                  "op": "specs.unfollow",
+                  "when": { "path": "$reads.page.can_edit", "is": true },
+                  "input": { "project": "{$reads.page.project.id}", "spec": "{$reads.page.spec.id}", "principle": "{id}" },
+                  "confirm": "「{code} {title}」との関係を外します。",
+                  "done": "外しました。"
+                }
+              ]
+            }
+          ]
+        },
+        { "type": "text", "tone": "soft", "when": { "path": "$reads.page.choices", "empty": true }, "value": "採用した原則がまだありません。UX の画面で作れます。" },
+        {
+          "type": "fold",
+          "title": "原則を付ける",
+          "when": [{ "path": "$reads.page.can_edit", "is": true }, { "path": "$reads.page.choices", "empty": false }],
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "principle",
+                  "label": "原則",
+                  "input": "select",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.page.choices", "value": "{id}", "label": "{label}" }
+                },
+                {
+                  "name": "stance",
+                  "label": "関係",
+                  "input": "select",
+                  "required": true,
+                  "value": "follows",
+                  "options": [{ "value": "follows", "label": "この原則に従う" }, { "value": "conflicts", "label": "この原則と食い違っている" }]
+                },
+                { "name": "note", "label": "メモ", "input": "textarea", "max": 1000 }
+              ],
+              "submit": {
+                "label": "決める",
+                "op": "specs.follow",
+                "look": "main",
+                "input": { "project": "{$reads.page.project.id}", "spec": "{$reads.page.spec.id}" },
+                "done": "決めました。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

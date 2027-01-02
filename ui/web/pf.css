@@ -1,0 +1,16 @@
+/* Domain: declared-frontend */
+/* Pf だけの見た目 (draws.js と preview.js の物)。共通のレンダラの見た目は screen.css で、AIFormat の写し。 */
+:root[data-theme="light"] { color-scheme: light; } :root[data-theme="dark"] { color-scheme: dark; }
+:root { --aim: light-dark(#6d3fe0, #8f6ff0); --seen: light-dark(#b0480a, #e07b39); }
+.pf-bar { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; } .pf-bar a { margin-inline-start: 0; } .pf-bar p { margin: 6px 0; }
+.pf-curve { margin: 0; display: grid; gap: 8px; } .pf-scroll { overflow-x: auto; } .pf-curve svg { display: block; max-width: none; } .pf-curve text { fill: var(--text); font-size: 13px; } .pf-curve text.pf-soft { fill: var(--text-muted); }
+.pf-grid, .pf-zero, .pf-phase { stroke: var(--border); stroke-width: 1; } .pf-zero { stroke: var(--text-muted); } .pf-phase { stroke: var(--text-muted); stroke-width: 2; }
+.pf-line { fill: none; stroke-width: 2; stroke-linejoin: round; } .pf-line.pf-aim { stroke: var(--aim); } .pf-line.pf-seen { stroke: var(--seen); stroke-dasharray: 6 5; }
+.pf-dot circle { stroke: var(--bg); stroke-width: 2; } .pf-dot.pf-aim circle { fill: var(--aim); } .pf-dot.pf-seen circle { fill: var(--seen); } .pf-dot .pf-hit { fill: transparent !important; stroke: none; } .pf-dot.pf-aim { cursor: pointer; } .pf-dot:focus { outline: none; } .pf-dot:focus-visible .pf-hit { stroke: var(--accent); }
+.pf-drop { fill: var(--orange); opacity: .14; }
+.pf-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .875rem; } .pf-keys li { display: inline-flex; align-items: center; gap: 8px; } .pf-key { width: 22px; height: 0; border-top: 3px solid var(--aim); } .pf-key.pf-seen { border-top: 3px dashed var(--seen); } .pf-key.pf-drop { height: 14px; border: 0; background: var(--orange); opacity: .3; }
+.pf-said { font-size: .9rem; color: var(--text-muted); min-height: 1.65em; } .pf-said b { color: var(--text); }
+.pf-preview { display: grid; gap: 12px; } .pf-tools { display: flex; flex-wrap: wrap; gap: 10px 28px; } .pf-choice { display: grid; gap: 4px; }
+.pf-stage { overflow: hidden; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: var(--radius); } .pf-stage iframe { display: block; border: 0; transform-origin: 0 0; background: var(--bg); }
+.pf-log { display: grid; gap: 6px; font-size: .875rem; } .pf-log code, .pf-stand pre { font-family: ui-monospace, Consolas, monospace; font-size: .85em; overflow-wrap: anywhere; }
+.pf-frame .ui { min-height: 0; padding-bottom: 24px; } .pf-stand { margin: 0; padding: 12px 14px; border: 2px dashed var(--border); border-radius: var(--radius-sm); } .pf-stand figcaption { color: var(--text-muted); font-size: .875rem; } .pf-stand pre { max-height: 240px; overflow: auto; white-space: pre-wrap; } .pf-stand summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

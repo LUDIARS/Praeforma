@@ -1,0 +1,147 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "ux-stages",
+  "title": "体験の流れ",
+  "about": "カスタマージャーニーの場面。足す、直す、順を変える",
+  "props": { "project": { "type": "text", "default": "" } },
+  "emits": { "principle": ["id"] },
+  "reads": { "ux": { "op": "ux.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "value": {
+      "0": "0 ふつう",
+      "1": "+1 少しうれしい",
+      "2": "+2",
+      "3": "+3 うれしい",
+      "4": "+4",
+      "5": "+5 とてもうれしい",
+      "-5": "−5 とてもつらい",
+      "-4": "−4",
+      "-3": "−3 つらい",
+      "-2": "−2",
+      "-1": "−1 少しつらい"
+    }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "体験の流れ (カスタマージャーニー)",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.ux.stages",
+          "key": "id",
+          "title": "{ordinal}. {name}",
+          "empty": "場面はまだありません。",
+          "badges": [
+            { "value": "{phase}", "when": { "path": "phase", "empty": false } },
+            { "value": "{emotion}", "tone": "accent", "when": { "path": "emotion", "empty": false } },
+            {
+              "value": "{valence|words:value}",
+              "tone": [{ "when": { "path": "valence", "in": [-5, -4, -3, -2, -1] }, "value": "warn" }, { "when": { "path": "valence", "is": 0 }, "value": "soft" }, "good"]
+            }
+          ],
+          "lines": [
+            { "value": "{action}", "tone": "plain", "when": { "path": "action", "empty": false } },
+            { "value": "理由: {cause}", "when": { "path": "cause", "empty": false } },
+            { "value": "画面: {scene_ref}", "when": { "path": "scene_ref", "empty": false } },
+            { "value": "実測: {observed|words:value}", "when": { "path": "observed", "empty": false } },
+            { "value": "原則をまだ引いていません。", "tone": "warn", "when": { "path": "principles", "empty": true } }
+          ],
+          "body": [
+            {
+              "type": "row",
+              "when": { "path": "principles", "empty": false },
+              "body": [
+                {
+                  "type": "list",
+                  "from": "principles",
+                  "key": "id",
+                  "title": "",
+                  "body": [{ "type": "link", "label": "原則 {code} {title}", "emit": { "event": "principle", "with": { "id": "{id}" } } }]
+                }
+              ]
+            },
+            {
+              "type": "fold",
+              "title": "直す・動かす",
+              "when": { "path": "$reads.ux.can_edit", "is": true },
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    { "name": "name", "label": "場面の名前", "input": "text", "required": true, "max": 80, "value": "{name}" },
+                    { "name": "phase", "label": "段階", "input": "text", "max": 40, "hint": "例: 出会う、試す、続ける", "value": "{phase}", "blank": "" },
+                    { "name": "action", "label": "すること", "input": "textarea", "max": 1000, "value": "{action}", "blank": "" },
+                    { "name": "emotion", "label": "感じること", "input": "text", "max": 60, "value": "{emotion}", "blank": "" },
+                    { "name": "valence", "label": "感情のねらい", "input": "number", "required": true, "hint": "−5 (とてもつらい) から 5 (とてもうれしい)", "value": "{valence}" },
+                    { "name": "cause", "label": "そう感じる理由", "input": "textarea", "max": 1000, "value": "{cause}", "blank": "" },
+                    { "name": "scene_ref", "label": "出てくる画面", "input": "text", "max": 120, "hint": "シーンの名前など", "value": "{scene_ref}", "blank": "" },
+                    { "name": "observed", "label": "遊んだ人の実測", "input": "number", "hint": "確かめた後に、同じ −5 から 5 で入れます", "value": "{observed}", "blank": null }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "ux.stage.save",
+                    "look": "main",
+                    "input": { "project": "{$reads.ux.project.id}", "id": "{id}", "revision": "{revision}" },
+                    "done": "保存しました。"
+                  }
+                },
+                {
+                  "type": "row",
+                  "body": [
+                    {
+                      "type": "action",
+                      "label": "前へ",
+                      "op": "ux.stage.move",
+                      "input": { "project": "{$reads.ux.project.id}", "id": "{id}", "way": "up" },
+                      "done": "動かしました。"
+                    },
+                    {
+                      "type": "action",
+                      "label": "後ろへ",
+                      "op": "ux.stage.move",
+                      "input": { "project": "{$reads.ux.project.id}", "id": "{id}", "way": "down" },
+                      "done": "動かしました。"
+                    },
+                    {
+                      "type": "action",
+                      "label": "消す",
+                      "op": "ux.stage.remove",
+                      "look": "danger",
+                      "screen": "/ui/#ux",
+                      "input": { "project": "{$reads.ux.project.id}", "id": "{id}", "revision": "{revision}" },
+                      "confirm": "場面「{name}」を消します。この場面を根拠にした原則からも外れます。元には戻せません。",
+                      "done": "消しました。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "場面を足す",
+          "when": { "path": "$reads.ux.can_edit", "is": true },
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "name", "label": "場面の名前", "input": "text", "required": true, "max": 80 },
+                { "name": "phase", "label": "段階", "input": "text", "max": 40, "hint": "例: 出会う、試す、続ける" },
+                { "name": "action", "label": "すること", "input": "textarea", "max": 1000 },
+                { "name": "emotion", "label": "感じること", "input": "text", "max": 60 },
+                { "name": "valence", "label": "感情のねらい", "input": "number", "required": true, "hint": "−5 (とてもつらい) から 5 (とてもうれしい)", "value": "0" },
+                { "name": "cause", "label": "そう感じる理由", "input": "textarea", "max": 1000 },
+                { "name": "scene_ref", "label": "出てくる画面", "input": "text", "max": 120, "hint": "シーンの名前など" },
+                { "name": "observed", "label": "遊んだ人の実測", "input": "number", "hint": "確かめた後に、同じ −5 から 5 で入れます" }
+              ],
+              "submit": { "label": "足す", "op": "ux.stage.save", "look": "main", "input": { "project": "{$reads.ux.project.id}" }, "done": "足しました。" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

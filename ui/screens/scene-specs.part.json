@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-specs",
+  "title": "シーンの仕様",
+  "about": "仕様の頭書きにシーンの名前がある物と、文中に操作の名前が出る物",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "words": { "how": { "named": "仕様がシーンを名指し", "mentioned": "文中に操作の名前" }, "howTone": { "named": "good", "mentioned": "soft" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "つながる仕様",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.specs",
+          "key": "path",
+          "limit": 20,
+          "title": "{title}",
+          "empty": "このシーンにつながる仕様は見つかりません。仕様の頭書きに scenes を書くと、つながります。",
+          "badges": [{ "value": "{how|words:how}", "tone": "{how|words:howTone}" }, { "value": "{status}", "when": { "path": "status", "empty": false } }],
+          "lines": [
+            { "value": "{summary}", "tone": "plain", "when": { "path": "summary", "empty": false } },
+            "{path}",
+            { "value": "{terms|join}", "when": { "path": "terms", "empty": false } }
+          ]
+        }
+      ]
+    }
+  ]
+}

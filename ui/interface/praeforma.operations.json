@@ -1,0 +1,2461 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "praeforma",
+ "contract": "praeforma-front/1",
+ "operations": {
+  "projects.list": {
+   "level": "read",
+   "about": "見てよいプロジェクト。最後に動いた物から",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "projects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "updated_at": {
+         "type": "string",
+         "description": "ISO 8601 の時刻"
+        },
+        "stages": {
+         "type": "integer"
+        },
+        "principles": {
+         "type": "integer"
+        },
+        "specs": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "updated_at",
+        "stages",
+        "principles",
+        "specs"
+       ]
+      }
+     }
+    },
+    "required": [
+     "projects"
+    ]
+   }
+  },
+  "ux.show": {
+   "level": "read",
+   "about": "UX の記録。体験の流れの場面、感情曲線、場面から引いた原則。project を省くと、最後に動いた物",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ]
+     },
+     "about": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "catchcopy": {
+        "type": "string"
+       },
+       "target": {
+        "type": "string"
+       },
+       "experience": {
+        "type": "string"
+       },
+       "goal": {
+        "type": "string"
+       },
+       "story": {
+        "type": "string"
+       },
+       "emotions": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "catchcopy",
+       "target",
+       "experience",
+       "goal",
+       "story",
+       "emotions"
+      ]
+     },
+     "curve": {
+      "type": "object",
+      "properties": {
+       "peak": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "valence": {
+          "type": "integer"
+         },
+         "emotion": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name",
+         "valence",
+         "emotion"
+        ]
+       },
+       "low": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "valence": {
+          "type": "integer"
+         },
+         "emotion": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name",
+         "valence",
+         "emotion"
+        ]
+       },
+       "drop": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "type": "string"
+         },
+         "to": {
+          "type": "string"
+         },
+         "by": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "from",
+         "to",
+         "by"
+        ]
+       },
+       "off": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "aimed": {
+          "type": "integer"
+         },
+         "observed": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "name",
+         "aimed",
+         "observed"
+        ]
+       }
+      }
+     },
+     "counts": {
+      "type": "object",
+      "properties": {
+       "stages": {
+        "type": "integer"
+       },
+       "without_principle": {
+        "type": "integer"
+       },
+       "observed": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "stages",
+       "without_principle",
+       "observed"
+      ]
+     },
+     "stages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "ordinal": {
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        },
+        "phase": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "scene_ref": {
+         "type": "string"
+        },
+        "emotion": {
+         "type": "string"
+        },
+        "valence": {
+         "type": "integer"
+        },
+        "cause": {
+         "type": "string"
+        },
+        "observed": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "principles": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "code": {
+            "type": "string"
+           },
+           "title": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "code",
+           "title"
+          ]
+         }
+        }
+       },
+       "required": [
+        "id",
+        "ordinal",
+        "name",
+        "phase",
+        "action",
+        "scene_ref",
+        "emotion",
+        "valence",
+        "cause",
+        "observed",
+        "revision",
+        "principles"
+       ]
+      }
+     },
+     "can_edit": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "project",
+     "about",
+     "curve",
+     "counts",
+     "stages",
+     "can_edit"
+    ]
+   }
+  },
+  "ux.stage.save": {
+   "level": "write",
+   "about": "場面を足すか直す。valence は感情のねらいの値 (-5 から 5)、observed は遊んだ人の実測",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "phase": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "action": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "scene_ref": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "emotion": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "valence": {
+      "type": "integer"
+     },
+     "cause": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "observed": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "valence"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  "ux.stage.move": {
+   "level": "write",
+   "about": "場面の順を 1 つ動かす",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "way": {
+      "type": "string",
+      "enum": [
+       "up",
+       "down"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "way"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "moved": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "moved"
+    ]
+   }
+  },
+  "ux.stage.remove": {
+   "level": "human",
+   "about": "場面を消す。原則の根拠からも外れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "removed": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "removed"
+    ]
+   }
+  },
+  "principles.list": {
+   "level": "read",
+   "about": "仕様の原則と、根拠の場面、従う仕様",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ]
+     },
+     "principles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "draft",
+          "adopted",
+          "retired"
+         ]
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "adopted_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 の時刻"
+        },
+        "stages": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "ordinal": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "emotion": {
+            "type": "string"
+           },
+           "valence": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "id",
+           "ordinal",
+           "name",
+           "emotion",
+           "valence"
+          ]
+         }
+        },
+        "specs": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "code": {
+            "type": "string"
+           },
+           "title": {
+            "type": "string"
+           },
+           "stance": {
+            "type": "string",
+            "enum": [
+             "follows",
+             "conflicts"
+            ]
+           },
+           "stale": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "code",
+           "title",
+           "stance",
+           "stale"
+          ]
+         }
+        },
+        "follows": {
+         "type": "integer"
+        },
+        "conflicts": {
+         "type": "integer"
+        },
+        "stale": {
+         "type": "integer"
+        },
+        "no_stage": {
+         "type": "boolean"
+        },
+        "no_spec": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "id",
+        "code",
+        "title",
+        "statement",
+        "reason",
+        "state",
+        "revision",
+        "adopted_at",
+        "stages",
+        "specs",
+        "follows",
+        "conflicts",
+        "stale",
+        "no_stage",
+        "no_spec"
+       ]
+      }
+     },
+     "can_edit": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "project",
+     "principles",
+     "can_edit"
+    ]
+   }
+  },
+  "principles.save": {
+   "level": "write",
+   "about": "原則の下書きを作るか直す。stages は根拠の場面の id。採用した物は、下書きへ戻してから直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "statement": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "stages": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     }
+    },
+    "required": [
+     "code",
+     "title",
+     "statement"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  "principles.adopt": {
+   "level": "human",
+   "about": "原則を採用して、仕様の決まりにする。根拠の場面が要る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   }
+  },
+  "principles.reopen": {
+   "level": "human",
+   "about": "採用した原則を下書きへ戻す。従う仕様は見直しになる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   }
+  },
+  "principles.retire": {
+   "level": "human",
+   "about": "採用した原則を引退させる。仕様の決まりから外れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   }
+  },
+  "principles.remove": {
+   "level": "human",
+   "about": "原則の下書きを消す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "revision": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "removed": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "removed"
+    ]
+   }
+  },
+  "specs.list": {
+   "level": "read",
+   "about": "体系の仕様と、原則への印。mark は follows (従う)、none (原則なし)、conflicts (食い違い)、stale (仕様か原則が後で変わった)",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ]
+     },
+     "version": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "counts": {
+      "type": "object",
+      "properties": {
+       "all": {
+        "type": "integer"
+       },
+       "follows": {
+        "type": "integer"
+       },
+       "stale": {
+        "type": "integer"
+       },
+       "conflicts": {
+        "type": "integer"
+       },
+       "none": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "all",
+       "follows",
+       "stale",
+       "conflicts",
+       "none"
+      ]
+     },
+     "specs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "draft",
+          "review",
+          "approved",
+          "obsolete"
+         ]
+        },
+        "priority": {
+         "type": "string",
+         "enum": [
+          "must",
+          "should",
+          "could",
+          "wont"
+         ]
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "behavior",
+          "appearance",
+          "data",
+          "interaction"
+         ]
+        },
+        "version": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "type": "string",
+         "description": "ISO 8601 の時刻"
+        },
+        "mark": {
+         "type": "string",
+         "enum": [
+          "follows",
+          "none",
+          "conflicts",
+          "stale"
+         ]
+        },
+        "principles": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "code": {
+            "type": "string"
+           },
+           "title": {
+            "type": "string"
+           },
+           "stance": {
+            "type": "string",
+            "enum": [
+             "follows",
+             "conflicts"
+            ]
+           },
+           "stale": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "code",
+           "title",
+           "stance",
+           "stale"
+          ]
+         }
+        }
+       },
+       "required": [
+        "id",
+        "code",
+        "title",
+        "status",
+        "priority",
+        "category",
+        "version",
+        "updated_at",
+        "mark",
+        "principles"
+       ]
+      }
+     }
+    },
+    "required": [
+     "project",
+     "version",
+     "counts",
+     "specs"
+    ]
+   }
+  },
+  "specs.show": {
+   "level": "read",
+   "about": "仕様 1 件と、従う原則、その根拠の場面",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ]
+     },
+     "spec": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "review",
+         "approved",
+         "obsolete"
+        ]
+       },
+       "priority": {
+        "type": "string",
+        "enum": [
+         "must",
+         "should",
+         "could",
+         "wont"
+        ]
+       },
+       "category": {
+        "type": "string",
+        "enum": [
+         "behavior",
+         "appearance",
+         "data",
+         "interaction"
+        ]
+       },
+       "version": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "type": "string",
+        "description": "ISO 8601 の時刻"
+       },
+       "mark": {
+        "type": "string",
+        "enum": [
+         "follows",
+         "none",
+         "conflicts",
+         "stale"
+        ]
+       },
+       "preconditions": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "postconditions": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "acceptance": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "text": {
+           "type": "string"
+          },
+          "level": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "text",
+          "level",
+          "kind"
+         ]
+        }
+       },
+       "targets": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "kind",
+          "name"
+         ]
+        }
+       },
+       "principles": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "code": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "statement": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "stance": {
+           "type": "string",
+           "enum": [
+            "follows",
+            "conflicts"
+           ]
+          },
+          "note": {
+           "type": "string"
+          },
+          "decided_by": {
+           "type": "string"
+          },
+          "decided_at": {
+           "type": "string",
+           "description": "ISO 8601 の時刻"
+          },
+          "stale": {
+           "type": "boolean"
+          },
+          "stages": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "ordinal": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "emotion": {
+              "type": "string"
+             },
+             "valence": {
+              "type": "integer"
+             }
+            },
+            "required": [
+             "id",
+             "ordinal",
+             "name",
+             "emotion",
+             "valence"
+            ]
+           }
+          }
+         },
+         "required": [
+          "id",
+          "code",
+          "title",
+          "statement",
+          "state",
+          "stance",
+          "note",
+          "decided_by",
+          "decided_at",
+          "stale",
+          "stages"
+         ]
+        }
+       }
+      },
+      "required": [
+       "id",
+       "code",
+       "title",
+       "description",
+       "status",
+       "priority",
+       "category",
+       "version",
+       "updated_at",
+       "mark",
+       "preconditions",
+       "postconditions",
+       "acceptance",
+       "targets",
+       "principles"
+      ]
+     },
+     "choices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "label"
+       ]
+      }
+     },
+     "can_edit": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "project",
+     "spec",
+     "choices",
+     "can_edit"
+    ]
+   }
+  },
+  "specs.follow": {
+   "level": "write",
+   "about": "仕様と採用済みの原則の関係を決める。stance は follows (従う) か conflicts (食い違う)",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "spec": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "principle": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "stance": {
+      "type": "string",
+      "enum": [
+       "follows",
+       "conflicts"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "spec",
+     "principle",
+     "stance"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "linked": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "linked"
+    ]
+   }
+  },
+  "specs.unfollow": {
+   "level": "write",
+   "about": "仕様と原則の関係を外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "spec": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "principle": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "spec",
+     "principle"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "linked": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "linked"
+    ]
+   }
+  },
+  "fragments.list": {
+   "level": "read",
+   "about": "仕様の断片。まだ体系に入れていない物から",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {
+      "type": "string",
+      "maxLength": 40
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ]
+     },
+     "counts": {
+      "type": "object",
+      "properties": {
+       "pending": {
+        "type": "integer"
+       },
+       "integrated": {
+        "type": "integer"
+       },
+       "rejected": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "pending",
+       "integrated",
+       "rejected"
+      ]
+     },
+     "fragments": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "content": {
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        },
+        "created_at": {
+         "type": "string",
+         "description": "ISO 8601 の時刻"
+        },
+        "implementation": {
+         "type": "string",
+         "enum": [
+          "unverified",
+          "unimplemented",
+          "implemented"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "pending",
+          "integrated",
+          "rejected"
+         ]
+        },
+        "reason": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "version": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "content",
+        "source",
+        "created_at",
+        "implementation",
+        "state",
+        "reason",
+        "version"
+       ]
+      }
+     }
+    },
+    "required": [
+     "project",
+     "counts",
+     "fragments"
+    ]
+   }
+  },
+  "scenes.services": {
+   "level": "read",
+   "about": "画面を MONAD の宣言で持つサービス。リポの git から読むので、commit が付く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "services": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "repo": {
+         "type": "string"
+        },
+        "app": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "contract": {
+         "type": "string"
+        },
+        "ref": {
+         "type": "string"
+        },
+        "commit": {
+         "type": "string"
+        },
+        "short": {
+         "type": "string"
+        },
+        "committed_at": {
+         "type": "string",
+         "description": "ISO 8601 の時刻"
+        },
+        "subject": {
+         "type": "string"
+        },
+        "on_main": {
+         "type": "boolean"
+        },
+        "path": {
+         "type": "string"
+        },
+        "scenes": {
+         "type": "integer"
+        },
+        "parts": {
+         "type": "integer"
+        },
+        "operations": {
+         "type": "integer"
+        },
+        "planned": {
+         "type": "integer"
+        },
+        "broken": {
+         "type": "integer"
+        },
+        "linked": {
+         "type": "integer"
+        },
+        "specs": {
+         "type": "integer"
+        },
+        "has_operations": {
+         "type": "boolean"
+        },
+        "problems": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "what": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "what"
+          ]
+         }
+        },
+        "refs": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "repo",
+        "app",
+        "title",
+        "service",
+        "contract",
+        "ref",
+        "commit",
+        "short",
+        "committed_at",
+        "subject",
+        "on_main",
+        "path",
+        "scenes",
+        "parts",
+        "operations",
+        "planned",
+        "broken",
+        "linked",
+        "specs",
+        "has_operations",
+        "problems",
+        "refs"
+       ]
+      }
+     },
+     "unread": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "repo": {
+         "type": "string"
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "repo",
+        "why"
+       ]
+      }
+     }
+    },
+    "required": [
+     "services",
+     "unread"
+    ]
+   }
+  },
+  "scenes.list": {
+   "level": "read",
+   "about": "サービスのシーン。mark は ok、waiting (口がまだ無い操作を使う)、broken (欠けか食い違いがある)。ref を省くと main、無ければ宣言を持つ一番新しい枝",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "repo": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "app": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "ref": {
+      "type": "string",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "repo"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "object",
+      "properties": {
+       "repo": {
+        "type": "string"
+       },
+       "app": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "service": {
+        "type": "string"
+       },
+       "contract": {
+        "type": "string"
+       },
+       "ref": {
+        "type": "string"
+       },
+       "commit": {
+        "type": "string"
+       },
+       "short": {
+        "type": "string"
+       },
+       "committed_at": {
+        "type": "string",
+        "description": "ISO 8601 の時刻"
+       },
+       "subject": {
+        "type": "string"
+       },
+       "on_main": {
+        "type": "boolean"
+       },
+       "path": {
+        "type": "string"
+       },
+       "scenes": {
+        "type": "integer"
+       },
+       "parts": {
+        "type": "integer"
+       },
+       "operations": {
+        "type": "integer"
+       },
+       "planned": {
+        "type": "integer"
+       },
+       "broken": {
+        "type": "integer"
+       },
+       "linked": {
+        "type": "integer"
+       },
+       "specs": {
+        "type": "integer"
+       },
+       "has_operations": {
+        "type": "boolean"
+       },
+       "problems": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "what": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "what"
+         ]
+        }
+       },
+       "refs": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "repo",
+       "app",
+       "title",
+       "service",
+       "contract",
+       "ref",
+       "commit",
+       "short",
+       "committed_at",
+       "subject",
+       "on_main",
+       "path",
+       "scenes",
+       "parts",
+       "operations",
+       "planned",
+       "broken",
+       "linked",
+       "specs",
+       "has_operations",
+       "problems",
+       "refs"
+      ]
+     },
+     "counts": {
+      "type": "object",
+      "properties": {
+       "all": {
+        "type": "integer"
+       },
+       "ok": {
+        "type": "integer"
+       },
+       "waiting": {
+        "type": "integer"
+       },
+       "broken": {
+        "type": "integer"
+       },
+       "unlinked": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "all",
+       "ok",
+       "waiting",
+       "broken",
+       "unlinked"
+      ]
+     },
+     "scenes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "menu": {
+         "type": "boolean"
+        },
+        "parts": {
+         "type": "integer"
+        },
+        "reads": {
+         "type": "integer"
+        },
+        "acts": {
+         "type": "integer"
+        },
+        "specs": {
+         "type": "integer"
+        },
+        "problems": {
+         "type": "integer"
+        },
+        "works": {
+         "type": "string",
+         "enum": [
+          "all",
+          "some",
+          "none",
+          "still"
+         ]
+        },
+        "mark": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "waiting",
+          "broken"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "title",
+        "menu",
+        "parts",
+        "reads",
+        "acts",
+        "specs",
+        "problems",
+        "works",
+        "mark"
+       ]
+      }
+     }
+    },
+    "required": [
+     "service",
+     "counts",
+     "scenes"
+    ]
+   }
+  },
+  "scenes.show": {
+   "level": "read",
+   "about": "シーン 1 つの、パーツ、操作の IN と OUT、行き先、仕様、足りない物。draw は描くのに要る宣言と操作の形",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "repo": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "app": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "ref": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "scene": {
+      "type": "string",
+      "maxLength": 80
+     }
+    },
+    "required": [
+     "repo",
+     "scene"
+    ]
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "object",
+      "properties": {
+       "repo": {
+        "type": "string"
+       },
+       "app": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "service": {
+        "type": "string"
+       },
+       "contract": {
+        "type": "string"
+       },
+       "ref": {
+        "type": "string"
+       },
+       "commit": {
+        "type": "string"
+       },
+       "short": {
+        "type": "string"
+       },
+       "committed_at": {
+        "type": "string",
+        "description": "ISO 8601 の時刻"
+       },
+       "subject": {
+        "type": "string"
+       },
+       "on_main": {
+        "type": "boolean"
+       },
+       "path": {
+        "type": "string"
+       },
+       "scenes": {
+        "type": "integer"
+       },
+       "parts": {
+        "type": "integer"
+       },
+       "operations": {
+        "type": "integer"
+       },
+       "planned": {
+        "type": "integer"
+       },
+       "broken": {
+        "type": "integer"
+       },
+       "linked": {
+        "type": "integer"
+       },
+       "specs": {
+        "type": "integer"
+       },
+       "has_operations": {
+        "type": "boolean"
+       },
+       "problems": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "what": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "what"
+         ]
+        }
+       },
+       "refs": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "repo",
+       "app",
+       "title",
+       "service",
+       "contract",
+       "ref",
+       "commit",
+       "short",
+       "committed_at",
+       "subject",
+       "on_main",
+       "path",
+       "scenes",
+       "parts",
+       "operations",
+       "planned",
+       "broken",
+       "linked",
+       "specs",
+       "has_operations",
+       "problems",
+       "refs"
+      ]
+     },
+     "scene": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "about": {
+        "type": "string"
+       },
+       "own": {
+        "type": "boolean"
+       },
+       "menu": {
+        "type": "boolean"
+       },
+       "path": {
+        "type": "string"
+       },
+       "works": {
+        "type": "string",
+        "enum": [
+         "all",
+         "some",
+         "none",
+         "still"
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "title",
+       "about",
+       "own",
+       "menu",
+       "path",
+       "works"
+      ]
+     },
+     "parts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "required": {
+         "type": "boolean"
+        },
+        "why": {
+         "type": "string"
+        },
+        "replaces": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "title",
+        "required",
+        "why",
+        "replaces",
+        "path"
+       ]
+      }
+     },
+     "missing": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "part": {
+         "type": "string"
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "part",
+        "why"
+       ]
+      }
+     },
+     "reads": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "op": {
+         "type": "string"
+        },
+        "about": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "read",
+          "write",
+          "human",
+          "unknown"
+         ]
+        },
+        "planned": {
+         "type": "boolean"
+        },
+        "why": {
+         "type": "string"
+        },
+        "route": {
+         "type": "string"
+        },
+        "has_output": {
+         "type": "boolean"
+        },
+        "confirms": {
+         "type": "boolean"
+        },
+        "parts": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "given": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           },
+           "from": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "required": [
+           "name",
+           "type",
+           "from"
+          ]
+         }
+        },
+        "fields": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "path",
+           "type"
+          ]
+         }
+        }
+       },
+       "required": [
+        "op",
+        "about",
+        "level",
+        "planned",
+        "why",
+        "route",
+        "has_output",
+        "confirms",
+        "parts",
+        "given",
+        "fields"
+       ]
+      }
+     },
+     "acts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "op": {
+         "type": "string"
+        },
+        "about": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "read",
+          "write",
+          "human",
+          "unknown"
+         ]
+        },
+        "planned": {
+         "type": "boolean"
+        },
+        "why": {
+         "type": "string"
+        },
+        "route": {
+         "type": "string"
+        },
+        "has_output": {
+         "type": "boolean"
+        },
+        "confirms": {
+         "type": "boolean"
+        },
+        "parts": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "given": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           },
+           "from": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "required": [
+           "name",
+           "type",
+           "from"
+          ]
+         }
+        },
+        "fields": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "path",
+           "type"
+          ]
+         }
+        }
+       },
+       "required": [
+        "op",
+        "about",
+        "level",
+        "planned",
+        "why",
+        "route",
+        "has_output",
+        "confirms",
+        "parts",
+        "given",
+        "fields"
+       ]
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "to": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "scene": {
+         "type": "boolean"
+        },
+        "exists": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "to",
+        "title",
+        "scene",
+        "exists"
+       ]
+      }
+     },
+     "from": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "title"
+       ]
+      }
+     },
+     "specs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "how": {
+         "type": "string",
+         "enum": [
+          "named",
+          "mentioned"
+         ]
+        },
+        "terms": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "title",
+        "path",
+        "status",
+        "summary",
+        "how",
+        "terms"
+       ]
+      }
+     },
+     "problems": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "what"
+       ]
+      }
+     },
+     "draw": {}
+    },
+    "required": [
+     "service",
+     "scene",
+     "parts",
+     "missing",
+     "reads",
+     "acts",
+     "links",
+     "from",
+     "specs",
+     "problems",
+     "draw"
+    ]
+   }
+  }
+ }
+}

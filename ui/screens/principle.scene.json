@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "principle",
+  "title": "仕様の原則",
+  "needs": [{ "part": "principle-detail", "why": "原則の中身と根拠を見て、採用するかを決めます。" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "principle-detail",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": { "spec": { "go": "spec", "with": { "project": "{$state.project}", "id": "{$event.id}" } }, "gone": { "go": "ux", "with": { "project": "{$state.project}" } } }
+    },
+    { "type": "link", "label": "UX へ戻る", "go": "ux", "with": { "project": "{$state.project}" } }
+  ]
+}
