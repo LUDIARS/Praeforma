@@ -77,6 +77,11 @@ TEST_CASE("形: 短い書き方を広げ、値を照らし、欄の道をたど�
 	CHECK(shape_at(shape, "teams[].name") != nullptr);
 	CHECK(shape_at(shape, "teams[].nothing") == nullptr);
 	CHECK(shape_at(shape, "more.anything") != nullptr);
+	const Json week = expand_shape(Json::parse(R"({"days":{"0?":[{"title":"text"}],"1?":[{"title":"text"}]},"one":{"name":"text"}})"));
+	CHECK(shape_at(week, "days[][].title") != nullptr);
+	CHECK(shape_at(week, "days[][].nothing") == nullptr);
+	CHECK(shape_at(week, "one[].name") == nullptr);
+	CHECK(shape_at(shape, "more[]") != nullptr);
 	CHECK_THROWS(expand_shape(Json("word")));
 	const Json input = expand_input(Json{ { "id", "text" } });
 	CHECK(mismatch(input, Json{ { "id", "a" }, { "extra", 1 } }).has_value());
