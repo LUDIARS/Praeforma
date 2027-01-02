@@ -8,21 +8,21 @@ const SAMPLE_LONG = "とても長い見本の文です。折り返しても、�
 
 // 宣言での使い方から、欄の名前ごとの手がかりを集める
 function sampleHints(declarations) {
-  const hints = new Map(), of = (path) => { const name = String(path).split(".").filter((one) => !/^\d+$/.test(one)).at(-1); if (!hints.has(name)) hints.set(name, { values: [], kinds: new Set() }); return hints.get(name); };
+  const hints = new Map(), places = new Map(), of = (path) => { const spot = /(?:^|\.)(\d+)$/.exec(path)?.[1]; if (spot !== undefined) { if (!places.has(+spot)) places.set(+spot, { values: [], kinds: new Set() }); return places.get(+spot); } const name = String(path).split(".").filter((one) => !/^\d+$/.test(one)).at(-1); if (!hints.has(name)) hints.set(name, { values: [], kinds: new Set() }); return hints.get(name); };
   const plain = (one) => (typeof one === "string" ? !/[{}]/.test(one) && one !== "" : typeof one === "number" || typeof one === "boolean");
   for (const unit of declarations) {
     const visit = (one, key = "") => {
       if (typeof one === "string") {
         for (const [, inside] of one.matchAll(/\{([^{}]+)\}/g)) {
           const [paths, ...filters] = inside.split("|").map((each) => each.trim());
-          for (const path of paths.split("??")) for (const filter of filters) {
+          for (const path of paths.split("??")) { of(path.trim()); for (const filter of filters) {
             const [name, table] = filter.split(":"), hint = of(path.trim());
             if (name === "words") hint.values.push(...Object.keys(unit.words?.[table] ?? {}));
             else if (name === "seconds") hint.kinds.add("sec");
             else if (["datetime", "date", "time", "ago"].includes(name)) hint.kinds.add("time");
             else if (["join", "count"].includes(name)) hint.kinds.add("list");
             else if (name === "number") hint.kinds.add("number");
-          }
+          } }
           if (key === "to") of(paths.split("??")[0].trim()).kinds.add("url");
         }
         return;
@@ -36,11 +36,11 @@ function sampleHints(declarations) {
     visit(unit.body ?? []);
     visit(unit.reads ?? {});
   }
-  return hints;
+  return { hints, places };
 }
 
 function sampleMaker({ declarations, shapes, reads }) {
-  const hints = sampleHints(declarations), now = Date.now(), HOUR = 3600000;
+  const { hints, places } = sampleHints(declarations), now = Date.now(), HOUR = 3600000;
   const hint = (name) => hints.get(name) ?? { values: [], kinds: new Set() };
   const isId = (name) => /(^|_|-)(id|key|slug|code)$|[a-z](Id|ID|Key)$/.test(name);
 
@@ -112,6 +112,8 @@ function sampleMaker({ declarations, shapes, reads }) {
     if (type === "string") { const made = /ISO 8601/.test(schema.description ?? "") ? new Date(now - (i * 7 + 2) * HOUR).toISOString() : word(name, i, fill); return schema.maxLength ? [...made].slice(0, schema.maxLength).join("") : made; }
     if (type === "integer" || type === "number") return number(name, i, schema);
     if (type === "boolean") return trouble ? i % 3 === 1 : i % 2 === 0;
+    // 欄の名前が無く、何番目かで読む並び ("{3|number}")。読んでいる所まで、使い方に合う値を置く
+    if (type === "array" && /\[\]$/.test(at) && places.size && !schema.items?.type && !schema.items?.properties) return Array.from({ length: Math.max(...places.keys()) + 1 }, (_, n) => (places.get(n)?.kinds.has("number") ? number("", n, {}) : places.get(n)?.kinds.has("time") ? now - (i * 7 + 2) * HOUR : word(name, n, fill)));
     if (type === "array") return fill === "empty" ? [] : Array.from({ length: 3 }, (_, n) => make(schema.items ?? {}, name, n, fill, paths, `${at}[]`, depth + 1));
     if (!schema.properties) return schema.additionalProperties && fill !== "empty" ? Object.fromEntries([0, 1].map((n) => [`見本 ${n + 1}`, make(schema.additionalProperties, name, n, fill, paths, at, depth + 1)])) : {};
     return Object.fromEntries(Object.entries(schema.properties).map(([key, one]) => [key, make(one, key, i, fill, paths, at ? `${at}.${key}` : key, depth + 1)]));

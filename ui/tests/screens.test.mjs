@@ -45,3 +45,10 @@ test("答えの形が無い操作は、見せる欄と使い方から作る", ()
   assert.deepEqual({ ...made.state({ state: { id: "", tab: "all" } }) }, { id: "mihon-1", tab: "all" });
   assert.equal(made.answer("tasks.list", "empty").tasks.length, 0);
 });
+
+test("見本: 何番目かで読む並びは、読んでいる所まで、数の所には数を置く", () => {
+  const declarations = [{ kind: "part", name: "sent", reads: { all: { op: "files" } }, body: [{ type: "list", from: "$reads.all.files", key: "0", title: "{1}", lines: ["{3|number} / {2|number} バイト"] }] }];
+  const made = sampleMaker({ declarations, shapes: { files: { type: "object", properties: { files: { type: "array", items: { type: "array", items: {} } } } } }, reads: [] }).answer("files", "normal");
+  assert.equal(made.files.length, 3);
+  for (const row of made.files) { assert.equal(row.length, 4); assert.equal(typeof row[1], "string"); assert.ok(Number.isFinite(row[2]) && Number.isFinite(row[3])); }
+});
