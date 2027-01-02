@@ -59,10 +59,27 @@ export async function openChrome(program, out) {
         const [a, b] = [light(rgba(view.getComputedStyle(one).color)), light(back)].sort((x, y) => y - x);
         if (back[3] === 255 && (a + 0.05) / (b + 0.05) < 4.5) found.push("文字が薄い: " + short(one));
       }
+      for (const chart of page.querySelectorAll("svg")) {
+        const edge = chart.getBoundingClientRect(), words = [...chart.querySelectorAll("text")].filter((one) => seen(one) && one.textContent.trim()).map((one) => [one, one.getBoundingClientRect()]);
+        for (const [i, [one, a]] of words.entries()) {
+          if (a.left < edge.left - 1 || a.right > edge.right + 1 || a.top < edge.top - 1 || a.bottom > edge.bottom + 1) found.push("図の外に出る文字: " + short(one));
+          for (const [two, b] of words.slice(i + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) found.push("図の文字が重なる: " + short(one) + " と " + short(two));
+        }
+      }
     }
     return [...new Set(found)].slice(0, 6);`;
+  // どこに何が、どの大きさで出ているか。写しを開けない所でも、並びを読めるように文字で残す
+  const PLACES = `
+    const lines = [], put = (page, left, top, deep) => { for (const one of page.querySelectorAll("h1, h2, h3, nav, section, article, figure, svg, iframe, form, button, .ui-badge")) {
+      const at = one.getBoundingClientRect();
+      if (!one.checkVisibility() || at.height === 0 || lines.length > 70) continue;
+      lines.push("  ".repeat(deep) + [one.tagName.toLowerCase(), Math.round(at.left + left) + "," + Math.round(at.top + top), Math.round(at.width) + "x" + Math.round(at.height), (one.getAttribute("aria-label") || one.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 18)].join(" "));
+      if (one.tagName === "IFRAME" && one.contentDocument) put(one.contentDocument, at.left + left, at.top + top, deep + 1);
+    } };
+    put(document, 0, scrollY, 0);
+    return lines.join("\\n");`;
   // 開いて、読み終わるまで待ち、PC とスマホの幅、明るい配色と暗い配色で見る。見つけた事は wrong に足す
-  async function look(name, url, must = [], wrong = [], { dark: both = true } = {}) {
+  async function look(name, url, must = [], wrong = [], { dark: both = true, places = false } = {}) {
     faults.length = 0;
     await wide(true);
     await go(url);
@@ -74,6 +91,7 @@ export async function openChrome(program, out) {
     for (const one of must) if (!text.includes(one)) say(`「${one}」が出ない`);
     for (const [size, on] of [["PC", true], ["スマホ", false]]) {
       await wide(on); await rest(250);
+      if (places) console.log(`::group::${name} ${size} の並び\n${await run(PLACES)}\n::endgroup::`);
       for (const theme of both ? ["light", "dark"] : ["light"]) { await dark(theme === "dark"); await rest(200); await settle(); for (const one of await run(LOOK)) say(`${size} ${theme}: ${one}`); if (theme === "light" || !on) await picture(`${name}-${size}${theme === "dark" ? "-暗い" : ""}`); }
     }
     for (const one of faults) say(`誤り: ${one.slice(0, 300)}`);

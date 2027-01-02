@@ -41,7 +41,7 @@ try {
   await waitHealthy(port, server, "praeforma-native");
   const project = await makeSample(base), { read } = door(base), specs = (await read("specs.list", { project })).specs, rules = (await read("principles.list", { project })).principles;
 
-  const open = (name, hash, must) => page.look(name, `${base}/ui/?${++turn}#${hash}`, must, wrong);
+  const open = (name, hash, must) => page.look(name, `${base}/ui/?${++turn}#${hash}`, must, wrong, { places: true });
   const press = async (words, from = "document") => { assert.ok(await run(`const one = [...${from}.querySelectorAll("button, summary, a")].find((each) => each.checkVisibility() && each.textContent.trim() === ${JSON.stringify(words)}); one?.click(); return Boolean(one);`), `「${words}」が見つからない`); await rest(300); return settle(); };
   const type = (label, text) => run(`const field = [...document.querySelectorAll("details[open] label.ui-field")].filter((one) => one.checkVisibility() && one.firstChild.textContent === ${JSON.stringify(label)}).at(-1), input = field.querySelector("input, textarea, select"); input.value = ${JSON.stringify(text)}; input.dispatchEvent(new Event(input.tagName === "SELECT" ? "change" : "input", { bubbles: true }));`);
 
@@ -73,10 +73,11 @@ try {
   await page.go(`${base}/ui/?frame#scene?repo=shop&app=shop&name=order`); await settle();
   await press("送ったことにする", frame);
   assert.match(await press("送ったことにする", frame), /orders\.send \{"id":"mihon-1"\}/, "呼ぶ操作が出ない");
-  await press("空"); await press("読めない"); assert.match(await settle(), /読めません/, "読めない時の見え方にならない");
+  await press("空"); assert.match(await press("読めない"), /切れています。自動でつなぎ直します/, "つながらない時の見え方にならない");
   await press("ふつう");
   assert.match(await press("注文へ戻る", frame), /注文を届ける順に見る/, "枠の中の道で、行き先のシーンへ移らない");
   assert.equal(await run(`return new URLSearchParams(location.hash.split("?")[1]).get("name")`), "orders");
+  assert.match(await press("読めない"), /読めません: サービスに届かない時の見え方です。/, "読めない時の見え方にならない");
 
   // ---- 書き出した写し ---- サーバの口は無く、置いたファイルだけで同じ画面が開く
   const copy = join(work, "copy");
