@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "service",
+  "title": "サービスのシーン",
+  "needs": [{ "part": "scene-index", "why": "画面の全部と、欠けている所を並べて見ます。" }],
+  "state": { "repo": "", "app": "", "ref": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "scene-index",
+      "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}" },
+      "on": {
+        "open": { "go": "scene", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$event.name}" } },
+        "ref": { "go": "service", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$event.ref}" } }
+      }
+    },
+    { "type": "link", "label": "サービスの一覧へ戻る", "go": "scenes" }
+  ]
+}

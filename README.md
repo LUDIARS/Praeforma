@@ -35,6 +35,9 @@ Studio の関連処理グラフは `PRAEFORMA_ANATOMIA_URL`（任意で `PRAEFOR
 の API から直接取得する。対象プロジェクトには `anatomia_repo` の設定も必要。詳細は
 [Studio 仕様](spec/feature/studio.md) を参照。
 
+C++ 版では、UX (体験の流れと感情曲線)、仕様、シーンの 3 画面を `/ui/` で開けます。画面は JSON の宣言 (MONAD) で書き、各サービスの宣言も
+リポから読んで、シーンを見本の中身で確かめられます。詳細: [MONAD の画面](spec/feature/declared-frontend.md)、置き場所は [`ui/`](ui/README.md)。
+
 ## ステータス
 
 UX・コアドメイン設計の初期実装まで完了。型検査済みで、単体・統合・動作・起動テストは未実施。

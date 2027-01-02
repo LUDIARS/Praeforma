@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-links",
+  "title": "シーンの行き先",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "emits": { "open": ["name"] },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "ここから移る所",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.links",
+          "key": "to",
+          "title": "",
+          "empty": "行き先はありません。",
+          "body": [
+            {
+              "type": "link",
+              "label": "{title}",
+              "when": [{ "path": "scene", "is": true }, { "path": "exists", "is": true }],
+              "emit": { "event": "open", "with": { "name": "{to}" } }
+            },
+            { "type": "text", "value": "{to} (サービスのほかの画面)", "tone": "soft", "when": { "path": "scene", "is": false } },
+            { "type": "text", "value": "無いシーン {to}", "tone": "bad", "when": { "path": "exists", "is": false } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "ここへ来る所",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.from",
+          "key": "name",
+          "title": "",
+          "empty": "メニューか、番地からだけ開きます。",
+          "body": [{ "type": "link", "label": "{title}", "emit": { "event": "open", "with": { "name": "{name}" } } }]
+        }
+      ]
+    }
+  ]
+}

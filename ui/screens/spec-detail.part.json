@@ -1,0 +1,59 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-detail",
+  "title": "仕様の中身",
+  "props": { "project": { "type": "text", "default": "" }, "id": { "type": "text" } },
+  "reads": { "page": { "op": "specs.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": {
+    "mark": { "follows": "原則に従う", "none": "原則なし", "conflicts": "原則と食い違う", "stale": "見直しが要る" },
+    "markTone": { "follows": "good", "none": "soft", "conflicts": "bad", "stale": "warn" },
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" },
+    "target": { "object": "部品", "domain": "ドメイン", "project": "プロジェクト", "layout": "シーン", "transition": "画面の移り" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.page.spec.code} {$reads.page.spec.title}",
+      "body": [
+        { "type": "text", "value": "{$reads.page.spec.mark|words:mark}", "tone": "{$reads.page.spec.mark|words:markTone}" },
+        { "type": "text", "value": "{$reads.page.spec.description|or:説明はまだありません。}" },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "状態", "value": "{$reads.page.spec.status|words:status}" },
+            { "label": "優先度", "value": "{$reads.page.spec.priority|words:priority}" },
+            { "label": "種類", "value": "{$reads.page.spec.category|words:category}" },
+            { "label": "版", "value": "{$reads.page.spec.version}" },
+            { "label": "前提", "value": "{$reads.page.spec.preconditions|join}", "when": { "path": "$reads.page.spec.preconditions", "empty": false } },
+            { "label": "結果", "value": "{$reads.page.spec.postconditions|join}", "when": { "path": "$reads.page.spec.postconditions", "empty": false } }
+          ]
+        },
+        {
+          "type": "list",
+          "when": { "path": "$reads.page.spec.targets", "empty": false },
+          "from": "$reads.page.spec.targets",
+          "key": "name",
+          "title": "",
+          "lines": ["{kind|words:target}: {name}"]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "受け入れの条件",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.spec.acceptance",
+          "key": "id",
+          "title": "",
+          "empty": "受け入れの条件はまだありません。",
+          "lines": [{ "value": "{text}", "tone": "plain" }]
+        }
+      ]
+    }
+  ]
+}

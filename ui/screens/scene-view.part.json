@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-view",
+  "title": "見本のデータで描いたシーン",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "body": [
+    {
+      "type": "custom",
+      "when": { "path": "$reads.page.draw", "empty": false },
+      "draw": "scene-preview",
+      "with": {
+        "draw": "{$reads.page.draw}",
+        "reads": "{$reads.page.reads}",
+        "scene": "{$reads.page.scene}",
+        "service": { "repo": "{$reads.page.service.repo}", "app": "{$reads.page.service.app}", "ref": "{$props.ref}" }
+      }
+    }
+  ]
+}

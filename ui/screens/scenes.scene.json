@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "scenes",
+  "title": "シーン",
+  "about": "画面を MONAD の宣言で持つサービスです。宣言は各サービスのリポから、その場で読みます。",
+  "needs": [{ "part": "service-list", "why": "どのサービスの画面を確かめるかを選びます。" }],
+  "body": [{ "type": "part", "part": "service-list", "on": { "open": { "go": "service", "with": { "repo": "{$event.repo}", "app": "{$event.app}" } } } }]
+}

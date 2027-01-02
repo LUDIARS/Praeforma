@@ -36,5 +36,6 @@ Area management();			//08 Cc 連携・管理イベント・最近の出来事
 Area references();			//09 参照資料・フィードバック・アセット
 Area acceptance_events();	//10 受け入れの event・評価・終了、ブランチの写し
 Area service_link();		//12 ほかのサービスからの読み取り (サービス間の接続。設定したときだけ開く)
+Area declared_frontend();	//13 Pf の画面 (/ui。UX・仕様・シーン) と、各サービスのシーンの確認
 
 }

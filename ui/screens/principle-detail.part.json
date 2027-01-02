@@ -1,0 +1,141 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "principle-detail",
+  "title": "原則の中身",
+  "about": "根拠の場面、従う仕様、採用",
+  "props": { "project": { "type": "text", "default": "" }, "id": { "type": "text" } },
+  "emits": { "spec": ["id"], "gone": ["id"] },
+  "reads": { "rules": { "op": "principles.list", "input": { "project": "{$props.project}" } }, "ux": { "op": "ux.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "stand": { "draft": "下書き", "adopted": "採用", "retired": "引退" },
+    "standTone": { "draft": "soft", "adopted": "good", "retired": "soft" },
+    "stance": { "follows": "従う", "conflicts": "食い違う" },
+    "stanceTone": { "follows": "good", "conflicts": "bad" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.rules.principles",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "title": "{code} {title}",
+      "empty": "この原則は見つかりません。",
+      "badges": [{ "value": "{state|words:stand}", "tone": "{state|words:standTone}" }],
+      "lines": [
+        { "value": "{statement}", "tone": "plain" },
+        { "value": "訳: {reason}", "when": { "path": "reason", "empty": false } },
+        { "value": "{adopted_at|date} に採用", "when": { "path": "state", "is": "adopted" } }
+      ],
+      "body": [
+        {
+          "type": "section",
+          "title": "根拠の場面",
+          "body": [
+            {
+              "type": "table",
+              "from": "stages",
+              "key": "id",
+              "empty": "根拠の場面がありません。下書きを直して選ぶと、採用できます。",
+              "columns": [{ "label": "場面", "value": "{ordinal}. {name}" }, { "label": "感じること", "value": "{emotion}" }, { "label": "感情", "value": "{valence}" }]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "この原則と仕様",
+          "body": [
+            {
+              "type": "list",
+              "from": "specs",
+              "key": "id",
+              "title": "{code} {title}",
+              "empty": "まだ、この原則に従う仕様がありません。仕様の画面で付けます。",
+              "badges": [{ "value": "{stance|words:stance}", "tone": "{stance|words:stanceTone}" }, { "value": "見直しが要る", "tone": "warn", "when": { "path": "stale", "is": true } }],
+              "body": [{ "type": "link", "label": "仕様を開く", "emit": { "event": "spec", "with": { "id": "{id}" } } }]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "when": { "path": "$reads.rules.can_edit", "is": true },
+          "body": [
+            {
+              "type": "action",
+              "label": "採用する",
+              "op": "principles.adopt",
+              "look": "main",
+              "screen": "/ui/#ux",
+              "input": { "project": "{$reads.rules.project.id}", "id": "{id}", "revision": "{revision}" },
+              "when": { "path": "state", "is": "draft" },
+              "confirm": "「{code} {title}」を採用します。ここから、仕様の決まりになります。",
+              "done": "採用しました。"
+            },
+            {
+              "type": "action",
+              "label": "下書きへ戻す",
+              "op": "principles.reopen",
+              "screen": "/ui/#ux",
+              "input": { "project": "{$reads.rules.project.id}", "id": "{id}", "revision": "{revision}" },
+              "when": { "path": "state", "is": "adopted" },
+              "confirm": "「{code} {title}」を下書きへ戻します。従う仕様 {follows} 件に「見直しが要る」が付きます。",
+              "done": "下書きへ戻しました。"
+            },
+            {
+              "type": "action",
+              "label": "引退させる",
+              "op": "principles.retire",
+              "look": "danger",
+              "screen": "/ui/#ux",
+              "input": { "project": "{$reads.rules.project.id}", "id": "{id}", "revision": "{revision}" },
+              "when": { "path": "state", "is": "adopted" },
+              "confirm": "「{code} {title}」を引退させます。仕様の決まりではなくなり、元には戻せません。",
+              "done": "引退させました。"
+            },
+            {
+              "type": "action",
+              "label": "下書きを消す",
+              "op": "principles.remove",
+              "look": "danger",
+              "screen": "/ui/#ux",
+              "input": { "project": "{$reads.rules.project.id}", "id": "{id}", "revision": "{revision}" },
+              "when": { "path": "state", "is": "draft" },
+              "confirm": "下書き「{code} {title}」を消します。元には戻せません。",
+              "done": "消しました。",
+              "emit": { "event": "gone", "with": { "id": "{id}" } }
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "下書きを直す",
+          "when": [{ "path": "state", "is": "draft" }, { "path": "$reads.rules.can_edit", "is": true }],
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "code", "label": "番号", "input": "text", "required": true, "max": 20, "hint": "例: P1", "value": "{code}" },
+                { "name": "title", "label": "名前", "input": "text", "required": true, "max": 120, "value": "{title}" },
+                { "name": "statement", "label": "決まり", "input": "textarea", "required": true, "max": 2000, "hint": "仕様が守ることを、確かめられる言葉で書きます", "value": "{statement}" },
+                { "name": "reason", "label": "訳", "input": "textarea", "max": 2000, "value": "{reason}", "blank": "" },
+                {
+                  "name": "stages",
+                  "label": "根拠にする場面 (選び直した時だけ変わります)",
+                  "input": "checks",
+                  "optionsFrom": { "from": "$reads.ux.stages", "value": "{id}", "label": "{ordinal}. {name}" }
+                }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "principles.save",
+                "look": "main",
+                "input": { "project": "{$reads.rules.project.id}", "id": "{id}", "revision": "{revision}" },
+                "done": "保存しました。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

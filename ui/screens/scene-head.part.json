@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-head",
+  "title": "シーンの様子",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "words": {
+    "works": { "all": "使う操作は、全部サービスに口があります。", "some": "一部の操作は、サービスにまだ口がありません。", "none": "使う操作は、どれもサービスにまだ口がありません。", "still": "操作を使わないシーンです。" },
+    "worksTone": { "all": "good", "some": "warn", "none": "warn", "still": "soft" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.page.scene.title}",
+      "body": [
+        { "type": "text", "value": "{$reads.page.scene.works|words:works}", "tone": "{$reads.page.scene.works|words:worksTone}" },
+        {
+          "type": "text",
+          "tone": "good",
+          "when": [{ "path": "$reads.page.scene.name", "empty": false }, { "path": "$reads.page.problems", "empty": true }, { "path": "$reads.page.missing", "empty": true }],
+          "value": "パーツ、操作、行き先の欠けは見つかりませんでした。"
+        },
+        {
+          "type": "list",
+          "when": { "path": "$reads.page.missing", "empty": false },
+          "from": "$reads.page.missing",
+          "key": "part",
+          "title": "必須パーツ {part} がありません",
+          "lines": ["{why}"]
+        },
+        {
+          "type": "list",
+          "when": { "path": "$reads.page.problems", "empty": false },
+          "from": "$reads.page.problems",
+          "key": "what",
+          "title": "",
+          "lines": [{ "value": "{what}", "tone": "bad" }]
+        },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "サービス", "value": "{$reads.page.service.repo} ({$reads.page.service.ref} の {$reads.page.service.short})" },
+            { "label": "ファイル", "value": "{$reads.page.scene.path}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

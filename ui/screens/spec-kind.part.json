@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-kind",
+  "title": "体系か断片か",
+  "props": { "project": { "type": "text", "default": "" }, "kind": { "type": "text", "default": "structured" } },
+  "emits": { "pick": ["kind"] },
+  "state": { "kind": "{$props.kind}" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "kind",
+      "label": "見る仕様",
+      "options": [{ "value": "structured", "label": "体系" }, { "value": "fragment", "label": "断片" }],
+      "emit": { "event": "pick", "with": { "kind": "{$state.kind}" } }
+    }
+  ]
+}

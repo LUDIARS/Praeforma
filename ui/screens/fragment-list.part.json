@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "fragment-list",
+  "title": "仕様の断片",
+  "props": { "project": { "type": "text", "default": "" } },
+  "reads": { "page": { "op": "fragments.list", "input": { "project": "{$props.project}" } } },
+  "state": { "state": "" },
+  "words": {
+    "state": { "pending": "まだ体系に入れていない", "integrated": "体系に入れた", "rejected": "入れないと決めた" },
+    "stateTone": { "pending": "warn", "integrated": "good", "rejected": "soft" },
+    "implementation": { "unverified": "実装は未確認", "unimplemented": "未実装", "implemented": "実装済み" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "まだ体系に入れていない", "value": "{$reads.page.counts.pending}", "tone": "warn" },
+        { "type": "stat", "label": "体系に入れた", "value": "{$reads.page.counts.integrated}", "tone": "good" },
+        { "type": "stat", "label": "入れない", "value": "{$reads.page.counts.rejected}", "tone": "soft" }
+      ]
+    },
+    {
+      "type": "filter",
+      "state": "state",
+      "label": "断片の状態",
+      "all": "すべて",
+      "options": [{ "value": "pending", "label": "まだ" }, { "value": "integrated", "label": "入れた" }, { "value": "rejected", "label": "入れない" }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.page.fragments",
+      "key": "id",
+      "where": { "path": "state", "is": "{$state.state}" },
+      "title": "",
+      "empty": "当てはまる断片はありません。",
+      "badges": [
+        { "value": "{state|words:state}", "tone": "{state|words:stateTone}" },
+        { "value": "{implementation|words:implementation}" },
+        { "value": "版 {version}", "when": { "path": "version", "empty": false } }
+      ],
+      "lines": [{ "value": "{content}", "tone": "plain" }, { "value": "理由: {reason}", "when": { "path": "reason", "empty": false } }, "{created_at|datetime}、{source}"]
+    }
+  ]
+}

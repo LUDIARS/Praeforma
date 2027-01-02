@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "app",
+  "name": "praeforma",
+  "service": "praeforma",
+  "contract": "praeforma-front/1",
+  "title": "Praeforma",
+  "scenes": ["ux", "specs", "scenes"],
+  "words": {
+    "errors": {
+      "no_project": "まだプロジェクトがありません。今までの画面で作ると、ここに出ます。",
+      "project_not_found": "このプロジェクトは見つかりません。",
+      "role_required": "この役割では行えません。",
+      "changed_by_other": "ほかの人が先に変えました。新しい中身を確かめてから、もう一度行ってください。",
+      "code_taken": "その番号は、もう使われています。",
+      "valence_out_of_range": "感情の値は −5 から 5 です。",
+      "adopted_principle_is_fixed": "採用した原則は、下書きへ戻してから直してください。",
+      "principle_without_stage": "根拠にする場面を選んでから採用してください。",
+      "principle_state_changed": "原則の状態が変わっています。",
+      "principle_not_adopted": "まだ採用していない原則です。",
+      "spec_not_found": "この仕様は見つかりません。",
+      "service_not_found": "このサービスの宣言は見つかりません。",
+      "scene_not_found": "このシーンは見つかりません。",
+      "ref_not_found": "この枝には宣言がありません。",
+      "scenes_are_local_only": "シーンの確認は、手元で動く Praeforma でだけ使えます。",
+      "not_in_copy": "この写しには入っていません。",
+      "db_unavailable": "データベースにつながりません。",
+      "read_failed": "読んでいる途中で失敗しました。"
+    }
+  }
+}

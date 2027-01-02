@@ -1,0 +1,100 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scene-io",
+  "title": "シーンの操作",
+  "about": "読む操作と行う操作ごとの、渡す物と見せる物",
+  "props": { "repo": { "type": "text" }, "app": { "type": "text", "default": "" }, "ref": { "type": "text", "default": "" }, "name": { "type": "text" } },
+  "reads": { "page": { "op": "scenes.show", "input": { "repo": "{$props.repo}", "app": "{$props.app}", "ref": "{$props.ref}", "scene": "{$props.name}" } } },
+  "words": { "level": { "read": "読む", "write": "書く", "human": "人だけ", "unknown": "一覧に無い" } },
+  "body": [
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "読む操作",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.page.reads",
+              "key": "op",
+              "title": "{about??op}",
+              "empty": "何も読みません。",
+              "badges": [
+                { "value": "{level|words:level}" },
+                { "value": "まだ口が無い", "tone": "warn", "when": { "path": "planned", "is": true } },
+                { "value": "確かめてから行う", "when": { "path": "confirms", "is": true } }
+              ],
+              "lines": ["{op}", { "value": "まだ口が無い訳: {why}", "tone": "warn", "when": [{ "path": "planned", "is": true }, { "path": "why", "empty": false }] }],
+              "body": [
+                {
+                  "type": "fold",
+                  "title": "渡す物と、見せる物",
+                  "body": [
+                    {
+                      "type": "table",
+                      "from": "given",
+                      "key": "name",
+                      "empty": "渡す物はありません。",
+                      "columns": [{ "label": "渡す物", "value": "{name}" }, { "label": "型", "value": "{type}" }, { "label": "どこから", "value": "{from|join|or:渡していない}" }]
+                    },
+                    {
+                      "type": "table",
+                      "from": "fields",
+                      "key": "path",
+                      "empty": "答えの欄は見せません。",
+                      "columns": [{ "label": "見せる欄", "value": "{path}" }, { "label": "型", "value": "{type|or:サービスが型を書いていない}" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "行う操作",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.page.acts",
+              "key": "op",
+              "title": "{about??op}",
+              "empty": "行う操作はありません。",
+              "badges": [
+                { "value": "{level|words:level}" },
+                { "value": "まだ口が無い", "tone": "warn", "when": { "path": "planned", "is": true } },
+                { "value": "確かめてから行う", "when": { "path": "confirms", "is": true } }
+              ],
+              "lines": ["{op}", { "value": "まだ口が無い訳: {why}", "tone": "warn", "when": [{ "path": "planned", "is": true }, { "path": "why", "empty": false }] }],
+              "body": [
+                {
+                  "type": "fold",
+                  "title": "渡す物と、見せる物",
+                  "body": [
+                    {
+                      "type": "table",
+                      "from": "given",
+                      "key": "name",
+                      "empty": "渡す物はありません。",
+                      "columns": [{ "label": "渡す物", "value": "{name}" }, { "label": "型", "value": "{type}" }, { "label": "どこから", "value": "{from|join|or:渡していない}" }]
+                    },
+                    {
+                      "type": "table",
+                      "from": "fields",
+                      "key": "path",
+                      "empty": "答えの欄は見せません。",
+                      "columns": [{ "label": "見せる欄", "value": "{path}" }, { "label": "型", "value": "{type|or:サービスが型を書いていない}" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

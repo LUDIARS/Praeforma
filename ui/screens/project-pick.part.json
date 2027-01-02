@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-pick",
+  "title": "プロジェクトを選ぶ",
+  "about": "選ばなければ、最後に動いたプロジェクトを出す",
+  "props": { "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["project"] },
+  "reads": { "projects": { "op": "projects.list" } },
+  "state": { "project": "{$props.now}" },
+  "body": [
+    {
+      "type": "filter",
+      "as": "select",
+      "when": { "path": "$reads.projects.projects.1", "empty": false },
+      "state": "project",
+      "label": "プロジェクト",
+      "all": "最後に動いた物 ({$reads.projects.projects.0.name})",
+      "optionsFrom": { "from": "$reads.projects.projects", "value": "{id}", "label": "{name}" },
+      "emit": { "event": "pick", "with": { "project": "{$state.project}" } }
+    }
+  ]
+}

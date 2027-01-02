@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "ux-about",
+  "title": "UX の言葉",
+  "about": "これまでに書いた体験の文章",
+  "props": { "project": { "type": "text", "default": "" } },
+  "reads": { "ux": { "op": "ux.show", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "体験の言葉",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "キャッチコピー", "value": "{$reads.ux.about.catchcopy}" },
+            { "label": "だれに", "value": "{$reads.ux.about.target}" },
+            { "label": "目標", "value": "{$reads.ux.about.goal}", "when": { "path": "$reads.ux.about.goal", "empty": false } },
+            { "label": "体験", "value": "{$reads.ux.about.experience}", "when": { "path": "$reads.ux.about.experience", "empty": false } },
+            { "label": "ストーリー", "value": "{$reads.ux.about.story}", "when": { "path": "$reads.ux.about.story", "empty": false } },
+            { "label": "感情", "value": "{$reads.ux.about.emotions}", "when": { "path": "$reads.ux.about.emotions", "empty": false } }
+          ]
+        }
+      ]
+    }
+  ]
+}

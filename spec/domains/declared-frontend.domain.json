@@ -1,0 +1,25 @@
+{
+  "name": "declared-frontend",
+  "description": "MONAD の画面 (/ui) と、 その操作を名前で呼ぶ口。 UX の場面と仕様の原則の記録、 各サービスのリポから読んだ宣言のシーンの確かめを持つ。",
+  "specRefs": [
+    "spec/feature/declared-frontend.md",
+    "spec/interface/declared-frontend.md",
+    "spec/schema/ux-principles.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/pf/areas/a13_frontend/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/areas/13_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/cmake/areas/13-[^/]+$"
+    },
+    {
+      "pathPattern": "^ui/"
+    }
+  ]
+}

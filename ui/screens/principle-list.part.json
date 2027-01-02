@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "principle-list",
+  "title": "仕様の原則",
+  "about": "体験から引いた、仕様の決まり",
+  "props": { "project": { "type": "text", "default": "" } },
+  "emits": { "open": ["id"], "spec": ["id"] },
+  "reads": { "rules": { "op": "principles.list", "input": { "project": "{$props.project}" } }, "ux": { "op": "ux.show", "input": { "project": "{$props.project}" } } },
+  "words": { "stand": { "draft": "下書き", "adopted": "採用", "retired": "引退" }, "standTone": { "draft": "soft", "adopted": "good", "retired": "soft" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "体験から決めた仕様の原則",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.rules.principles",
+          "key": "id",
+          "title": "{code} {title}",
+          "empty": "原則はまだありません。場面を根拠に、仕様が守る決まりを書いてください。",
+          "badges": [
+            { "value": "{state|words:stand}", "tone": "{state|words:standTone}" },
+            { "value": "食い違い {conflicts}", "tone": "bad", "when": { "path": "conflicts", "not": 0 } },
+            { "value": "見直し {stale}", "tone": "warn", "when": { "path": "stale", "not": 0 } }
+          ],
+          "lines": [
+            { "value": "{statement}", "tone": "plain" },
+            { "value": "従う仕様 {follows} 件" },
+            { "value": "根拠の場面がありません。", "tone": "warn", "when": { "path": "no_stage", "is": true } },
+            { "value": "まだ、どの仕様も従っていません。", "tone": "warn", "when": { "path": "no_spec", "is": true } }
+          ],
+          "body": [
+            { "type": "list", "when": { "path": "stages", "empty": false }, "from": "stages", "key": "id", "title": "", "lines": ["根拠: {ordinal}. {name} ({emotion})"] },
+            { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "原則の下書きを作る",
+          "when": { "path": "$reads.rules.can_edit", "is": true },
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "code", "label": "番号", "input": "text", "required": true, "max": 20, "hint": "例: P1" },
+                { "name": "title", "label": "名前", "input": "text", "required": true, "max": 120 },
+                { "name": "statement", "label": "決まり", "input": "textarea", "required": true, "max": 2000, "hint": "仕様が守ることを、確かめられる言葉で書きます" },
+                { "name": "reason", "label": "訳", "input": "textarea", "max": 2000 },
+                { "name": "stages", "label": "根拠にする場面", "input": "checks", "optionsFrom": { "from": "$reads.ux.stages", "value": "{id}", "label": "{ordinal}. {name}" } }
+              ],
+              "submit": {
+                "label": "下書きを作る",
+                "op": "principles.save",
+                "look": "main",
+                "input": { "project": "{$reads.rules.project.id}" },
+                "done": "下書きを作りました。開いて採用すると、仕様の決まりになります。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

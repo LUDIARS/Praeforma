@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "scene",
+  "title": "シーンの確認",
+  "needs": [
+    { "part": "scene-view", "why": "見本のデータで、実際の見え方を確かめます。" },
+    { "part": "scene-parts", "why": "使うパーツと、必須のパーツがそろっているかを見ます。" },
+    { "part": "scene-io", "why": "操作ごとに、何を渡し、何を受けて見せるかを見ます。" },
+    { "part": "scene-specs", "why": "どの仕様の画面かをたどります。" }
+  ],
+  "state": { "repo": "", "app": "", "ref": "", "name": "" },
+  "body": [
+    { "type": "part", "part": "scene-head", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" } },
+    { "type": "part", "part": "scene-view", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" } },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        { "type": "part", "part": "scene-parts", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" } },
+        {
+          "type": "part",
+          "part": "scene-links",
+          "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" },
+          "on": { "open": { "go": "scene", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$event.name}" } } }
+        }
+      ]
+    },
+    { "type": "part", "part": "scene-io", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" } },
+    { "type": "part", "part": "scene-specs", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}", "name": "{$state.name}" } },
+    { "type": "link", "label": "シーンの一覧へ戻る", "go": "service", "with": { "repo": "{$state.repo}", "app": "{$state.app}", "ref": "{$state.ref}" } }
+  ]
+}
