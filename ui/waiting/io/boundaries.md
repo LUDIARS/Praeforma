@@ -166,7 +166,7 @@ AI の案を、人が採用、却下、分割、統合します。
 - `decision_boundary_reference_mismatch`: 境界の名前が重なっているか、使う場面が合いません。
 - `ux_boundary_already_decided`: この案は、もう決まっています。
 
-採る時は、境界を result_boundaries で渡す。1 つも渡さずに採ると、採用ではなく「外に任せる」になる。
+採る時は、境界を result_boundaries で渡す。空だと断られる (bad_body)。核 (core) の境界が 1 つも無いと、採用しても「外に任せる」になる。
 
 ## 移る先
 

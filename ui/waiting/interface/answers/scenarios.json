@@ -345,7 +345,7 @@
       "decision_boundary_reference_mismatch",
       "ux_boundary_already_decided"
     ],
-    "note": "採る時は、境界を result_boundaries で渡す。1 つも渡さずに採ると、採用ではなく「外に任せる」になる。"
+    "note": "採る時は、境界を result_boundaries で渡す。空だと断られる (bad_body)。核 (core) の境界が 1 つも無いと、採用しても「外に任せる」になる。"
   },
   "evidence.fetch": {
     "level": "human",
