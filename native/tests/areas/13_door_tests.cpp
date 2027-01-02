@@ -212,4 +212,24 @@ DB_TEST_CASE("会話: 同じ読取台帳、役割、提案の番号を保つ") {
     CHECK_EQ(me.read("talk.proposals", target), proposals);
 }
 
+DB_TEST_CASE("修正指摘の移動: 所有者と閲覧者の権限、他企画拒否、読取専用") {
+	const auto app = context(db, pf_test::database_url());
+	db.exec(R"(INSERT INTO spec_revision_tasks(id,project_id,source,source_event_id,title,app,payload,payload_sha256,annotation_count,revision,created_by,created_at,updated_at)
+	VALUES ('r1','p1','live-review','evt1','指摘','{}','{"annotations":[{"id":"a","kind":"layout","shotId":"s","target":{"kind":"button","label":"戻る","id":"w"},"rect":[100,200,300,400],"toRect":[110,190,300,402]}],"shots":[{"id":"s"}]}','fixture',1,3,'u1','2027-01-01T00:00:00Z','2027-01-01T00:00:00Z'))");
+	Door door(app, [] { return std::int64_t{ 1000 }; });
+	Screen me(door, "u1"), viewer(door, "u3"), other(door, "u2");
+	const Json target{ { "project", "p1" }, { "id", "r1" } };
+	const Json moves = me.read("revisions.moves", target);
+	CHECK_EQ(moves["revision"], Json(3));
+	CHECK_EQ(moves["canApply"], Json(true));
+	CHECK_EQ(moves["items"][0]["state"], Json("blocked"));
+	CHECK_EQ(moves["items"][0]["annotation"], Json("a"));
+	CHECK_EQ(moves["items"][0]["difference"], Json("Δx +10 / Δy -10 / Δw 0 / Δh +2"));
+	CHECK_EQ(viewer.read("revisions.moves", target)["canApply"], Json(false));
+	CHECK_EQ(other.read("revisions.moves", target)["error"], Json("role_required"));
+	CHECK_EQ(other.read("revisions.moves", Json{ { "project", "p2" }, { "id", "r1" } })["error"], Json("revision_task_not_found"));
+	CHECK_EQ(me.act("revisions.moves", target)["error"], Json("operation_not_listed"));
+	CHECK_EQ(me.read("revisions.moves", target), moves);
+}
+
 PF_TEST_MAIN()

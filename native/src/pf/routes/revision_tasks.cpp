@@ -98,7 +98,7 @@ Reply detail(Request& r) {
 	body["payload"] = *payload;
 	body["images"] = rt::list_images(r.db, r.pid, tid);
 	body["canEdit"] = has_role(kEditRoles, r.role);
-	body["canApplyLayout"] = has_role(kSceneEditRoles, r.role);
+	body["canApplyLayout"] = can_apply_revision_layout(r.role);
 	body["layoutLinks"] = rt::describe_layout_links(r.db, r.pid, *task, *payload);
 	return http::json_reply(body);
 }
@@ -177,6 +177,8 @@ Reply delete_image(Request& r) {
 }
 
 }
+
+bool can_apply_revision_layout(const std::string& role) { return has_role(kSceneEditRoles, role); }
 
 std::vector<portus::RouteDef> revision_task_routes(const http::AppContext& app) {
 	const std::string base = "/api/projects/{pid}/revision-tasks";

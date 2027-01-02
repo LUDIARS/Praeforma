@@ -2,6 +2,7 @@
 #include "pf/live_review/text.hpp"
 
 #include <array>
+#include <stdexcept>
 #include <vector>
 
 #include "lapilli/js_math.hpp"
@@ -104,6 +105,71 @@ std::string join(const std::string& header, const std::vector<std::string>& body
 	return out + "\n" + footer;
 }
 
+}
+
+Json revision_moves_view(const Json& task, const Json& payload, const Json& links, bool can_apply) {
+	Json items = Json::array();
+	for (const Json& item : payload.at("annotations")) {
+		if (item.at("kind") != "layout") continue;
+		const std::string id = item.at("id").get<std::string>();
+		const Json& target = item.at("target");
+		std::string label;
+		const auto append = [&](const std::string& value) {
+			if (value.empty()) return;
+			if (!label.empty()) label += " / ";
+			label += value;
+		};
+		// RevisionShot の targetText と同じ情報 (属性の値や画像は返さない)。
+		append(string_at(target, "kind"));
+		append(string_at(target, "label"));
+		const auto path = target.find("path");
+		append(path == target.end() || path->is_null() ? string_at(target, "id") : string_at(target, "path"));
+		if (label.empty()) label = "配置";
+		const Json* host = object_at(item, "host");
+		const Json& from = host ? host->at("from") : item.at("rect");
+		const Json& to = host ? host->at("to") : item.at("toRect");
+		if (!from.is_array() || !to.is_array() || from.size() != 4 || to.size() != 4) throw std::runtime_error("invalid stored layout");
+		std::string difference;
+		constexpr std::array<const char*, 4> names{ "Δx ", "Δy ", "Δw ", "Δh " };
+		for (std::size_t i = 0; i < names.size(); ++i) {
+			const double delta = to[i].get<double>() - from[i].get<double>();
+			const double rounded = lapilli::js_math::js_round(delta * 100) / 100;
+			if (i != 0) difference += " / ";
+			difference += names[i];
+			if (rounded > 0) difference += "+";
+			difference += round_text(delta);
+		}
+		const std::string unit = host ? string_at(*host, "unit") : "";
+		Json one{ { "annotation", id }, { "shot", item.at("shotId") }, { "label", label }, { "from", format_rect(from) },
+			{ "to", format_rect(to) + (unit.empty() ? " (正規化値 0..10000)" : " " + unit) },
+			{ "difference", difference }, { "state", "blocked" }, { "why", nullptr }, { "sceneRevision", nullptr }, { "appliedAt", nullptr } };
+		// 採否と反映版は既存台帳、結び付きは既存 describe_layout_links の判断を読む。
+		const Json* applied = nullptr;
+		for (const Json& entry : task.at("layoutApplied")) {
+			if (entry.at("annotationId") == id) { applied = &entry; break; }
+		}
+		if (applied) {
+			one["state"] = "applied";
+			one["sceneRevision"] = applied->at("sceneRevision");
+			one["appliedAt"] = applied->at("appliedAt");
+		} else {
+			const Json& link = links.at(id);
+			if (link.at("linked") == true) {
+				one["sceneRevision"] = link.at("sceneRevision");
+				if (can_apply) one["state"] = "ready";
+				else one["why"] = "シーンの部品 " + link.at("elementId").get<std::string>() + " に結び付いています (反映はシーンを編集できる人が行います)。";
+			} else {
+				const std::string why = link.at("reason").get<std::string>();
+				if (why == "revision_layout_not_linked") one["why"] = "Pf のシーンの部品に結び付いていません (シーン・フレーム・部品のどれかが無いか、候補が 2 つ以上あるか、変形が付いています)。アプリの資源を直してください。";
+				else if (why == "revision_layout_aspect_mismatch") one["why"] = "ショットの画面とシーンのフレームの縦横比が違うため、反映できません。";
+				else if (why == "revision_layout_already_applied") one["why"] = "この指摘はシーンに反映済みです。";
+				else if (why == "revision_layout_apply_unavailable") one["why"] = "この構成ではシーンの書き込みを C++ 版が行うため、C++ 版に移るまで反映できません。";
+				else throw std::runtime_error("invalid stored layout link");
+			}
+		}
+		items.push_back(std::move(one));
+	}
+	return Json{ { "revision", task.at("revision") }, { "canApply", can_apply }, { "items", std::move(items) } };
 }
 
 std::string subject(const Json& submission) {

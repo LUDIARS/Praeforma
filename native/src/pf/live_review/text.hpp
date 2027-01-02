@@ -9,6 +9,9 @@
 
 namespace pf::live_review {
 
+// 既存台帳から読んだ配置指摘と既存の結び付き判断を、画面用の読取値にする。書込・認可・通信なし。
+lapilli::Json revision_moves_view(const lapilli::Json& task, const lapilli::Json& payload, const lapilli::Json& links, bool can_apply);
+
 //revisionTaskSubject: 最初のショットのシーン名 (trim)、無ければアプリ名
 std::string subject(const lapilli::Json& submission);
 //revisionTaskTitle: 「<subject>」への指摘 N 件
