@@ -1,0 +1,42 @@
+{
+  "talk.show": {
+    "level": "read",
+    "about": "仕様を決める会話。相手 (プロジェクト、画面、部品、遷移) ごとに 1 つ",
+    "route": "GET /api/projects/:project/conversations",
+    "at": "../native/src/pf/areas/a06_conversations/conversations.cpp",
+    "input": { "project": "text:40", "target_kind": "=project|domain|layout|object|transition", "target_id": "text" },
+    "output": {
+      "conversation": { "?": true, "id": "text", "title": "text?" },
+      "messages": [{ "id": "text", "role": "=user|assistant|system", "content": "text", "applied": "flag", "createdAt": "iso" }]
+    },
+    "errors": ["db_unavailable", "role_required", "target_required"]
+  },
+  "talk.start": {
+    "level": "human",
+    "about": "会話を始め、AI に返事を書かせる",
+    "route": "POST /api/projects/:project/conversations",
+    "at": "../native/src/pf/areas/a06_conversations/conversations.cpp",
+    "input": { "project": "text:40", "target_kind": "=project|domain|layout|object|transition", "target_id": "text", "message": "text:8000" },
+    "output": { "conversation": { "id": "text" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "target_required", "llm_unavailable", "llm_failed", "llm_timeout", "llm_no_json", "llm_bad_json"]
+  },
+  "talk.send": {
+    "level": "human",
+    "about": "会話の続きを送り、AI に返事を書かせる",
+    "route": "POST /api/projects/:project/conversations/:conversation/messages",
+    "at": "../native/src/pf/areas/a06_conversations/conversations.cpp",
+    "input": { "project": "text:40", "conversation": "text:40", "message": "text:8000" },
+    "output": { "assistantId": "text" },
+    "errors": ["db_unavailable", "role_required", "bad_body", "conversation_not_found", "llm_unavailable", "llm_failed", "llm_timeout", "llm_no_json", "llm_bad_json"]
+  },
+  "talk.apply": {
+    "level": "human",
+    "about": "AI の提案を、仕様、遷移、部品として登録する",
+    "route": "POST /api/projects/:project/conversations/:conversation/messages/:message/apply",
+    "at": "../native/src/pf/areas/a06_conversations/conversations.cpp",
+    "input": { "project": "text:40", "conversation": "text:40", "message": "text:40", "indices": ["integer"] },
+    "output": { "applied": [{ "index": "integer", "kind": "text", "id": "text" }], "failed": { "?": true, "index": "integer", "error": "text" }, "skipped": ["integer"] },
+    "errors": ["db_unavailable", "role_required", "bad_body", "conversation_not_found", "message_not_found", "not_assistant_message"],
+    "note": "1 つずつの失敗は、断りではなく failed に入る。"
+  }
+}

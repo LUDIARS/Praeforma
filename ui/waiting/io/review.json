@@ -1,0 +1,112 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "review",
+ "title": "仕様確認",
+ "about": "仕様を読んで確かめる画面です。登録と整理は、ほかの画面で行います。",
+ "address": "#review",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","kind":"structured"},
+ "needs": [{"part":"review-counts","why":"断片が体系へどれだけ整理されたかを知る"},{"part":"spec-book-list","why":"今の版の仕様を、分類ごとに読む"},{"part":"fragment-pile","why":"整理していない断片と、却下した訳を確かめる"}],
+ "parts": ["fragment-mark","fragment-pile","review-counts","spec-book-list"],
+ "reads": [
+  {
+   "op": "fragments.counts",
+   "level": "read",
+   "about": "断片の数。未整理、採用、却下",
+   "route": "GET /api/projects/:project/spec-fragments/counts",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"integrated":{"type":"integer","text":"整数","required":true},"pending":{"type":"integer","text":"整数","required":true},"rejected":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["review-counts"]
+  },
+  {
+   "op": "specs.find",
+   "level": "read",
+   "about": "体系の仕様を、計測と契約まで含めて読む",
+   "route": "GET /api/projects/:project/specs",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].category": {"type":"string","enum":["behavior","appearance","data","interaction"],"text":"`behavior` `appearance` `data` `interaction`","required":true},
+    "items[].code": {"type":"string","text":"文字","required":true},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].priority": {"type":"string","enum":["must","should","could","wont"],"text":"`must` `should` `could` `wont`","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].status": {"type":"string","enum":["draft","review","approved","obsolete"],"text":"`draft` `review` `approved` `obsolete`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].version": {"type":"integer","text":"整数","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["体系の仕様はまだありません。断片がまとまったら、体系へ整理します。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。","invalid_offset":"続きの場所が正しくありません。"},
+   "parts": ["spec-book-list"]
+  },
+  {
+   "op": "fragments.find",
+   "level": "read",
+   "about": "仕様の断片を、整理の結果で絞って読む。新しい順",
+   "route": "GET /api/projects/:project/spec-fragments",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "disposition": {"type":"string","enum":["pending","integrated","rejected"],"required":false,"from":["{$props.only}"]},
+    "limit": {"type":"integer","required":false,"from":["{$state.limit|num}"]}
+   },
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "hasMore": {"type":"boolean","text":"真偽","required":true},
+    "items[].content": {"type":"string","text":"文字","required":true},
+    "items[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].disposition.reason": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].disposition.state": {"type":"string","enum":["pending","integrated","rejected"],"text":"`pending` `integrated` `rejected`","required":true},
+    "items[].disposition.version": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].implementationEvidence": {"type":"string","text":"文字","required":true},
+    "items[].implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"text":"`unverified` `unimplemented` `implemented`","required":true},
+    "items[].revision": {"type":"integer","text":"整数","required":true},
+    "items[].source": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ここに当たる断片はありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_disposition": "絞り込みの値が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["fragment-pile"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "fragments.mark",
+   "level": "write",
+   "about": "断片が実装されているかを、根拠と一緒に決める",
+   "route": "PATCH /api/projects/:project/spec-fragments/:id/implementation",
+   "input": {
+    "implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"required":true,"from":["入力欄「実装の状態」"]},
+    "implementationEvidence": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「確かめた根拠」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.fragment.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$props.fragment.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_implementation_state": "実装済みにする時は、確かめた根拠を書いてください。",
+    "fragment_not_found": "この断片は見つかりません。",
+    "fragment_revision_conflict": "ほかの人が先にこの断片を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["fragment-mark"]
+  }
+ ],
+ "links": ["#fragments","#project","#review","#spec-book","#spec-terms"]
+}

@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "constraint-new",
+  "title": "制約を足す",
+  "props": { "project": { "type": "text" } },
+  "body": [
+    {
+      "type": "fold",
+      "title": "制約を足す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "value": "planning",
+              "options": [{ "value": "planning", "label": "企画" }, { "value": "technical", "label": "技術" }, { "value": "other", "label": "運用、その他" }],
+              "hint": "企画の制約は、UX の狙いの画面にも出ます。"
+            },
+            { "name": "title", "label": "見出し (1 行)", "input": "text", "required": true, "max": 80 },
+            { "name": "detail", "label": "説明", "input": "textarea", "max": 4000 }
+          ],
+          "submit": { "label": "足す", "op": "constraints.create", "input": { "project": "{$props.project}" }, "done": "足しました。" }
+        }
+      ]
+    }
+  ]
+}

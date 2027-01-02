@@ -1,0 +1,98 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "notion-sync",
+  "title": "Notion との同期",
+  "about": "オーナーとプランナーだけが読める。ほかの人には断りの文が出る",
+  "props": { "project": { "type": "text" } },
+  "reads": { "now": { "op": "notion.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "sync": {
+      "idle": "まだ行っていない",
+      "ok": "同期しました",
+      "notion_sync_busy": "同期の途中です",
+      "notion_rate_limited": "Notion の回数の上限に当たりました",
+      "notion_delivery_held": "確かめが要る送り先が残っています",
+      "notion_outcome_uncertain": "Notion の返事を確かめられませんでした。次の同期で照らします",
+      "notion_rejected": "Notion が断りました。つなぎ先と権限を確かめてください",
+      "notion_token_unconfigured": "サーバに Notion の鍵がありません"
+    },
+    "what": { "spec": "仕様", "sprint": "スプリント", "disposition": "断片の行き先" }
+  },
+  "body": [
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "前の結果", "value": "{$reads.now.lastStatus|words:sync}" },
+        { "label": "行った時", "value": "{$reads.now.lastRunAt|datetime|or:まだ}" },
+        { "label": "次に行える時", "value": "{$reads.now.retryAt|datetime}", "when": { "path": "$reads.now.retryAt", "empty": false } }
+      ]
+    },
+    { "type": "text", "value": "サーバに Notion の鍵がありません。入れるまで同期できません。", "tone": "warn", "when": { "path": "$reads.now.tokenConfigured", "is": false } },
+    {
+      "type": "text",
+      "value": "決まった時間ごとの同期は、サーバの側で止まっています。",
+      "tone": "warn",
+      "when": [{ "path": "$reads.now.config.autoSync", "is": true }, { "path": "$reads.now.periodicEnabled", "is": false }]
+    },
+    {
+      "type": "action",
+      "label": "今すぐ同期する",
+      "op": "notion.run",
+      "input": { "project": "{$props.project}" },
+      "confirm": "ボード {$reads.now.config.dataSourceId} のチーム「{$reads.now.config.team}」と同期します。Notion に書き込みます。",
+      "done": "同期しました。",
+      "look": "main",
+      "screen": "/projects/{$props.project}?tab=overview",
+      "when": [{ "path": "$reads.now.config", "empty": false }, { "path": "$reads.now.tokenConfigured", "is": true }],
+      "show": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "取り込んだ", "value": "{$result.imported} 件" },
+            { "label": "Notion へ出した", "value": "{$result.published} 件" },
+            { "label": "結果を書いた", "value": "{$result.reported} 件" },
+            { "label": "止めた", "value": "{$result.held} 件" },
+            { "label": "Notion の断り", "value": "{$result.rejectedStatus}", "when": { "path": "$result.rejectedStatus", "empty": false } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "つなぐ先を決める",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "dataSourceId", "label": "ボードの番号 (データソース ID)", "input": "text", "required": true, "value": "{$reads.now.config.dataSourceId}" },
+            { "name": "team", "label": "チームの名前", "input": "text", "required": true, "max": 100, "value": "{$reads.now.config.team}" },
+            { "name": "autoSync", "label": "決まった時間ごとに同期する", "input": "checkbox", "value": "{$reads.now.config.autoSync}", "blank": false }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "notion.save",
+            "input": { "project": "{$props.project}" },
+            "confirm": "チーム「{$input.team}」のボードと、つなぎます。同期すると、このボードに書き込みます。",
+            "done": "保存しました。",
+            "screen": "/projects/{$props.project}?tab=overview"
+          }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "返事を確かめられなかった物 ({$reads.now.uncertain|count})",
+      "when": { "path": "$reads.now.uncertain", "empty": false },
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.now.uncertain",
+          "key": "entityId",
+          "title": "{kind|words:what}",
+          "lines": ["{entityId}", { "value": "Notion のページ {pageId}", "when": { "path": "pageId", "empty": false } }]
+        }
+      ]
+    }
+  ]
+}

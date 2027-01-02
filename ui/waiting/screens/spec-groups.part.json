@@ -1,0 +1,90 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-groups",
+  "title": "仕様のまとまり",
+  "props": { "project": { "type": "text" } },
+  "reads": { "all": { "op": "specs.find", "input": { "project": "{$props.project}", "limit": 200 } } },
+  "state": { "axis": "status", "status": "", "category": "", "priority": "" },
+  "words": {
+    "status": { "draft": "下書き", "review": "レビュー中", "approved": "承認済み", "obsolete": "廃止" },
+    "statusTone": { "draft": "soft", "review": "warn", "approved": "good", "obsolete": "soft" },
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" }
+  },
+  "body": [
+    { "type": "text", "value": "仕様 {$reads.all.total} 件を、選んだ見方で分けます。", "tone": "soft" },
+    {
+      "type": "filter",
+      "state": "axis",
+      "label": "分け方",
+      "options": [{ "value": "status", "label": "状態" }, { "value": "category", "label": "分類" }, { "value": "priority", "label": "優先度" }]
+    },
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "出すまとまり",
+      "options": [{ "value": "draft", "label": "下書き" }, { "value": "review", "label": "レビュー中" }, { "value": "approved", "label": "承認済み" }, { "value": "obsolete", "label": "廃止" }],
+      "all": "全部",
+      "when": { "path": "$state.axis", "is": "status" },
+      "as": "select"
+    },
+    {
+      "type": "filter",
+      "state": "category",
+      "label": "出すまとまり",
+      "options": [{ "value": "behavior", "label": "動き" }, { "value": "appearance", "label": "見た目" }, { "value": "data", "label": "データ" }, { "value": "interaction", "label": "操作" }],
+      "all": "全部",
+      "when": { "path": "$state.axis", "is": "category" },
+      "as": "select"
+    },
+    {
+      "type": "filter",
+      "state": "priority",
+      "label": "出すまとまり",
+      "options": [{ "value": "must", "label": "必ず" }, { "value": "should", "label": "なるべく" }, { "value": "could", "label": "できれば" }, { "value": "wont", "label": "今回はしない" }],
+      "all": "全部",
+      "when": { "path": "$state.axis", "is": "priority" },
+      "as": "select"
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{code} {title}",
+      "when": { "path": "$state.axis", "is": "status" },
+      "where": { "path": "status", "is": "{$state.status}" },
+      "group": { "by": "{status}", "title": "{group|words:status} ({size})", "order": ["draft", "review", "approved", "obsolete"] },
+      "sort": [{ "by": "code" }],
+      "empty": "当てはまる仕様はありません。",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }, { "value": "{priority|words:priority}" }, { "value": "{category|words:category}" }],
+      "lines": ["版 {version}"]
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{code} {title}",
+      "when": { "path": "$state.axis", "is": "category" },
+      "where": { "path": "category", "is": "{$state.category}" },
+      "group": { "by": "{category}", "title": "{group|words:category} ({size})", "order": ["behavior", "appearance", "data", "interaction"] },
+      "sort": [{ "by": "code" }],
+      "empty": "当てはまる仕様はありません。",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }, { "value": "{priority|words:priority}" }, { "value": "{category|words:category}" }],
+      "lines": ["版 {version}"]
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{code} {title}",
+      "when": { "path": "$state.axis", "is": "priority" },
+      "where": { "path": "priority", "is": "{$state.priority}" },
+      "group": { "by": "{priority}", "title": "{group|words:priority} ({size})", "order": ["must", "should", "could", "wont"] },
+      "sort": [{ "by": "code" }],
+      "empty": "当てはまる仕様はありません。",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }, { "value": "{priority|words:priority}" }, { "value": "{category|words:category}" }],
+      "lines": ["版 {version}"]
+    }
+  ]
+}

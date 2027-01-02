@@ -1,0 +1,56 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "projects",
+ "title": "プロジェクト",
+ "about": "企画と仕様を持つプロジェクトです。",
+ "address": "#projects",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"project-finder","why":"仕事をするプロジェクトを、名前やチームから見つけて開く"}],
+ "parts": ["project-finder","project-new"],
+ "reads": [
+  {
+   "op": "projects.find",
+   "level": "read",
+   "about": "見てよいプロジェクトを、言葉とチームで探す。git の更新が新しい順",
+   "route": "GET /api/projects",
+   "input": {
+    "q": {"type":"string","maxLength":200,"required":false,"from":["{$state.q}"]},
+    "team": {"type":"string","maxLength":200,"required":false,"from":["{$state.team}"]},
+    "limit": {"type":"integer","required":false,"from":["{$state.limit|num}"]}
+   },
+   "output": {
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].gitUpdatedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].orgId": {"type":"string","text":"文字","required":true},
+    "items[].platforms": {"type":"array","text":"文字の並び","required":true},
+    "teams": {"type":"array","text":"文字の並び","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまるプロジェクトはありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。","invalid_offset":"続きの場所が正しくありません。"},
+   "parts": ["project-finder"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "projects.create",
+   "level": "write",
+   "about": "プロジェクトを作る。作った人がオーナーになる",
+   "route": "POST /api/projects",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「プロジェクトの名前」"]},
+    "org_id": {"type":"string","required":true,"from":["入力欄「チームの番号」"]},
+    "platforms": {"type":"array","items":{"type":"string"},"required":false,"from":["[\"web\",\"unity\"]"]}
+   },
+   "confirm": false,
+   "output": {"project.id":{"type":"string","text":"文字","required":true}},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。"},
+   "parts": ["project-new"]
+  }
+ ],
+ "links": ["#project"]
+}

@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "layout-ideas",
+  "title": "コードから見つけたシーン",
+  "about": "読むたびに、コード解析へ聞きに行く",
+  "props": { "project": { "type": "text" } },
+  "reads": { "found": { "op": "layouts.proposals", "input": { "project": "{$props.project}" } } },
+  "words": { "lkind": { "ui-2d": "UI (2D)", "world-2d": "ワールド (2D)", "world-3d": "ワールド (3D)", "screen": "画面" } },
+  "body": [
+    { "type": "text", "value": "解析が、今のコードより古いかもしれません。{$reads.found.stale_reasons|join}", "tone": "warn", "when": { "path": "$reads.found.stale", "is": true } },
+    {
+      "type": "list",
+      "from": "$reads.found.proposals",
+      "key": "scene_id",
+      "title": "{label}",
+      "empty": "コードの中に、シーンは見つかりませんでした。",
+      "badges": [
+        { "value": "登録した", "tone": "good", "when": { "path": "registered_layout_id", "empty": false } },
+        { "value": "{suggested_kind|words:lkind}", "when": { "path": "registered_layout_id", "empty": true } }
+      ],
+      "lines": [
+        "元の番号 {scene_id} ({kind}、{origin})",
+        { "value": "根拠 {evidence.path} の {evidence.start_line} 行目から。{evidence.reason}", "when": { "path": "evidence", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "このシーンを登録する",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200, "value": "{label}" },
+                {
+                  "name": "kind",
+                  "label": "種類",
+                  "input": "select",
+                  "required": true,
+                  "value": "{suggested_kind}",
+                  "options": [{ "value": "ui-2d", "label": "UI (2D)" }, { "value": "world-2d", "label": "ワールド (2D)" }, { "value": "world-3d", "label": "ワールド (3D)" }]
+                },
+                { "name": "description", "label": "説明", "input": "textarea", "max": 2000, "value": "{description}" }
+              ],
+              "submit": { "label": "登録する", "op": "layouts.create", "input": { "project": "{$props.project}", "anatomia_scene_id": "{scene_id}" }, "done": "登録しました。" }
+            }
+          ],
+          "when": { "path": "registered_layout_id", "empty": true }
+        }
+      ]
+    }
+  ]
+}

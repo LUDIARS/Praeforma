@@ -1,0 +1,123 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "domain",
+ "title": "ドメインの中身",
+ "address": "#domain",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"domain-define","why":"何の価値を出すまとまりかと、見せるシーンを決める"},{"part":"domain-specs","why":"このまとまりに属する仕様をつなぐ"}],
+ "parts": ["domain-define","domain-specs"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].anatomiaDomain": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].definitionKind": {"type":["string","null"],"enum":["core","business",null],"text":"`core` `business` (空あり)","required":true},
+    "items[].definitionRevision": {"type":"integer","text":"整数","required":true},
+    "items[].definitionSceneIds": {"type":"array","text":"文字の並び","required":true},
+    "items[].definitionValue": {"type":"string","text":"文字","required":true},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "links[].domainId": {"type":"string","text":"文字","required":true},
+    "links[].specId": {"type":"string","text":"文字","required":true},
+    "requirements": {"type":"array","text":"並び","required":true},
+    "requirements[].code": {"type":"string","text":"文字","required":true},
+    "requirements[].id": {"type":"string","text":"文字","required":true},
+    "requirements[].title": {"type":"string","text":"文字","required":true},
+    "scenes": {"type":"array","text":"並び","required":true},
+    "scenes[].id": {"type":"string","text":"文字","required":true},
+    "scenes[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["このドメインは見つかりません。","まだ選んでいません。コアドメインの価値は、どこかのシーンで見えるようにします。","つないだ仕様はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["domain-define","domain-specs"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.define",
+   "level": "write",
+   "about": "ドメインの分類、価値、露出するシーン、コード側のドメインを決める",
+   "route": "PUT /api/projects/:project/domain-definitions/:id",
+   "input": {
+    "kind": {"type":"string","enum":["core","business"],"required":true,"from":["入力欄「分類」"]},
+    "value": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「出す価値」"]},
+    "sceneIds": {"type":"array","items":{"type":"string"},"required":true,"from":["入力欄「露出するシーン」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "anatomiaDomain": {"type":["string","null"],"required":true,"from":["{anatomiaDomain}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{definitionRevision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "domain_not_found": "このドメインは見つかりません。",
+    "domain_definition_revision_conflict": "ほかの人が先にこのドメインを変えました。新しい中身を確かめてください。",
+    "domain_definition_changed_or_scene_unavailable": "ドメインかシーンが、途中で変わりました。読み直してください。",
+    "scene_not_available": "選んだシーンは、もうありません。",
+    "define_domain_before_anatomia_link": "先に、ドメインの分類と価値を決めてください。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "anatomia_domain_not_found": "コードの側に、そのドメインがありません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。"
+   },
+   "parts": ["domain-define"]
+  },
+  {
+   "op": "domains.assign",
+   "level": "write",
+   "about": "ビジネスドメインを、コアドメインに所属させる。100 件まで",
+   "route": "POST /api/projects/:project/domain-definitions/:id/business-domains",
+   "input": {
+    "businessIds": {"type":"array","items":{"type":"string","maxLength":200},"required":true,"from":["入力欄「足すビジネスドメイン」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "business_selection_required": "足すビジネスドメインを選んでください。100 件までです。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "business_domain_not_available": "コアドメインには、ビジネスドメインだけを所属させられます。選び直してください。",
+    "domain_relation_cycle": "ドメインのつながりが輪になります。"
+   },
+   "parts": ["domain-define"]
+  },
+  {
+   "op": "domains.link",
+   "level": "write",
+   "about": "仕様とドメインをつなぐか、外す",
+   "route": "PUT /api/projects/:project/domain-definitions/:id/requirements/:spec",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "spec": {"type":"string","maxLength":40,"required":true,"from":["{id}","入力欄「仕様」"]},
+    "linked": {"type":"boolean","required":true,"from":["false","true"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "linked_boolean_required": "つなぐか外すかが分かりません。",
+    "domain_or_requirement_not_found": "ドメインか仕様が見つかりません。",
+    "define_domain_before_requirement_link": "先に、ドメインの分類と価値を決めてください。"
+   },
+   "parts": ["domain-specs"]
+  }
+ ],
+ "links": ["#code-domains","#domains"]
+}

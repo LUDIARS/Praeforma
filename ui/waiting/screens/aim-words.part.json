@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "aim-words",
+  "title": "UX の狙い",
+  "props": { "project": { "type": "text" } },
+  "reads": { "aim": { "op": "aim.show", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "目指す価値 (キャッチコピー)",
+      "body": [
+        { "type": "text", "value": "{$reads.aim.definition.catchcopy|or:まだ書いていません。}", "tone": "accent" },
+        { "type": "text", "value": "AI が入れた案です。書き直すと、人の言葉になります。", "tone": "warn", "when": { "path": "$reads.aim.definition.catchcopyOrigin", "is": "ai" } }
+      ]
+    },
+    { "type": "section", "title": "ターゲットユーザー", "body": [{ "type": "text", "value": "{$reads.aim.definition.target|or:まだ書いていません。}" }] },
+    { "type": "section", "title": "遊ばれ方、使われ方 (カスタマージャーニー)", "body": [{ "type": "text", "value": "{$reads.aim.definition.story|or:まだ書いていません。}" }] },
+    {
+      "type": "fold",
+      "title": "くわしく",
+      "body": [
+        { "type": "section", "title": "目指す体験", "body": [{ "type": "text", "value": "{$reads.aim.definition.experience|or:まだ書いていません。}" }] },
+        { "type": "section", "title": "かかわる感情", "body": [{ "type": "text", "value": "{$reads.aim.definition.emotions|or:まだ書いていません。}" }] },
+        { "type": "section", "title": "体験の設計", "body": [{ "type": "text", "value": "{$reads.aim.definition.design|or:まだ書いていません。}" }] },
+        { "type": "section", "title": "ゴール", "body": [{ "type": "text", "value": "{$reads.aim.definition.goal|or:まだ書いていません。}" }] }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "書き直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "catchcopy", "label": "目指す価値 (改行しない 1 文)", "input": "text", "max": 80, "value": "{$reads.aim.definition.catchcopy}", "blank": "" },
+            { "name": "target", "label": "ターゲットユーザー", "input": "textarea", "max": 20000, "value": "{$reads.aim.definition.target}", "blank": "" },
+            {
+              "name": "story",
+              "label": "遊ばれ方、使われ方",
+              "input": "textarea",
+              "max": 20000,
+              "value": "{$reads.aim.definition.story}",
+              "blank": "",
+              "hint": "知る、始める、遊ぶ、続ける、の場面ごとに書きます。"
+            },
+            { "name": "experience", "label": "目指す体験", "input": "textarea", "max": 20000, "value": "{$reads.aim.definition.experience}", "blank": "" },
+            {
+              "name": "emotions",
+              "label": "かかわる感情",
+              "input": "textarea",
+              "max": 20000,
+              "value": "{$reads.aim.definition.emotions}",
+              "blank": "",
+              "hint": "どの場面で、どんな感情が、何によって生まれるか。"
+            },
+            { "name": "design", "label": "体験の設計", "input": "textarea", "max": 20000, "value": "{$reads.aim.definition.design}", "blank": "" },
+            { "name": "goal", "label": "ゴール", "input": "textarea", "max": 20000, "value": "{$reads.aim.definition.goal}", "blank": "", "hint": "うまくいっている時に、何が起きているか。" }
+          ],
+          "submit": { "label": "保存する", "op": "aim.save", "input": { "project": "{$props.project}", "expectedRevision": "{$reads.aim.definition.revision}" }, "done": "保存しました。" }
+        }
+      ]
+    }
+  ]
+}

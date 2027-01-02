@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-finder",
+  "title": "プロジェクトを探す",
+  "emits": { "open": ["id"] },
+  "reads": { "found": { "op": "projects.find", "input": { "q": "{$state.q}", "team": "{$state.team}", "limit": "{$state.limit|num}" } } },
+  "state": { "q": "", "team": "", "limit": "50" },
+  "words": { "team": { "local": "個人用" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "q", "label": "名前や説明で探す", "as": "text" },
+        {
+          "type": "filter",
+          "as": "select",
+          "state": "team",
+          "label": "チーム",
+          "all": "すべて",
+          "optionsFrom": { "from": "$reads.found.teams", "value": "{value}", "label": "{value|words:team}" }
+        },
+        { "type": "filter", "state": "limit", "label": "一度に出す数", "options": [{ "value": "50", "label": "50 件" }, { "value": "200", "label": "200 件" }], "as": "select" }
+      ]
+    },
+    { "type": "text", "value": "全部で {$reads.found.total|number} 件。git の更新が新しい物から並びます。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "id",
+      "title": "{name}",
+      "empty": "当てはまるプロジェクトはありません。",
+      "lines": [
+        "{description}",
+        { "value": "チーム {orgId|words:team}、{platforms|join}" },
+        { "value": "git の更新 {gitUpdatedAt|date}", "when": { "path": "gitUpdatedAt", "empty": false } }
+      ],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

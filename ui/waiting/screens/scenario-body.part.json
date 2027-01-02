@@ -1,0 +1,82 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scenario-body",
+  "title": "シナリオの中身",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "scenarios.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "scategory": { "gameplay": "ゲームプレイ", "expression": "表現" }, "sstatus": { "draft": "下書き", "reviewed": "確認済み" } },
+  "body": [
+    { "type": "text", "value": "{$reads.one.workspace.scenario.name}", "tone": "accent" },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "分け方", "value": "{$reads.one.workspace.scenario.category|words:scategory}" },
+        { "label": "状態", "value": "{$reads.one.workspace.scenario.status|words:sstatus}" },
+        { "label": "体験する人", "value": "{$reads.one.workspace.scenario.actor}" },
+        { "label": "どんな時に", "value": "{$reads.one.workspace.scenario.context}", "when": { "path": "$reads.one.workspace.scenario.context", "empty": false } },
+        { "label": "やりたい事", "value": "{$reads.one.workspace.scenario.goal}" },
+        { "label": "つながる体験", "value": "{$reads.one.workspace.scenario.experience}" },
+        { "label": "成功", "value": "{$reads.one.workspace.scenario.successOutcome}" },
+        {
+          "label": "表現の指示",
+          "value": "{$reads.one.workspace.scenario.visualDirection}",
+          "when": { "path": "$reads.one.workspace.scenario.visualDirection", "empty": false }
+        },
+        {
+          "label": "元のプロジェクト",
+          "value": "{$reads.one.workspace.scenario.sourceProjectKey}",
+          "when": { "path": "$reads.one.workspace.scenario.sourceProjectKey", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "直す",
+      "body": [
+        { "type": "text", "value": "直すと、前に作った境界の案と証拠は、確かめ直しになります。", "tone": "soft" },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "category",
+              "label": "分け方",
+              "input": "select",
+              "required": true,
+              "value": "{$reads.one.workspace.scenario.category}",
+              "options": [{ "value": "gameplay", "label": "ゲームプレイ" }, { "value": "expression", "label": "表現" }]
+            },
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200, "value": "{$reads.one.workspace.scenario.name}" },
+            { "name": "actor", "label": "体験する人", "input": "text", "required": true, "max": 500, "value": "{$reads.one.workspace.scenario.actor}" },
+            { "name": "context", "label": "どんな時に", "input": "textarea", "max": 4000, "value": "{$reads.one.workspace.scenario.context}", "blank": "" },
+            { "name": "goal", "label": "やりたい事 (流れに沿って)", "input": "textarea", "required": true, "max": 4000, "value": "{$reads.one.workspace.scenario.goal}" },
+            { "name": "experience", "label": "つながる体験", "input": "textarea", "required": true, "max": 4000, "value": "{$reads.one.workspace.scenario.experience}" },
+            {
+              "name": "successOutcome",
+              "label": "どうなれば成功か",
+              "input": "textarea",
+              "required": true,
+              "max": 4000,
+              "value": "{$reads.one.workspace.scenario.successOutcome}"
+            },
+            {
+              "name": "visualDirection",
+              "label": "シーン全体の表現の指示",
+              "input": "textarea",
+              "required": true,
+              "max": 16000,
+              "value": "{$reads.one.workspace.scenario.visualDirection}",
+              "when": { "path": "$input.category", "is": "expression" }
+            }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "scenarios.update",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.workspace.scenario.revision}" },
+            "done": "保存しました。"
+          }
+        }
+      ]
+    }
+  ]
+}

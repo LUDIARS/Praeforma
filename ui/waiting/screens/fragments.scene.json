@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "fragments",
+  "title": "断片",
+  "needs": [{ "part": "fragment-new", "why": "決めた事や思いつきを、形を整えずにすぐ残す" }, { "part": "fragment-pile", "why": "残した断片と、実装されたかを見て直す" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "fragment-new", "with": { "project": "{$state.project}" } },
+    { "type": "part", "part": "fragment-pile", "with": { "project": "{$state.project}", "edit": true } },
+    { "type": "link", "label": "未整理の断片を、体系へ整理する", "go": "versions", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "スプリントにまとめる", "go": "sprints", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

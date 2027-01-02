@@ -1,0 +1,62 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "visual-body",
+  "title": "画像 1 枚",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "gone": [] },
+  "reads": { "one": { "op": "visuals.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "vkind": { "key_visual": "キービジュアル", "concept_art": "コンセプトアート", "screenshot": "スクリーンショット" }, "yes": { "true": "はい", "false": "いいえ" } },
+  "body": [
+    { "type": "text", "value": "{$reads.one.visual.label}", "tone": "accent" },
+    { "type": "custom", "draw": "picture", "with": { "image": "{$reads.one.visual.dataUrl}", "label": "{$reads.one.visual.label}" } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "種類", "value": "{$reads.one.visual.kind|words:vkind}" },
+        { "label": "一押し", "value": "{$reads.one.visual.featured|words:yes}" },
+        { "label": "メモ", "value": "{$reads.one.visual.note}", "when": { "path": "$reads.one.visual.note", "empty": false } },
+        { "label": "登録した時", "value": "{$reads.one.visual.createdAt|datetime}" }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "value": "{$reads.one.visual.kind}",
+              "options": [{ "value": "key_visual", "label": "キービジュアル" }, { "value": "concept_art", "label": "コンセプトアート" }, { "value": "screenshot", "label": "スクリーンショット" }]
+            },
+            { "name": "label", "label": "名前", "input": "text", "required": true, "max": 60, "value": "{$reads.one.visual.label}" },
+            { "name": "note", "label": "メモ", "input": "textarea", "max": 1000, "value": "{$reads.one.visual.note}", "blank": "" },
+            { "name": "featured", "label": "一押し", "input": "checkbox", "value": "{$reads.one.visual.featured}", "blank": false, "hint": "企画概要書の候補で、先に選ばれます。" }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "visuals.update",
+            "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.visual.revision}" },
+            "done": "保存しました。"
+          }
+        }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "消す",
+      "op": "visuals.remove",
+      "input": { "project": "{$props.project}", "id": "{$props.id}", "expectedRevision": "{$reads.one.visual.revision}" },
+      "confirm": "画像「{$reads.one.visual.label}」を消します。元には戻せません。企画概要書の前の版で使った物は、その版を見るために残ります。",
+      "done": "消しました。",
+      "look": "danger",
+      "screen": "/projects/{$props.project}?tab=visuals",
+      "emit": { "event": "gone" }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "map-view",
+  "title": "遷移図",
+  "props": { "project": { "type": "text" }, "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["id"] },
+  "reads": { "map": { "op": "map.show", "input": { "project": "{$props.project}" } } },
+  "state": { "scene": "{$props.now}" },
+  "body": [
+    { "type": "custom", "draw": "scene-map", "with": { "scenes": "{$reads.map.scenes}", "selected": "{$props.now}" } },
+    { "type": "text", "value": "シーンはまだありません。シーンの登録から足せます。", "tone": "soft", "when": { "path": "$reads.map.scenes", "empty": true } },
+    {
+      "type": "filter",
+      "as": "select",
+      "state": "scene",
+      "label": "シーンを選ぶ",
+      "all": "選ばない",
+      "when": { "path": "$reads.map.scenes", "empty": false },
+      "optionsFrom": { "from": "$reads.map.scenes", "value": "{id}", "label": "{name}" },
+      "emit": { "event": "pick", "with": { "id": "{$state.scene}" } }
+    },
+    { "type": "link", "label": "並べ方を変える (今までの画面)", "screen": "/projects/{$props.project}?tab=flow-diagram", "when": { "path": "$reads.map.canEdit", "is": true } }
+  ]
+}

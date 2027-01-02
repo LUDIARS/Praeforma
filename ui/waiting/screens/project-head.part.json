@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-head",
+  "title": "プロジェクトの名前",
+  "props": { "project": { "type": "text" } },
+  "reads": { "one": { "op": "projects.show", "input": { "project": "{$props.project}" } } },
+  "body": [
+    { "type": "text", "value": "{$reads.one.project.name}", "tone": "accent" },
+    { "type": "text", "value": "{$reads.one.project.description}", "tone": "plain", "when": { "path": "$reads.one.project.description", "empty": false } }
+  ]
+}

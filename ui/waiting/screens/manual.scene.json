@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "manual",
+  "title": "説明書の中身",
+  "needs": [{ "part": "manual-read", "why": "機能で何ができるかと、手順と条件を読む" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "manual-read", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    {
+      "type": "fold",
+      "title": "編集する",
+      "body": [
+        { "type": "part", "part": "manual-desk", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+        { "type": "link", "label": "今までの画面で編集する", "screen": "/projects/{$state.project}?tab=specs&spec_kind=manual" }
+      ]
+    },
+    { "type": "link", "label": "説明書の一覧へ戻る", "go": "manuals", "with": { "project": "{$state.project}" } }
+  ]
+}

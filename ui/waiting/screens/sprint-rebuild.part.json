@@ -1,0 +1,85 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-rebuild",
+  "title": "スプリントの体系化",
+  "about": "オーナーとプランナーだけが読める",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "now": { "op": "rebuilds.review", "input": { "project": "{$props.project}", "sprintId": "{$props.id}" } } },
+  "body": [
+    {
+      "type": "action",
+      "label": "このスプリントを体系化する案を作る",
+      "op": "rebuilds.make",
+      "input": { "project": "{$props.project}", "sprintId": "{$props.id}" },
+      "confirm": "このスプリントの断片だけを AI に読ませ、体系化の案を作らせます。数分かかり、AI の使用量を使います。前の案があれば、新しい案が代わりになります。",
+      "done": "案を作りました。",
+      "screen": "/projects/{$props.project}?tab=specs"
+    },
+    { "type": "text", "value": "実装済みでない断片があっても作れます。まとまってから行うのが目安です。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.now.proposal.changes",
+      "key": "index",
+      "title": "{title}",
+      "when": { "path": "$reads.now.proposal", "empty": false },
+      "badges": [
+        { "value": "新しい仕様", "tone": "good", "when": { "path": "isNew", "is": true } },
+        { "value": "今の仕様を直す", "when": { "path": "isNew", "is": false } },
+        { "value": "採らない", "tone": "bad", "when": { "path": "declined", "is": true } }
+      ],
+      "lines": [
+        { "value": "ドメイン: {domain}", "when": { "path": "domain", "empty": false } },
+        "訳: {rationale}",
+        { "value": "採らない訳: {reason}", "when": { "path": "declined", "is": true } }
+      ],
+      "body": [
+        { "type": "text", "value": "変える前: {before}", "tone": "soft", "when": { "path": "before", "empty": false } },
+        { "type": "text", "value": "変えた後: {description}" },
+        { "type": "fold", "title": "元の断片 ({fragments|count})", "body": [{ "type": "list", "from": "fragments", "key": "id", "title": "{content}" }] },
+        {
+          "type": "form",
+          "fields": [{ "name": "reason", "label": "採らない訳", "input": "text", "required": true, "max": 2000 }],
+          "submit": {
+            "label": "この変更を採らない",
+            "op": "rebuilds.mark",
+            "input": { "project": "{$props.project}", "id": "{$reads.now.proposal.id}", "index": "{index}", "declined": true },
+            "done": "採らない事にしました。"
+          },
+          "when": { "path": "declined", "is": false }
+        },
+        {
+          "type": "action",
+          "label": "やはり採る",
+          "op": "rebuilds.mark",
+          "input": { "project": "{$props.project}", "id": "{$reads.now.proposal.id}", "index": "{index}", "declined": false },
+          "done": "採る事に戻しました。",
+          "when": { "path": "declined", "is": true }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "次へ回す断片 ({$reads.now.proposal.deferred|count})",
+      "when": { "path": "$reads.now.proposal.deferred", "empty": false },
+      "body": [{ "type": "list", "from": "$reads.now.proposal.deferred", "key": "fragmentId", "title": "{content}", "lines": ["訳: {reason}"] }]
+    },
+    {
+      "type": "fold",
+      "title": "案の中で却下した断片 ({$reads.now.proposal.rejected|count})",
+      "when": { "path": "$reads.now.proposal.rejected", "empty": false },
+      "body": [{ "type": "list", "from": "$reads.now.proposal.rejected", "key": "fragmentId", "title": "{content}", "lines": ["訳: {reason}"] }]
+    },
+    {
+      "type": "action",
+      "label": "決めたとおりに反映する",
+      "op": "rebuilds.apply",
+      "input": { "project": "{$props.project}", "id": "{$reads.now.proposal.id}" },
+      "confirm": "採る変更 {$reads.now.proposal.accepted} 件を仕様へ反映し、採らない {$reads.now.proposal.declined} 件の断片を却下にします。版は {$reads.now.proposal.next_version} になります。元には戻せません。",
+      "done": "反映しました。",
+      "look": "main",
+      "screen": "/projects/{$props.project}?tab=specs",
+      "when": { "path": "$reads.now.proposal", "empty": false }
+    }
+  ]
+}

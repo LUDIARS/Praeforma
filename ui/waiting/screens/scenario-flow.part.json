@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scenario-flow",
+  "title": "シナリオの画面の流れ",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": {
+    "one": { "op": "scenarios.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } },
+    "layouts": { "op": "layouts.list", "input": { "project": "{$props.project}" } }
+  },
+  "body": [
+    { "type": "custom", "draw": "scenario-canvas", "with": { "canvas": "{$reads.one.workspace.canvas}" } },
+    {
+      "type": "list",
+      "from": "$reads.one.workspace.canvas.frames",
+      "key": "id",
+      "title": "{name}",
+      "empty": "画面はまだありません。下で、登録したシーンから足せます。",
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }],
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.layouts.items",
+          "key": "id",
+          "title": "基本のシーン: {name}",
+          "when": { "path": "scene_ref", "empty": false },
+          "where": { "path": "id", "is": "{$up.scene_ref.layout_id}" }
+        },
+        { "type": "text", "value": "基本のシーンは、まだ決めていません。", "tone": "soft", "when": { "path": "scene_ref", "empty": true } },
+        { "type": "list", "from": "states", "key": "id", "title": "{name}", "when": { "path": "states", "empty": false }, "lines": ["{condition}", "{content}"] },
+        {
+          "type": "list",
+          "from": "$reads.one.workspace.canvas.transitions",
+          "key": "id",
+          "title": "{label|or:名前の無い遷移}",
+          "where": { "path": "from.frame_id", "is": "{$up.id}" },
+          "lines": ["きっかけ: {trigger}"]
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "title": "登録したシーンを使う",
+      "fields": [
+        { "name": "layout", "label": "シーン", "input": "select", "required": true, "optionsFrom": { "from": "$reads.layouts.items", "value": "{id}", "label": "{name}" } },
+        {
+          "name": "frame",
+          "label": "付ける画面",
+          "input": "select",
+          "optionsFrom": { "from": "$reads.one.workspace.canvas.frames", "value": "{id}", "label": "{name}" },
+          "hint": "選ばなければ、新しい画面として足します。"
+        }
+      ],
+      "submit": {
+        "label": "使う",
+        "op": "scenarios.scene",
+        "input": { "project": "{$props.project}", "scenario": "{$props.id}", "expected_revision": "{$reads.one.workspace.canvas.revision}" },
+        "done": "足しました。"
+      }
+    },
+    { "type": "link", "label": "画面を並べる、画像から案を作る (今までの画面)", "screen": "/projects/{$props.project}/ux-design?scenario={$props.id}" }
+  ]
+}

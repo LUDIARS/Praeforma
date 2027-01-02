@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "talk-log",
+  "title": "会話",
+  "props": { "project": { "type": "text" }, "kind": { "type": "text" }, "id": { "type": "text" }, "name": { "type": "text", "default": "" } },
+  "reads": { "talk": { "op": "talk.show", "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" } } },
+  "words": { "tkind": { "project": "企画の全体", "domain": "ドメイン", "layout": "画面", "object": "部品", "transition": "遷移" }, "role": { "user": "自分", "assistant": "AI", "system": "お知らせ" } },
+  "body": [
+    { "type": "text", "value": "{$props.kind|words:tkind} {$props.name} についての会話です。", "tone": "soft" },
+    { "type": "list", "from": "$reads.talk.messages", "key": "id", "title": "{role|words:role}", "empty": "まだ話していません。", "lines": ["{content}", "{createdAt|datetime}"] },
+    {
+      "type": "form",
+      "title": "話し始める",
+      "fields": [{ "name": "message", "label": "聞く事、頼む事", "input": "textarea", "required": true, "max": 8000 }],
+      "submit": {
+        "label": "送る",
+        "op": "talk.start",
+        "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" },
+        "confirm": "AI に送って、返事を書かせます。AI の使用量を使います。\n{$input.message}",
+        "done": "返事が来ました。",
+        "screen": "/projects/{$props.project}/flow"
+      },
+      "when": { "path": "$reads.talk.conversation", "empty": true }
+    },
+    {
+      "type": "form",
+      "title": "続きを送る",
+      "fields": [{ "name": "message", "label": "聞く事、頼む事", "input": "textarea", "required": true, "max": 8000 }],
+      "submit": {
+        "label": "送る",
+        "op": "talk.send",
+        "input": { "project": "{$props.project}", "conversation": "{$reads.talk.conversation.id}" },
+        "confirm": "AI に送って、返事を書かせます。AI の使用量を使います。\n{$input.message}",
+        "done": "返事が来ました。",
+        "screen": "/projects/{$props.project}/flow"
+      },
+      "when": { "path": "$reads.talk.conversation", "empty": false }
+    }
+  ]
+}

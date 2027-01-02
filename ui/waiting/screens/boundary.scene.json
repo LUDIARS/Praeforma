@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "boundary",
+  "title": "境界を直す",
+  "needs": [{ "part": "boundary-desk", "why": "AI の案のままでは合わない区切りを、人の言葉で直す" }],
+  "state": { "project": "", "scenario": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "boundary-desk",
+      "with": { "project": "{$state.project}", "scenario": "{$state.scenario}", "id": "{$state.id}" },
+      "on": { "settled": { "go": "boundaries", "with": { "project": "{$state.project}", "id": "{$state.scenario}" } } }
+    },
+    { "type": "link", "label": "境界の案へ戻る", "go": "boundaries", "with": { "project": "{$state.project}", "id": "{$state.scenario}" } }
+  ]
+}

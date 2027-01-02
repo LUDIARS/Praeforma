@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "aim",
+  "title": "UX の狙い",
+  "needs": [{ "part": "aim-words", "why": "だれに何を届ける企画かを、1 か所で読んで決める" }, { "part": "constraint-list", "why": "UX を考える時に守る条件を、並べて見る" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "aim-words", "with": { "project": "{$state.project}" } },
+    {
+      "type": "section",
+      "title": "この UX を縛る制約",
+      "body": [
+        { "type": "part", "part": "constraint-list", "with": { "project": "{$state.project}", "only": "planning" } },
+        { "type": "link", "label": "制約を足す、直す", "go": "constraints", "with": { "project": "{$state.project}" } }
+      ]
+    },
+    { "type": "link", "label": "感情曲線と体験の流れを見る", "screen": "/ui/#ux?project={$state.project}" },
+    { "type": "link", "label": "ブランチごとの設計データ", "go": "branches", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "シナリオ", "go": "scenarios", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "ドメイン", "go": "domains", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "ビジュアル", "go": "visuals", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

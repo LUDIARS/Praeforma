@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "manual-new",
+  "title": "説明書を作る",
+  "about": "編集できる人だけが、元の資料を選べる",
+  "props": { "project": { "type": "text" } },
+  "emits": { "made": ["id"] },
+  "reads": { "sources": { "op": "manuals.sources", "input": { "project": "{$props.project}", "kind": "{$state.kind}", "limit": 200 } } },
+  "state": { "kind": "spec" },
+  "body": [
+    {
+      "type": "fold",
+      "title": "説明書を作る",
+      "body": [
+        { "type": "filter", "state": "kind", "label": "元にする物", "options": [{ "value": "spec", "label": "仕様" }, { "value": "fragment", "label": "断片" }] },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "spec",
+              "label": "元にする仕様か断片",
+              "input": "select",
+              "required": true,
+              "optionsFrom": { "from": "$reads.sources.items", "value": "{id}", "label": "{title}" }
+            },
+            { "name": "reference", "label": "実装の資料の出どころ", "input": "text", "required": true, "max": 300 },
+            { "name": "version", "label": "実装の資料の版", "input": "text", "required": true, "max": 200 },
+            { "name": "content", "label": "実装の資料の中身", "input": "textarea", "required": true, "max": 80000, "hint": "20 文字以上。個人の情報と秘密の値は入れないでください。" }
+          ],
+          "submit": {
+            "label": "AI で案を作る",
+            "op": "manuals.make",
+            "input": { "project": "{$props.project}" },
+            "confirm": "「{$input.reference}」({$input.version}) を AI に読ませ、説明書の案を作らせます。数分かかり、AI の使用量を使います。案は、読む人にはまだ出ません。",
+            "done": "案を作りました。",
+            "screen": "/projects/{$props.project}?tab=specs&spec_kind=manual",
+            "emit": { "event": "made", "with": { "id": "{$result.id}" } }
+          }
+        }
+      ]
+    }
+  ]
+}

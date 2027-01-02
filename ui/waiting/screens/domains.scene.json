@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "domains",
+  "title": "ドメイン",
+  "about": "コアドメインは企画の核、ビジネスドメインはそれを支える仕事のまとまりです。",
+  "needs": [{ "part": "domain-list", "why": "企画の核と、それを支える仕事の分け方を見渡す" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "domain-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "domain", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    {
+      "type": "part",
+      "part": "domain-new",
+      "with": { "project": "{$state.project}" },
+      "on": { "made": { "go": "domain", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "足すとよいドメインを調べる", "go": "domain-ideas", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "コードのドメインと照らす", "go": "code-domains", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

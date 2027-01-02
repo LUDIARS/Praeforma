@@ -1,0 +1,42 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-new",
+  "title": "仕様を登録する",
+  "props": { "project": { "type": "text" } },
+  "reads": { "domains": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "state": { "domain": "" },
+  "body": [
+    {
+      "type": "fold",
+      "title": "仕様を登録する",
+      "body": [
+        {
+          "type": "filter",
+          "as": "select",
+          "state": "domain",
+          "label": "ドメイン",
+          "all": "選んでいない",
+          "optionsFrom": { "from": "$reads.domains.items", "value": "{id}", "label": "{name}" }
+        },
+        { "type": "text", "value": "先に、ドメインを選んでください。", "tone": "soft", "when": { "path": "$state.domain", "empty": true } },
+        {
+          "type": "form",
+          "fields": [
+            { "name": "code", "label": "仕様の番号", "input": "text", "required": true, "max": 100 },
+            { "name": "title", "label": "題名", "input": "text", "required": true, "max": 200 },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 20000 }
+          ],
+          "submit": {
+            "label": "登録する",
+            "op": "specs.create",
+            "input": { "project": "{$props.project}", "targets": [{ "kind": "domain", "ref_id": "{$state.domain}" }] },
+            "done": "下書きとして登録しました。"
+          },
+          "when": { "path": "$state.domain", "empty": false }
+        }
+      ]
+    },
+    { "type": "text", "value": "ドメインがまだありません。先にドメインを登録してください。", "tone": "warn", "when": { "path": "$reads.domains.items", "empty": true } }
+  ]
+}

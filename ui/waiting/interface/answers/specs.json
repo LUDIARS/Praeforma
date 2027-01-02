@@ -1,0 +1,217 @@
+{
+  "specs.find": {
+    "level": "read",
+    "about": "体系の仕様を、計測と契約まで含めて読む",
+    "route": "GET /api/projects/:project/specs",
+    "at": "../native/src/pf/routes/read_core.cpp",
+    "input": { "project": "text:40", "status?": "=draft|review|approved|obsolete", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "code": "text",
+          "title": "text",
+          "description": "text?",
+          "priority": "=must|should|could|wont",
+          "category": "=behavior|appearance|data|interaction",
+          "preconditions": ["text"],
+          "postconditions": ["text"],
+          "measurements": [
+            {
+              "id": "text",
+              "subject": "text",
+              "metric": "text",
+              "unit": "text",
+              "method": "text",
+              "period": "text",
+              "target": "text",
+              "observed": { "?": true, "value": "number", "unit": "text", "observedAt": "text?", "ref": "text" }
+            }
+          ],
+          "contracts": [
+            {
+              "id": "text",
+              "subject": "text",
+              "condition": "text",
+              "judgement": "text",
+              "reward": { "content": "text", "amount": "number?", "unit": "text?" },
+              "grantTiming": "text",
+              "exceptions": "text"
+            }
+          ],
+          "status": "=draft|review|approved|obsolete",
+          "version": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ],
+      "total": "integer",
+      "limit": "integer",
+      "offset": "integer"
+    },
+    "errors": ["db_unavailable", "role_required", "invalid_limit", "invalid_offset"]
+  },
+  "specs.read": {
+    "level": "read",
+    "about": "仕様 1 件の計測、契約と、決まっていない所",
+    "route": "GET /api/projects/:project/specs/:id",
+    "at": "../native/src/pf/routes/read_core.cpp",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "spec": {
+        "id": "text",
+        "code": "text",
+        "title": "text",
+        "description": "text?",
+        "priority": "=must|should|could|wont",
+        "category": "=behavior|appearance|data|interaction",
+        "preconditions": ["text"],
+        "postconditions": ["text"],
+        "measurements": [
+          {
+            "id": "text",
+            "subject": "text",
+            "metric": "text",
+            "unit": "text",
+            "method": "text",
+            "period": "text",
+            "target": "text",
+            "observed": { "?": true, "value": "number", "unit": "text", "observedAt": "text?", "ref": "text" }
+          }
+        ],
+        "contracts": [
+          {
+            "id": "text",
+            "subject": "text",
+            "condition": "text",
+            "judgement": "text",
+            "reward": { "content": "text", "amount": "number?", "unit": "text?" },
+            "grantTiming": "text",
+            "exceptions": "text"
+          }
+        ],
+        "status": "=draft|review|approved|obsolete",
+        "version": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      },
+      "targets": [{ "id": "integer", "kind": "=object|domain|project|layout|transition", "refId": "text" }],
+      "acceptance": [{ "id": "text", "text": "text", "level": "=manual|assertion|event", "kind": "=positive|negative", "expression": "text?" }],
+      "term_issues": [{ "kind": "text", "message": "text" }]
+    },
+    "errors": ["db_unavailable", "role_required", "not_found"]
+  },
+  "specs.create": {
+    "level": "write",
+    "about": "体系の仕様を下書きで登録する。ドメインを 1 つ以上付ける",
+    "route": "POST /api/projects/:project/specs",
+    "at": "../native/src/pf/routes/write_core.cpp",
+    "input": {
+      "project": "text:40",
+      "code": "text:100",
+      "title": "text:200",
+      "description?": "text:20000",
+      "priority?": "=must|should|could|wont",
+      "category?": "=behavior|appearance|data|interaction",
+      "preconditions?": ["text"],
+      "postconditions?": ["text"],
+      "targets": [{ "kind": "=object|domain|project|layout|transition", "ref_id": "text" }]
+    },
+    "output": {
+      "spec": {
+        "id": "text",
+        "code": "text",
+        "title": "text",
+        "description": "text?",
+        "priority": "=must|should|could|wont",
+        "category": "=behavior|appearance|data|interaction",
+        "preconditions": ["text"],
+        "postconditions": ["text"],
+        "measurements": [
+          {
+            "id": "text",
+            "subject": "text",
+            "metric": "text",
+            "unit": "text",
+            "method": "text",
+            "period": "text",
+            "target": "text",
+            "observed": { "?": true, "value": "number", "unit": "text", "observedAt": "text?", "ref": "text" }
+          }
+        ],
+        "contracts": [
+          {
+            "id": "text",
+            "subject": "text",
+            "condition": "text",
+            "judgement": "text",
+            "reward": { "content": "text", "amount": "number?", "unit": "text?" },
+            "grantTiming": "text",
+            "exceptions": "text"
+          }
+        ],
+        "status": "=draft|review|approved|obsolete",
+        "version": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body", "domain_required", "domain_not_available", "spec_code_exists", "target_duplicated"]
+  },
+  "fragments.find": {
+    "level": "read",
+    "about": "仕様の断片を、整理の結果で絞って読む。新しい順",
+    "route": "GET /api/projects/:project/spec-fragments",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "disposition?": "=pending|integrated|rejected", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "content": "text",
+          "source": "text",
+          "createdAt": "iso",
+          "implementationState": "=unverified|unimplemented|implemented",
+          "implementationEvidence": "text",
+          "implementationUpdatedAt": "iso?",
+          "revision": "integer",
+          "disposition": { "state": "=pending|integrated|rejected", "reason": "text?", "version": "text?" }
+        }
+      ],
+      "hasMore": "flag",
+      "canEdit": "flag",
+      "limit": "integer",
+      "offset": "integer"
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_page", "invalid_disposition", "invalid_limit", "invalid_offset"]
+  },
+  "fragments.counts": {
+    "level": "read",
+    "about": "断片の数。未整理、採用、却下",
+    "route": "GET /api/projects/:project/spec-fragments/counts",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40" },
+    "output": { "pending": "integer", "integrated": "integer", "rejected": "integer" },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "fragments.mark": {
+    "level": "write",
+    "about": "断片が実装されているかを、根拠と一緒に決める",
+    "route": "PATCH /api/projects/:project/spec-fragments/:id/implementation",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40", "id": "text:40", "expectedRevision": "integer", "implementationState": "=unverified|unimplemented|implemented", "implementationEvidence": "text:4000" },
+    "output": {
+      "fragment": {
+        "id": "text",
+        "content": "text",
+        "source": "text",
+        "createdAt": "iso",
+        "implementationState": "=unverified|unimplemented|implemented",
+        "implementationEvidence": "text",
+        "implementationUpdatedAt": "iso?",
+        "revision": "integer"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_implementation_state", "fragment_not_found", "fragment_revision_conflict"]
+  }
+}

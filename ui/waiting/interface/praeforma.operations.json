@@ -1,0 +1,844 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "praeforma",
+ "contract": "praeforma-front/1",
+ "operations": {
+  "actors.create": {
+   "level": "write",
+   "about": "アクターを登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"domain_id":{"type":"string"},"label":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":4000}},
+    "required": ["project","domain_id","label"]
+   }
+  },
+  "actors.list": {
+   "level": "read",
+   "about": "アクター。名前の順",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"domain":{"type":"string","maxLength":40},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["project"]
+   }
+  },
+  "aim.save": {
+   "level": "write",
+   "about": "UX の狙いを書き直す。ほかの人が先に直していたら断る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "experience": {"type":"string","maxLength":20000},
+     "design": {"type":"string","maxLength":20000},
+     "goal": {"type":"string","maxLength":20000},
+     "story": {"type":"string","maxLength":20000},
+     "emotions": {"type":"string","maxLength":20000},
+     "catchcopy": {"type":"string","maxLength":80},
+     "target": {"type":"string","maxLength":20000}
+    },
+    "required": ["project","expectedRevision","experience","design","goal"]
+   }
+  },
+  "aim.show": {"level":"read","about":"UX の狙い。価値の一文、ターゲット、遊ばれ方、感情、ゴール","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "boundaries.decide": {
+   "level": "human",
+   "about": "境界の案を、採るか採らないかを理由と一緒に決める。決め直せない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "action": {"type":"string","enum":["accept","reject","revise","split","merge"]},
+     "expected_proposal_revision": {"type":"integer"},
+     "rationale": {"type":"string","maxLength":8000},
+     "result_boundaries": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {"type":"string"},
+        "responsibility": {"type":"string"},
+        "classification": {"type":"string","enum":["core","supporting","generic"]},
+        "in_scope": {"type":"array","items":{"type":"string"}},
+        "out_of_scope": {"type":"array","items":{"type":"string"}},
+        "rules": {"type":"array","items":{"type":"string"}},
+        "ubiquitous_language": {"type":"array","items":{"type":"string"}},
+        "interactions": {"type":"array","items":{"type":"string"}},
+        "use_case_ids": {"type":"array","items":{"type":"string"}}
+       },
+       "required": ["name","responsibility"]
+      }
+     }
+    },
+    "required": ["project","scenario","id","action","expected_proposal_revision","rationale"]
+   }
+  },
+  "branches.list": {"level":"read","about":"各ブランチにある設計データの写しと、いまの設計データの違い","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "constraints.create": {
+   "level": "write",
+   "about": "制約を足す。1 つのプロジェクトに 200 件まで",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"kind":{"type":"string","enum":["planning","technical","other"]},"title":{"type":"string","maxLength":80},"detail":{"type":"string","maxLength":4000}},
+    "required": ["project","kind","title"]
+   }
+  },
+  "constraints.list": {"level":"read","about":"企画、技術、運用などの制約","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "constraints.remove": {
+   "level": "human",
+   "about": "制約を消す。戻せない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"}},
+    "required": ["project","id","expectedRevision"]
+   }
+  },
+  "constraints.update": {
+   "level": "write",
+   "about": "制約を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "kind": {"type":"string","enum":["planning","technical","other"]},
+     "title": {"type":"string","maxLength":80},
+     "detail": {"type":"string","maxLength":4000},
+     "expectedRevision": {"type":"integer"}
+    },
+    "required": ["project","id","kind","title","expectedRevision"]
+   }
+  },
+  "data.show": {"level":"read","about":"データの設計と、確かめる所","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "domains.assign": {
+   "level": "write",
+   "about": "ビジネスドメインを、コアドメインに所属させる。100 件まで",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"businessIds":{"type":"array","items":{"type":"string","maxLength":200}}},
+    "required": ["project","id","businessIds"]
+   }
+  },
+  "domains.code": {"level":"read","about":"コード解析で見つかったドメインと、登録したドメインとの照らし合わせ","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "domains.create": {
+   "level": "write",
+   "about": "ドメインを登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "name": {"type":"string","maxLength":200},
+     "description": {"type":"string","maxLength":2000},
+     "parent_id": {"type":["string","null"]},
+     "color": {"type":"string"},
+     "definition": {"type":"object","properties":{"kind":{"type":"string","enum":["core","business"]},"value":{"type":"string","maxLength":4000}},"required":["kind","value"]}
+    },
+    "required": ["project","name"]
+   }
+  },
+  "domains.define": {
+   "level": "write",
+   "about": "ドメインの分類、価値、露出するシーン、コード側のドメインを決める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "kind": {"type":"string","enum":["core","business"]},
+     "value": {"type":"string","maxLength":4000},
+     "sceneIds": {"type":"array","items":{"type":"string"}},
+     "anatomiaDomain": {"type":["string","null"]},
+     "expectedRevision": {"type":"integer"}
+    },
+    "required": ["project","id","kind","value","sceneIds","anatomiaDomain","expectedRevision"]
+   }
+  },
+  "domains.link": {
+   "level": "write",
+   "about": "仕様とドメインをつなぐか、外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"spec":{"type":"string","maxLength":40},"linked":{"type":"boolean"}},
+    "required": ["project","id","spec","linked"]
+   }
+  },
+  "domains.list": {"level":"read","about":"ドメインの定義と、つながり、露出するシーン、仕様","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "domains.match": {"level":"write","about":"名前が同じドメインを、コード側のドメインへまとめてつなぐ","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "domains.propose": {
+   "level": "human",
+   "about": "AI に、足すとよいビジネスドメインの候補を作らせる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"includeAnatomia":{"type":"boolean"}},"required":["project","includeAnatomia"]}
+  },
+  "domains.scan": {
+   "level": "read",
+   "about": "仕様と断片を調べ、比べるコアドメインと、まだ登録していないドメインを出す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"includeAnatomia":{"type":"string"}},"required":["project"]}
+  },
+  "domains.tie": {
+   "level": "write",
+   "about": "ドメイン 1 つを、コード側のドメインにつなぐか、外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"anatomia_domain":{"type":["string","null"]}},
+    "required": ["project","id","anatomia_domain"]
+   }
+  },
+  "events.list": {
+   "level": "read",
+   "about": "最近の出来事。新しい順",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"limit":{"type":"integer"}},"required":["project"]}
+  },
+  "evidence.add": {
+   "level": "write",
+   "about": "証拠を残す。どの版のシナリオに対する物かも残る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "targetKind": {"type":"string","enum":["scenario","use_case","proposal"]},
+     "targetId": {"type":"string"},
+     "kind": {"type":"string","enum":["implementation","test","anatomia","manual"]},
+     "sourceProjectKey": {"type":"string","maxLength":100},
+     "sourceRevision": {"type":"string","maxLength":500},
+     "sourceRef": {"type":"string","maxLength":2000},
+     "status": {"type":"string","maxLength":100},
+     "expectedScenarioRevision": {"type":"integer"},
+     "expectedUseCaseRevision": {"type":["integer","null"]}
+    },
+    "required": ["project","scenario","targetKind","targetId","kind","sourceProjectKey","sourceRevision","sourceRef","status","expectedScenarioRevision"]
+   }
+  },
+  "evidence.fetch": {
+   "level": "human",
+   "about": "境界の案に当たる実装を、コード解析から探して証拠に残す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "scenario": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedProposalRevision": {"type":"integer"},
+     "query": {"type":"string","maxLength":8000}
+    },
+    "required": ["project","scenario","id","expectedProposalRevision","query"]
+   }
+  },
+  "flow.model": {"level":"read","about":"画面、画面の中の部品、遷移をまとめた物","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "fragments.counts": {"level":"read","about":"断片の数。未整理、採用、却下","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "fragments.find": {
+   "level": "read",
+   "about": "仕様の断片を、整理の結果で絞って読む。新しい順",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"disposition":{"type":"string","enum":["pending","integrated","rejected"]},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["project"]
+   }
+  },
+  "fragments.mark": {
+   "level": "write",
+   "about": "断片が実装されているかを、根拠と一緒に決める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"]},
+     "implementationEvidence": {"type":"string","maxLength":4000}
+    },
+    "required": ["project","id","expectedRevision","implementationState","implementationEvidence"]
+   }
+  },
+  "handoff.list": {"level":"read","about":"AI に頼んだ実装の進み","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "handoff.send": {
+   "level": "human",
+   "about": "画面か遷移の実装を、AI の作業として頼む",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["spec","layout","transition"]},"target_id":{"type":"string"},"note":{"type":"string","maxLength":4000}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "handoff.sync": {"level":"write","about":"頼んだ作業の進みを、相手に聞き直す","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "layouts.create": {
+   "level": "write",
+   "about": "シーンを登録する。解析で見つけた候補から登録する時は、その番号も渡す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "name": {"type":"string","maxLength":200},
+     "description": {"type":"string","maxLength":2000},
+     "kind": {"type":"string","enum":["world-3d","world-2d","ui-2d"]},
+     "anatomia_scene_id": {"type":"string","maxLength":200}
+    },
+    "required": ["project","name"]
+   }
+  },
+  "layouts.list": {"level":"read","about":"登録したシーン","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "layouts.proposals": {"level":"read","about":"コード解析で見つかったシーンの候補","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "manuals.list": {
+   "level": "read",
+   "about": "機能の説明書。案だけの物は、編集できる人にだけ出る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"limit":{"type":"integer"},"offset":{"type":"integer"}},"required":["project"]}
+  },
+  "manuals.publish": {
+   "level": "human",
+   "about": "説明書の案を、そのまま読む人へ出す版にする",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "basis": {"type":"string","enum":["saved","proposal"]},
+     "document": {
+      "type": "object",
+      "properties": {
+       "title": {"type":"string"},
+       "purpose": {"type":"string"},
+       "sections": {"type":"array","items":{"type":"object","properties":{"heading":{"type":"string"},"text":{"type":"string"}},"required":["heading","text"]}},
+       "diagram": {
+        "type": "object",
+        "properties": {
+         "caption": {"type":"string"},
+         "steps": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {"label":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"condition":{"type":"string"},"result":{"type":"string"}},"required":["condition","result"]}}},
+           "required": ["label","branches"]
+          }
+         }
+        },
+        "required": ["caption","steps"]
+       }
+      },
+      "required": ["title","purpose","sections","diagram"]
+     }
+    },
+    "required": ["project","id","expectedRevision","basis","document"]
+   }
+  },
+  "manuals.show": {
+   "level": "read",
+   "about": "説明書 1 つ。案と元の資料は、編集できる人にだけ入る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "manuals.sources": {
+   "level": "read",
+   "about": "説明書の元にできる仕様か断片",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"kind":{"type":"string","enum":["spec","fragment"]},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["project"]
+   }
+  },
+  "map.show": {
+   "level": "read",
+   "about": "シーンと、そこに置いた仕様、行き先。どのシーンにも置いていない仕様も出す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}
+  },
+  "members.list": {"level":"read","about":"メンバーと役割","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "notion.run": {"level":"human","about":"Notion との同期を今すぐ行う。Notion に書き込む","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "notion.save": {
+   "level": "human",
+   "about": "同期する相手のボードとチームを決める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"dataSourceId":{"type":"string"},"team":{"type":"string","maxLength":100},"autoSync":{"type":"boolean"}},
+    "required": ["project","dataSourceId","team","autoSync"]
+   }
+  },
+  "notion.show": {"level":"read","about":"Notion のタスクボードとの同期の設定と、前の結果","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "projects.create": {
+   "level": "write",
+   "about": "プロジェクトを作る。作った人がオーナーになる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"name":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":2000},"org_id":{"type":"string"},"platforms":{"type":"array","items":{"type":"string"}}},
+    "required": ["name","org_id"]
+   }
+  },
+  "projects.find": {
+   "level": "read",
+   "about": "見てよいプロジェクトを、言葉とチームで探す。git の更新が新しい順",
+   "input": {"type":"object","additionalProperties":false,"properties":{"q":{"type":"string","maxLength":200},"team":{"type":"string","maxLength":200},"limit":{"type":"integer"},"offset":{"type":"integer"}}}
+  },
+  "projects.repo": {
+   "level": "human",
+   "about": "プロジェクトにつなぐ、コード解析のリポを決める",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"anatomia_repo":{"type":["string","null"]}},"required":["project"]}
+  },
+  "projects.show": {"level":"read","about":"プロジェクト 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "rebuilds.confirm": {
+   "level": "human",
+   "about": "体系化の案を、そのまま仕様へ反映する。版が上がり、断片は整理済みになる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "rebuilds.make": {
+   "level": "human",
+   "about": "未整理の断片から、体系化の案を AI に作らせる。まだ反映はしない",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"sprintId":{"type":"string","maxLength":40}},"required":["project"]}
+  },
+  "rebuilds.pending": {
+   "level": "read",
+   "about": "まだ反映していない、体系化の案。スプリントを渡すと、そのスプリントの案",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"sprintId":{"type":"string","maxLength":40}},"required":["project"]}
+  },
+  "revisions.apply": {
+   "level": "human",
+   "about": "指摘で動かした先を、シーンの部品の位置にする",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "annotation": {"type":"string","maxLength":64},
+     "expectedRevision": {"type":"integer"},
+     "expectedSceneRevision": {"type":"integer"}
+    },
+    "required": ["project","id","annotation","expectedRevision","expectedSceneRevision"]
+   }
+  },
+  "revisions.erase": {
+   "level": "human",
+   "about": "撮った画面の画像を消す。指摘の文は残る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"shot":{"type":"string","maxLength":64}},
+    "required": ["project","id","shot"]
+   }
+  },
+  "revisions.list": {
+   "level": "read",
+   "about": "動いている画面から送られた指摘。新しい順",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"status":{"type":"string","enum":["open","in_progress","resolved","rejected"]},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["project"]
+   }
+  },
+  "revisions.show": {
+   "level": "read",
+   "about": "指摘 1 件と、撮った画面、画面ごとの注釈",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "revisions.update": {
+   "level": "write",
+   "about": "指摘の状態、担当、外の番号、対応の覚えを変える",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "status": {"type":"string","enum":["open","in_progress","resolved","rejected"]},
+     "assignee": {"type":["string","null"]},
+     "resolutionNote": {"type":"string","maxLength":4000},
+     "externalRef": {"type":["string","null"]}
+    },
+    "required": ["project","id","expectedRevision"]
+   }
+  },
+  "scenarios.analyze": {
+   "level": "human",
+   "about": "使う場面から、コアドメインの境界の案を AI に作らせる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"scenario":{"type":"string","maxLength":40},"expected_revision":{"type":"integer"},"note":{"type":"string"}},
+    "required": ["project","scenario","expected_revision"]
+   }
+  },
+  "scenarios.create": {
+   "level": "write",
+   "about": "シナリオを作る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "name": {"type":"string","maxLength":200},
+     "actor": {"type":"string","maxLength":500},
+     "category": {"type":"string","enum":["gameplay","expression"]},
+     "experience": {"type":"string","maxLength":4000},
+     "visualDirection": {"type":"string","maxLength":16000},
+     "context": {"type":"string","maxLength":4000},
+     "goal": {"type":"string","maxLength":4000},
+     "successOutcome": {"type":"string","maxLength":4000}
+    },
+    "required": ["project","name","actor","experience","goal","successOutcome"]
+   }
+  },
+  "scenarios.list": {"level":"read","about":"シナリオの一覧","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "scenarios.show": {
+   "level": "read",
+   "about": "シナリオ 1 つと、使う場面、境界の案、決めた事、証拠、画面の流れ",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "scenarios.update": {
+   "level": "write",
+   "about": "シナリオを直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "expectedRevision": {"type":"integer"},
+     "name": {"type":"string","maxLength":200},
+     "actor": {"type":"string","maxLength":500},
+     "category": {"type":"string","enum":["gameplay","expression"]},
+     "experience": {"type":"string","maxLength":4000},
+     "visualDirection": {"type":"string","maxLength":16000},
+     "context": {"type":"string","maxLength":4000},
+     "goal": {"type":"string","maxLength":4000},
+     "successOutcome": {"type":"string","maxLength":4000}
+    },
+    "required": ["project","id","expectedRevision"]
+   }
+  },
+  "sheets.auto": {
+   "level": "write",
+   "about": "自動で作り直すかを切り替える",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"enabled":{"type":"boolean"}},
+    "required": ["project","id","enabled"]
+   }
+  },
+  "sheets.list": {
+   "level": "read",
+   "about": "プロジェクトの企画概要書。どれも一番新しい版",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"limit":{"type":"integer"},"offset":{"type":"integer"}},"required":["project"]}
+  },
+  "sheets.progress": {"level":"read","about":"企画概要書を作っている途中か、前の失敗と、自動で作り直す予定","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "sheets.remove": {
+   "level": "human",
+   "about": "企画概要書を、全部の版と一緒に消す。戻せない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"}},
+    "required": ["project","id","expectedRevision"]
+   }
+  },
+  "sheets.show": {
+   "level": "read",
+   "about": "企画概要書 1 枚の、一番新しい版",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "sheets.version": {
+   "level": "read",
+   "about": "企画概要書の、前の版",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"rv":{"type":"integer"}},
+    "required": ["project","id","rv"]
+   }
+  },
+  "specs.create": {
+   "level": "write",
+   "about": "体系の仕様を下書きで登録する。ドメインを 1 つ以上付ける",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "code": {"type":"string","maxLength":100},
+     "title": {"type":"string","maxLength":200},
+     "description": {"type":"string","maxLength":20000},
+     "priority": {"type":"string","enum":["must","should","could","wont"]},
+     "category": {"type":"string","enum":["behavior","appearance","data","interaction"]},
+     "preconditions": {"type":"array","items":{"type":"string"}},
+     "postconditions": {"type":"array","items":{"type":"string"}},
+     "targets": {
+      "type": "array",
+      "items": {"type":"object","properties":{"kind":{"type":"string","enum":["object","domain","project","layout","transition"]},"ref_id":{"type":"string"}},"required":["kind","ref_id"]}
+     }
+    },
+    "required": ["project","code","title","targets"]
+   }
+  },
+  "specs.find": {
+   "level": "read",
+   "about": "体系の仕様を、計測と契約まで含めて読む",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"status":{"type":"string","enum":["draft","review","approved","obsolete"]},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["project"]
+   }
+  },
+  "specs.read": {
+   "level": "read",
+   "about": "仕様 1 件の計測、契約と、決まっていない所",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "sprints.add": {
+   "level": "write",
+   "about": "断片をスプリントに入れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"fragmentIds":{"type":"array","items":{"type":"string","maxLength":64}}},
+    "required": ["project","id","fragmentIds"]
+   }
+  },
+  "sprints.create": {
+   "level": "write",
+   "about": "スプリントを作る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "title": {"type":"string","maxLength":200},
+     "goal": {"type":"string","maxLength":2000},
+     "fragmentIds": {"type":"array","items":{"type":"string","maxLength":64}}
+    },
+    "required": ["project","title"]
+   }
+  },
+  "sprints.list": {"level":"read","about":"断片をまとめたスプリント。新しい順に 100 件まで","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "sprints.remove": {
+   "level": "write",
+   "about": "断片をスプリントから外す。断片は消えない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"fragment":{"type":"string","maxLength":40}},
+    "required": ["project","id","fragment"]
+   }
+  },
+  "sprints.show": {
+   "level": "read",
+   "about": "スプリント 1 つと、中の断片",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "sprints.unassigned": {"level":"read","about":"どのスプリントにも入っていない、未整理の断片。200 件まで","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "studio.forget": {
+   "level": "human",
+   "about": "見つけたコードを、図から消す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "studio.graph": {
+   "level": "read",
+   "about": "ドメインかシーンに関わるコードと、そのつながり",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["domain","scene"]},"target_id":{"type":"string"}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "studio.ingest": {
+   "level": "human",
+   "about": "資料の文から、ドメインとシーンの下書きを AI に作らせる。まだ登録はしない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"material":{"type":"string","maxLength":50000},"kind":{"type":"string","enum":["spec-doc","screen-list","anatomia-result","other"]}},
+    "required": ["project","material"]
+   }
+  },
+  "studio.mark": {
+   "level": "write",
+   "about": "見つけたコードを、関わる物にするか、外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"status":{"type":"string","enum":["linked","candidate","dismissed"]}},
+    "required": ["project","id","status"]
+   }
+  },
+  "studio.search": {
+   "level": "human",
+   "about": "コード解析に、関わるコードを探させる。前に見つけた物は入れ替わる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["domain","scene","transition"]},"target_id":{"type":"string"},"query":{"type":"string","maxLength":2000}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "studio.suggest": {
+   "level": "human",
+   "about": "ドメインかシーンに要る仕様を、AI に提案させる。まだ登録はしない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["domain","scene","transition"]},"target_id":{"type":"string"},"note":{"type":"string","maxLength":4000}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "talk.apply": {
+   "level": "human",
+   "about": "AI の提案を、仕様、遷移、部品として登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"conversation":{"type":"string","maxLength":40},"message":{"type":"string","maxLength":40},"indices":{"type":"array","items":{"type":"integer"}}},
+    "required": ["project","conversation","message","indices"]
+   }
+  },
+  "talk.send": {
+   "level": "human",
+   "about": "会話の続きを送り、AI に返事を書かせる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"conversation":{"type":"string","maxLength":40},"message":{"type":"string","maxLength":8000}},
+    "required": ["project","conversation","message"]
+   }
+  },
+  "talk.show": {
+   "level": "read",
+   "about": "仕様を決める会話。相手 (プロジェクト、画面、部品、遷移) ごとに 1 つ",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"target_kind":{"type":"string","enum":["project","domain","layout","object","transition"]},"target_id":{"type":"string"}},
+    "required": ["project","target_kind","target_id"]
+   }
+  },
+  "talk.start": {
+   "level": "human",
+   "about": "会話を始め、AI に返事を書かせる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "target_kind": {"type":"string","enum":["project","domain","layout","object","transition"]},
+     "target_id": {"type":"string"},
+     "message": {"type":"string","maxLength":8000}
+    },
+    "required": ["project","target_kind","target_id","message"]
+   }
+  },
+  "todos.domains": {"level":"read","about":"コアドメインとビジネスドメインのつながりで、まだ決めていない所","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "todos.fragments": {"level":"read","about":"まだ体系に入れていない断片の数","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "transitions.create": {
+   "level": "write",
+   "about": "画面から画面への遷移を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "from_layout_id": {"type":"string"},
+     "source_object_id": {"type":["string","null"]},
+     "to_layout_id": {"type":"string"},
+     "trigger": {"type":"string","maxLength":86},
+     "condition": {"type":"string","maxLength":500},
+     "label": {"type":"string","maxLength":200}
+    },
+    "required": ["project","from_layout_id","to_layout_id"]
+   }
+  },
+  "transitions.remove": {
+   "level": "human",
+   "about": "遷移を消す。戻せない",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "versions.list": {
+   "level": "read",
+   "about": "仕様の版と、版が上がった記録。20 件ずつ",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"offset":{"type":"integer"}},"required":["project"]}
+  },
+  "versions.release": {
+   "level": "human",
+   "about": "今の仕様をリリースとして記録し、いちばん上の版を 1 つ上げる。配布はしない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"},"note":{"type":"string","maxLength":2000}},
+    "required": ["project","expectedRevision","note"]
+   }
+  },
+  "visuals.list": {"level":"read","about":"登録した画像の名前と種類。画像そのものは入らない","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40}},"required":["project"]}},
+  "visuals.remove": {
+   "level": "human",
+   "about": "画像を消す。企画概要書の前の版で使った物は、その版のために残る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40},"expectedRevision":{"type":"integer"}},
+    "required": ["project","id","expectedRevision"]
+   }
+  },
+  "visuals.show": {
+   "level": "read",
+   "about": "画像 1 枚。画像そのものも入る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":40},"id":{"type":"string","maxLength":40}},"required":["project","id"]}
+  },
+  "visuals.update": {
+   "level": "write",
+   "about": "画像の名前、種類、メモ、一押しの印を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "id": {"type":"string","maxLength":40},
+     "kind": {"type":"string","enum":["key_visual","concept_art","screenshot"]},
+     "label": {"type":"string","maxLength":60},
+     "note": {"type":"string","maxLength":1000},
+     "featured": {"type":"boolean"},
+     "expectedRevision": {"type":"integer"}
+    },
+    "required": ["project","id","kind","label","featured","expectedRevision"]
+   }
+  },
+  "widgets.create": {
+   "level": "write",
+   "about": "画面に部品を仮に置く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project": {"type":"string","maxLength":40},
+     "layout": {"type":"string","maxLength":40},
+     "widget": {"type":"string","enum":["button","label","list","input","image","tab","modal","custom"]},
+     "label": {"type":"string","maxLength":200},
+     "action": {"type":"string","enum":["navigate","submit","toggle","none"]}
+    },
+    "required": ["project","layout","widget","label"]
+   }
+  }
+ }
+}

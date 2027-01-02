@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "data",
+  "title": "データ設計",
+  "about": "残すデータの項目、保存先、守り方を決めます。本物のデータは入れません。",
+  "needs": [{ "part": "data-issues", "why": "設計の誤りと、個人の情報の守り忘れに気づく" }, { "part": "data-sets", "why": "何をどこに残すかを、まとまりごとに決める" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "data-issues", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "data-sets",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "data-set", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "設計を書き出す", "go": "exports", "with": { "project": "{$state.project}", "kind": "data-json" } },
+    { "type": "link", "label": "保存先の一覧を書き出す", "go": "exports", "with": { "project": "{$state.project}", "kind": "data-list" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "boundary-list",
+  "title": "境界の案",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "edit": ["id"] },
+  "reads": { "one": { "op": "scenarios.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": {
+    "bclass": { "core": "UX のコア", "supporting": "支える", "generic": "よくある物" },
+    "pstatus": { "pending": "まだ決めていない", "accepted": "採用した", "rejected": "却下した", "externalized": "外に任せる" },
+    "pstatusTone": { "pending": "warn", "accepted": "good", "rejected": "soft", "externalized": "soft" },
+    "decided": { "accept": "採用", "reject": "却下", "revise": "直して採用", "split": "分けて採用", "merge": "まとめて採用" }
+  },
+  "body": [
+    {
+      "type": "form",
+      "title": "境界の案を作る",
+      "fields": [{ "name": "note", "label": "気を付けてほしい事", "input": "textarea" }],
+      "submit": {
+        "label": "AI に案を作らせる",
+        "op": "scenarios.analyze",
+        "input": { "project": "{$props.project}", "scenario": "{$props.id}", "expected_revision": "{$reads.one.workspace.scenario.revision}" },
+        "confirm": "シナリオ「{$reads.one.workspace.scenario.name}」と、使う場面 {$reads.one.workspace.useCases|count} 件を AI に読ませ、境界の案を作らせます。数分かかり、AI の使用量を使います。",
+        "done": "案を作りました。",
+        "screen": "/projects/{$props.project}/ux-design?scenario={$props.id}"
+      }
+    },
+    { "type": "text", "value": "今、案を作っています。", "tone": "accent", "when": { "path": "$reads.one.workspace.latestAnalysis.status", "is": "running" } },
+    { "type": "text", "value": "前に案を作った時は、失敗しました。", "tone": "bad", "when": { "path": "$reads.one.workspace.latestAnalysis.status", "is": "error" } },
+    {
+      "type": "list",
+      "from": "$reads.one.workspace.proposals",
+      "key": "id",
+      "title": "{name}",
+      "empty": "案はまだありません。使う場面を書いてから作ります。",
+      "sort": [{ "by": "status", "order": ["pending", "accepted", "externalized", "rejected"] }],
+      "badges": [
+        { "value": "{status|words:pstatus}", "tone": "{status|words:pstatusTone}" },
+        { "value": "{classification|words:bclass}" },
+        { "value": "シナリオが変わった", "tone": "warn", "when": { "path": "isCurrent", "is": false } }
+      ],
+      "lines": [
+        "{purpose}",
+        "訳: {rationale}",
+        { "value": "AI の自信 {confidence}%", "when": { "path": "confidence", "empty": false } },
+        { "value": "まだ分からない事: {unresolvedQuestions|join:／}", "when": { "path": "unresolvedQuestions", "empty": false } },
+        { "value": "コードにある近い物: {existingDomainRefs|join}", "when": { "path": "existingDomainRefs", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "くわしく",
+          "body": [
+            {
+              "type": "detail",
+              "rows": [
+                { "label": "中に入る物", "value": "{inScope|join:／}", "when": { "path": "inScope", "empty": false } },
+                { "label": "外に置く物", "value": "{outOfScope|join:／}", "when": { "path": "outOfScope", "empty": false } },
+                { "label": "決まり", "value": "{businessRules|join:／}", "when": { "path": "businessRules", "empty": false } },
+                { "label": "する事", "value": "{responsibilities|join:／}", "when": { "path": "responsibilities", "empty": false } },
+                { "label": "ほかとのやり取り", "value": "{collaborations|join:／}", "when": { "path": "collaborations", "empty": false } },
+                { "label": "前提にした事", "value": "{assumptions|join:／}", "when": { "path": "assumptions", "empty": false } },
+                { "label": "ほかの分け方", "value": "{alternatives|join:／}", "when": { "path": "alternatives", "empty": false } },
+                { "label": "人に聞く事", "value": "{humanQuestions|join:／}", "when": { "path": "humanQuestions", "empty": false } }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "コードから実装を探す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [{ "name": "query", "label": "探す言葉", "input": "textarea", "required": true, "max": 8000, "value": "{name}" }],
+              "submit": {
+                "label": "探して証拠に残す",
+                "op": "evidence.fetch",
+                "input": { "project": "{$props.project}", "scenario": "{$props.id}", "id": "{id}", "expectedProposalRevision": "{revision}" },
+                "confirm": "「{name}」に当たる実装をコード解析から探し、見つけた物を証拠として残します。証拠は消せません。",
+                "done": "証拠に残しました。",
+                "screen": "/projects/{$props.project}/ux-design?scenario={$props.id}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "決める",
+          "when": [{ "path": "status", "is": "pending" }, { "path": "isCurrent", "is": true }],
+          "body": [
+            {
+              "type": "form",
+              "fields": [{ "name": "rationale", "label": "そう決めた訳", "input": "textarea", "required": true, "max": 8000 }],
+              "submit": {
+                "label": "このまま採用する",
+                "op": "boundaries.decide",
+                "input": {
+                  "project": "{$props.project}",
+                  "scenario": "{$props.id}",
+                  "id": "{id}",
+                  "expected_proposal_revision": "{revision}",
+                  "action": "accept",
+                  "result_boundaries": [
+                    {
+                      "name": "{name}",
+                      "responsibility": "{purpose}",
+                      "classification": "{classification}",
+                      "in_scope": "{inScope}",
+                      "out_of_scope": "{outOfScope}",
+                      "rules": "{businessRules}",
+                      "interactions": "{collaborations}",
+                      "use_case_ids": "{useCaseIds}"
+                    }
+                  ]
+                },
+                "confirm": "境界「{name}」を、案のまま採用します。決め直せません。\n訳: {$input.rationale}",
+                "done": "採用しました。",
+                "screen": "/projects/{$props.project}/ux-design?scenario={$props.id}"
+              }
+            },
+            {
+              "type": "fold",
+              "title": "却下する",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [{ "name": "rationale", "label": "却下する訳", "input": "textarea", "required": true, "max": 8000 }],
+                  "submit": {
+                    "label": "却下する",
+                    "op": "boundaries.decide",
+                    "input": { "project": "{$props.project}", "scenario": "{$props.id}", "id": "{id}", "expected_proposal_revision": "{revision}", "action": "reject" },
+                    "confirm": "境界の案「{name}」を却下します。決め直せません。\n訳: {$input.rationale}",
+                    "done": "却下しました。",
+                    "screen": "/projects/{$props.project}/ux-design?scenario={$props.id}"
+                  }
+                }
+              ]
+            },
+            { "type": "link", "label": "直す、分ける、まとめる", "emit": { "event": "edit", "with": { "id": "{id}" } } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "決めた事の記録 ({$reads.one.workspace.decisions|count})",
+      "when": { "path": "$reads.one.workspace.decisions", "empty": false },
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.one.workspace.decisions",
+          "key": "id",
+          "title": "{action|words:decided}",
+          "lines": ["訳: {rationale}", "{decidedBy}、{createdAt|datetime}"],
+          "body": [
+            {
+              "type": "list",
+              "from": "resultBoundaries",
+              "key": "name",
+              "title": "{name}",
+              "badges": [{ "value": "{classification|words:bclass}" }],
+              "lines": ["{responsibility}", { "value": "中に入る物: {in_scope|join:／}", "when": { "path": "in_scope", "empty": false } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

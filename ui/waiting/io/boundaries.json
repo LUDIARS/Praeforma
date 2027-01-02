@@ -1,0 +1,175 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "boundaries",
+ "title": "コアドメインの境界",
+ "about": "AI の案を、人が採用、却下、分割、統合します。",
+ "address": "#boundaries",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"boundary-list","why":"企画の核をどこで区切るかを、AI の案を見て人が決める"}],
+ "parts": ["boundary-list"],
+ "reads": [
+  {
+   "op": "scenarios.show",
+   "level": "read",
+   "about": "シナリオ 1 つと、使う場面、境界の案、決めた事、証拠、画面の流れ",
+   "route": "GET /api/projects/:project/ux-design/scenarios/:id/workspace",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "workspace.decisions": {"type":"array","text":"並び","required":true},
+    "workspace.decisions[].action": {"type":"string","enum":["accept","reject","revise","split","merge"],"text":"`accept` `reject` `revise` `split` `merge`","required":true},
+    "workspace.decisions[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "workspace.decisions[].decidedBy": {"type":"string","text":"文字","required":true},
+    "workspace.decisions[].id": {"type":"string","text":"文字","required":true},
+    "workspace.decisions[].rationale": {"type":"string","text":"文字","required":true},
+    "workspace.decisions[].resultBoundaries[].classification": {"type":"string","enum":["core","supporting","generic"],"text":"`core` `supporting` `generic`","required":true},
+    "workspace.decisions[].resultBoundaries[].in_scope": {"type":"array","text":"文字の並び","required":true},
+    "workspace.decisions[].resultBoundaries[].name": {"type":"string","text":"文字","required":true},
+    "workspace.decisions[].resultBoundaries[].responsibility": {"type":"string","text":"文字","required":true},
+    "workspace.latestAnalysis.status": {"type":"string","enum":["running","completed","error"],"text":"`running` `completed` `error`","required":false},
+    "workspace.proposals[].alternatives": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].assumptions": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].businessRules": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].classification": {"type":"string","enum":["core","supporting","generic"],"text":"`core` `supporting` `generic`","required":true},
+    "workspace.proposals[].collaborations": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].confidence": {"type":["integer","null"],"text":"整数 (空あり)","required":true},
+    "workspace.proposals[].existingDomainRefs": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].humanQuestions": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].id": {"type":"string","text":"文字","required":true},
+    "workspace.proposals[].inScope": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].isCurrent": {"type":"boolean","text":"真偽","required":true},
+    "workspace.proposals[].name": {"type":"string","text":"文字","required":true},
+    "workspace.proposals[].outOfScope": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].purpose": {"type":"string","text":"文字","required":true},
+    "workspace.proposals[].rationale": {"type":"string","text":"文字","required":true},
+    "workspace.proposals[].responsibilities": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].revision": {"type":"integer","text":"整数","required":true},
+    "workspace.proposals[].status": {"type":"string","enum":["pending","accepted","rejected","externalized"],"text":"`pending` `accepted` `rejected` `externalized`","required":true},
+    "workspace.proposals[].unresolvedQuestions": {"type":"array","text":"文字の並び","required":true},
+    "workspace.proposals[].useCaseIds": {"type":"array","text":"文字の並び","required":true},
+    "workspace.scenario.name": {"type":"string","text":"文字","required":true},
+    "workspace.scenario.revision": {"type":"integer","text":"整数","required":true},
+    "workspace.useCases": {"type":"array","text":"並び","required":true}
+   },
+   "empty": ["案はまだありません。使う場面を書いてから作ります。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","ux_scenario_not_found":"このシナリオは見つかりません。","ux_canvas_not_found":"このシナリオの画面の流れが見つかりません。"},
+   "parts": ["boundary-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "scenarios.analyze",
+   "level": "human",
+   "about": "使う場面から、コアドメインの境界の案を AI に作らせる",
+   "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/analysis",
+   "input": {
+    "note": {"type":"string","required":false,"from":["入力欄「気を付けてほしい事」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expected_revision": {"type":"integer","required":true,"from":["{$reads.one.workspace.scenario.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "ux_scenario_not_found": "このシナリオは見つかりません。",
+    "ux_scenario_revision_conflict": "ほかの人が先にシナリオを変えました。新しい中身を確かめてください。",
+    "ux_analysis_stale": "案を作った後に、シナリオが変わりました。案を作り直してください。",
+    "ux_analysis_failed": "案を作れませんでした。",
+    "unknown_or_empty_use_case_selection": "使う場面を 1 つ以上書いてください。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "llm_boundary_reference_mismatch": "AI の返事が、使う場面と合いませんでした。もう一度行ってください。",
+    "llm_unavailable": "AI を呼べませんでした。",
+    "llm_failed": "AI が途中で止まりました。",
+    "llm_timeout": "AI の返事が、時間の中に来ませんでした。",
+    "llm_no_json": "AI の返事が読めませんでした。もう一度行ってください。",
+    "llm_bad_json": "AI の返事が読めませんでした。もう一度行ってください。"
+   },
+   "parts": ["boundary-list"]
+  },
+  {
+   "op": "evidence.fetch",
+   "level": "human",
+   "about": "境界の案に当たる実装を、コード解析から探して証拠に残す",
+   "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/anatomia-evidence",
+   "input": {
+    "query": {"type":"string","maxLength":8000,"required":true,"from":["入力欄「探す言葉」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expectedProposalRevision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "ux_scenario_not_found": "このシナリオは見つかりません。",
+    "ux_boundary_proposal_not_found": "この境界の案は見つかりません。",
+    "ux_boundary_proposal_revision_conflict": "この案は、もう変わっています。読み直してください。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_upstream_failed": "コード解析の側で失敗しました。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。",
+    "ux_evidence_already_recorded": "同じ証拠が、もう残っています。"
+   },
+   "parts": ["boundary-list"]
+  },
+  {
+   "op": "boundaries.decide",
+   "level": "human",
+   "about": "境界の案を、採るか採らないかを理由と一緒に決める。決め直せない",
+   "route": "POST /api/projects/:project/ux-design/scenarios/:scenario/proposals/:id/decisions",
+   "input": {
+    "rationale": {"type":"string","maxLength":8000,"required":true,"from":["入力欄「そう決めた訳」","入力欄「却下する訳」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "scenario": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{id}"]},
+    "expected_proposal_revision": {"type":"integer","required":true,"from":["{revision}"]},
+    "action": {"type":"string","enum":["accept","reject","revise","split","merge"],"required":true,"from":["accept","reject"]},
+    "result_boundaries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {"type":"string"},
+       "responsibility": {"type":"string"},
+       "classification": {"type":"string","enum":["core","supporting","generic"]},
+       "in_scope": {"type":"array","items":{"type":"string"}},
+       "out_of_scope": {"type":"array","items":{"type":"string"}},
+       "rules": {"type":"array","items":{"type":"string"}},
+       "ubiquitous_language": {"type":"array","items":{"type":"string"}},
+       "interactions": {"type":"array","items":{"type":"string"}},
+       "use_case_ids": {"type":"array","items":{"type":"string"}}
+      },
+      "required": ["name","responsibility"]
+     },
+     "required": false,
+     "from": [
+      "[{\"name\":\"{name}\",\"responsibility\":\"{purpose}\",\"classification\":\"{classification}\",\"in_scope\":\"{inScope}\",\"out_of_scope\":\"{outOfScope}\",\"rules\":\"{businessRules}\",\"interactions\":\"{collaborations}\",\"use_case_ids\":\"{useCaseIds}\"}]"
+     ]
+    }
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "ux_scenario_not_found": "このシナリオは見つかりません。",
+    "ux_boundary_proposal_not_found": "この境界の案は見つかりません。",
+    "ux_boundary_proposal_revision_conflict": "この案は、もう変わっています。読み直してください。",
+    "ux_analysis_stale": "案を作った後に、シナリオが変わりました。案を作り直してください。",
+    "decision_boundary_reference_mismatch": "境界の名前が重なっているか、使う場面が合いません。",
+    "ux_boundary_already_decided": "この案は、もう決まっています。"
+   },
+   "note": "採る時は、境界を result_boundaries で渡す。1 つも渡さずに採ると、採用ではなく「外に任せる」になる。",
+   "parts": ["boundary-list"]
+  }
+ ],
+ "links": ["#boundary","#scenario"]
+}

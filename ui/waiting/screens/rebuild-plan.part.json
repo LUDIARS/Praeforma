@@ -1,0 +1,110 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "rebuild-plan",
+  "title": "体系化の案",
+  "about": "オーナーとプランナーだけが読める",
+  "props": { "project": { "type": "text" } },
+  "reads": { "now": { "op": "rebuilds.pending", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "action",
+      "label": "断片から体系化の案を作る",
+      "op": "rebuilds.make",
+      "input": { "project": "{$props.project}" },
+      "confirm": "まだ整理していない断片を AI に読ませ、体系化の案を作らせます。数分かかり、AI の使用量を使います。仕様はまだ変わりません。",
+      "done": "案を作りました。下で確かめてください。",
+      "look": "main",
+      "screen": "/projects/{$props.project}?tab=specs"
+    },
+    { "type": "text", "value": "まだ反映していない案はありません。", "tone": "soft", "when": { "path": "$reads.now.proposal", "empty": true } },
+    {
+      "type": "list",
+      "from": "$reads.now.proposal.plan.changes",
+      "key": "title",
+      "title": "{title}",
+      "when": { "path": "$reads.now.proposal", "empty": false },
+      "badges": [{ "value": "今の仕様を直す", "when": { "path": "specId", "empty": false } }, { "value": "新しい仕様", "tone": "good", "when": { "path": "specId", "empty": true } }],
+      "lines": ["訳: {rationale}"],
+      "body": [
+        { "type": "list", "from": "$reads.now.proposal.material.domains", "key": "id", "title": "ドメイン: {name}", "where": { "path": "id", "is": "{$up.domainId}" } },
+        {
+          "type": "list",
+          "from": "$reads.now.proposal.material.specs",
+          "key": "id",
+          "title": "変える前: {code} {title}",
+          "when": { "path": "specId", "empty": false },
+          "where": { "path": "id", "is": "{$up.specId}" },
+          "lines": ["{description}"]
+        },
+        { "type": "text", "value": "変えた後: {description}" },
+        {
+          "type": "fold",
+          "title": "測る物と契約",
+          "when": { "any": [{ "path": "measurements", "empty": false }, { "path": "contracts", "empty": false }] },
+          "body": [
+            {
+              "type": "list",
+              "from": "measurements",
+              "key": "id",
+              "title": "{metric} ({unit})",
+              "when": { "path": "measurements", "empty": false },
+              "lines": ["目標 {target|or:決めていない}"]
+            },
+            {
+              "type": "list",
+              "from": "contracts",
+              "key": "id",
+              "title": "{condition|or:条件は決めていない}",
+              "when": { "path": "contracts", "empty": false },
+              "lines": ["報酬 {reward.content|or:決めていない}"]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "元の断片 ({fragmentIds|count})",
+          "body": [{ "type": "list", "from": "$reads.now.proposal.material.fragments", "key": "id", "title": "{content}", "where": { "path": "$up.fragmentIds", "has": "{id}" } }]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "次へ回す断片 ({$reads.now.proposal.plan.deferred|count})",
+      "when": { "path": "$reads.now.proposal.plan.deferred", "empty": false },
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.now.proposal.plan.deferred",
+          "key": "fragmentId",
+          "title": "{reason}",
+          "body": [{ "type": "list", "from": "$reads.now.proposal.material.fragments", "key": "id", "title": "{content}", "where": { "path": "id", "is": "{$up.fragmentId}" } }]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "却下する断片 ({$reads.now.proposal.plan.rejected|count})",
+      "when": { "path": "$reads.now.proposal.plan.rejected", "empty": false },
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.now.proposal.plan.rejected",
+          "key": "fragmentId",
+          "title": "{reason}",
+          "body": [{ "type": "list", "from": "$reads.now.proposal.material.fragments", "key": "id", "title": "{content}", "where": { "path": "id", "is": "{$up.fragmentId}" } }]
+        }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "この案を仕様へ反映する",
+      "op": "rebuilds.confirm",
+      "input": { "project": "{$props.project}", "id": "{$reads.now.proposal.id}" },
+      "confirm": "仕様 {$reads.now.proposal.plan.changes|count} 件を足すか直します。却下する断片は {$reads.now.proposal.plan.rejected|count} 件です。版が上がり、断片は整理済みになります。元には戻せません。",
+      "done": "反映しました。",
+      "screen": "/projects/{$props.project}?tab=specs",
+      "when": { "path": "$reads.now.proposal", "empty": false }
+    }
+  ]
+}

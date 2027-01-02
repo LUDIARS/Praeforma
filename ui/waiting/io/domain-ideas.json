@@ -1,0 +1,114 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "domain-ideas",
+ "title": "足すとよいドメイン",
+ "address": "#domain-ideas",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"domain-candidates","why":"仕様の中で抜けている仕事のまとまりに気づく"}],
+ "parts": ["domain-candidates"],
+ "reads": [
+  {
+   "op": "domains.scan",
+   "level": "read",
+   "about": "仕様と断片を調べ、比べるコアドメインと、まだ登録していないドメインを出す",
+   "route": "GET /api/projects/:project/domain-proposals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"includeAnatomia":{"type":"string","required":false,"from":["{$state.code}"]}},
+   "output": {
+    "material.includesAnatomia": {"type":"boolean","text":"真偽","required":true},
+    "material.registered[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "material.registered[].id": {"type":"string","text":"文字","required":true},
+    "material.registered[].kind": {"type":["string","null"],"enum":["core","business",null],"text":"`core` `business` (空あり)","required":true},
+    "material.registered[].name": {"type":"string","text":"文字","required":true},
+    "material.registered[].value": {"type":"string","text":"文字","required":true},
+    "material.sources": {"type":"array","text":"並び","required":true},
+    "material.unregistered[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "material.unregistered[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["コアドメインがありません。先に登録してください。","ありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "bad_anatomia_repo": "コード解析のリポの名前が正しくありません。",
+    "anatomia_project_not_found": "コード解析の側に、このリポがありません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。",
+    "anatomia_bad_payload": "コード解析の返事が読めませんでした。"
+   },
+   "note": "includeAnatomia は文字の true の時だけ、コード側も照らす。オーナーとプランナーだけが読める。",
+   "parts": ["domain-candidates"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.propose",
+   "level": "human",
+   "about": "AI に、足すとよいビジネスドメインの候補を作らせる",
+   "route": "POST /api/projects/:project/domain-proposals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"includeAnatomia":{"type":"boolean","required":true,"from":["{$reads.scan.material.includesAnatomia}"]}},
+   "confirm": true,
+   "output": {
+    "candidates[].coreComparisons[].coreId": {"type":"string","text":"文字","required":true},
+    "candidates[].coreComparisons[].difference": {"type":"string","text":"文字","required":true},
+    "candidates[].coreComparisons[].relationship": {"type":"string","text":"文字","required":true},
+    "candidates[].name": {"type":"string","text":"文字","required":true},
+    "candidates[].responsibility": {"type":"string","text":"文字","required":true},
+    "candidates[].sourceRefs": {"type":"array","text":"文字の並び","required":true},
+    "candidates[].value": {"type":"string","text":"文字","required":true},
+    "material.registered[].id": {"type":"string","text":"文字","required":true},
+    "material.registered[].name": {"type":"string","text":"文字","required":true},
+    "material.sources[].content": {"type":"string","text":"文字","required":true},
+    "material.sources[].ref": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_domain_proposal_input": "調べ方の指定が正しくありません。",
+    "domain_proposal_busy": "別の候補を出している途中です。終わってから行ってください。",
+    "core_domain_required": "比べるコアドメインがありません。先に登録してください。",
+    "domain_material_too_large": "仕様と断片が多すぎて、AI に渡せません。",
+    "invalid_domain_proposal": "AI の返事が使えませんでした。もう一度行ってください。",
+    "anatomia_repo_unset": "コード解析のリポを、まだ決めていません。",
+    "anatomia_unconfigured": "コード解析のつなぐ先が、サーバに設定されていません。",
+    "anatomia_unreachable": "コード解析につながりません。",
+    "anatomia_failed": "コード解析から読めませんでした。"
+   },
+   "note": "AI の側の断りの語は、頼み方 (モデルの道) で頭に付く語が変わるので、ここには書き切れていない。",
+   "parts": ["domain-candidates"]
+  },
+  {
+   "op": "domains.create",
+   "level": "write",
+   "about": "ドメインを登録する",
+   "route": "POST /api/projects/:project/domains",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "name": {"type":"string","maxLength":200,"required":true,"from":["{name}"]},
+    "description": {"type":"string","maxLength":2000,"required":false,"from":["{responsibility}"]},
+    "definition": {
+     "type": "object",
+     "properties": {"kind":{"type":"string","enum":["core","business"]},"value":{"type":"string","maxLength":4000}},
+     "required": false,
+     "from": ["{\"kind\":\"business\",\"value\":\"{value}\"}"]
+    }
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "domain_required": "ドメインを 1 つ以上選んでください。",
+    "domain_not_available": "選んだドメインは、もう使えません。",
+    "domain_name_exists": "同じ名前のドメインがあります。"
+   },
+   "parts": ["domain-candidates"]
+  }
+ ],
+ "links": ["#domains"]
+}

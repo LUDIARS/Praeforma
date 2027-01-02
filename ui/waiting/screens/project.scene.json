@@ -1,0 +1,102 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "project",
+  "title": "ダッシュボード",
+  "needs": [{ "part": "waiting", "why": "今、手を付ける物があるかを先に知る" }, { "part": "events", "why": "最近だれが何を変えたかを追う" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "project-head", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "waiting",
+      "with": { "project": "{$state.project}" },
+      "on": { "rebuild": { "go": "versions", "with": { "project": "{$state.project}" } }, "revisions": { "go": "revisions", "with": { "project": "{$state.project}" } } }
+    },
+    {
+      "type": "section",
+      "title": "仕様",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "仕様確認", "go": "review", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "断片", "go": "fragments", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "スプリント", "go": "sprints", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "体系と登録", "go": "spec-book", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "版と再構築", "go": "versions", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "説明書", "go": "manuals", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "まとまり", "go": "spec-map", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "仕様修正", "go": "revisions", "with": { "project": "{$state.project}" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "体験と企画",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "UX の狙い", "go": "aim", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "制約", "go": "constraints", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "シナリオ", "go": "scenarios", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "ビジュアル", "go": "visuals", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "企画概要書", "go": "sheets", "with": { "project": "{$state.project}" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "画面と作り",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "遷移図", "go": "map", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "画面と遷移", "go": "flow", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "シーンの登録", "go": "layouts", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "アクター", "go": "actors", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "ドメイン", "go": "domains", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "データ設計", "go": "data", "with": { "project": "{$state.project}" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "AI と進める",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "要件定義", "go": "studio", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "仕様の会話", "go": "talk", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "実装の依頼", "go": "handoff", "with": { "project": "{$state.project}" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "設定と書き出し",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "概要", "go": "about", "with": { "project": "{$state.project}" } },
+            { "type": "link", "label": "書き出し", "go": "exports", "with": { "project": "{$state.project}" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "events",
+      "with": { "project": "{$state.project}" },
+      "on": { "map": { "go": "map", "with": { "project": "{$state.project}" } }, "review": { "go": "review", "with": { "project": "{$state.project}" } } }
+    }
+  ]
+}

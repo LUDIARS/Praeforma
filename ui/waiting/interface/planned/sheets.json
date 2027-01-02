@@ -1,0 +1,47 @@
+{
+  "sheets.all": {
+    "level": "read",
+    "about": "全部のプロジェクトの企画概要書。更新が新しい順",
+    "route": "GET /api/concept-sheets",
+    "why": "今は、画面がプロジェクトの数だけ読みに行き、自分で並べている。",
+    "output": {
+      "items": [
+        {
+          "project": "text",
+          "projectName": "text",
+          "id": "text",
+          "title": "text",
+          "catchcopy": "text",
+          "updatedAt": "iso",
+          "freshness": "=current|outdated",
+          "rv": "integer",
+          "autoUpdate": "flag"
+        }
+      ],
+      "failures": [{ "project": "text", "projectName": "text", "error": "text" }]
+    },
+    "errors": ["db_unavailable", "role_required"]
+  },
+  "sheets.make": {
+    "level": "human",
+    "about": "企画概要書を AI に作らせるか、作り直させる。数分から十数分かかる",
+    "route": "POST /api/projects/:project/concept-sheets/generate",
+    "why": "今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。 候補の画像も、前と同じという語か番号の並びのどちらかで、形が 2 つある。",
+    "input": { "project": "text:40", "id?": "text:40", "expectedRevision?": "integer", "visuals?": ["text:64"], "instructions?": "text:2000" },
+    "output": { "id": "text", "state": "text" },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "invalid_concept_sheet_request",
+      "concept_sheet_generation_busy",
+      "concept_sheet_revision_conflict",
+      "concept_sheet_ux_empty",
+      "concept_sheet_visuals_required",
+      "invalid_visual_selection",
+      "scene_images_required",
+      "scene_images_too_large"
+    ],
+    "note": "候補を 1 枚も選ばない時、作り直しなら前の候補、初めてなら既定の候補を使う。id が無ければ新しく作る。"
+  }
+}

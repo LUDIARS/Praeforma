@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "code-repo",
+  "title": "つなぐコードのリポ",
+  "about": "決められるのはオーナーだけ",
+  "props": { "project": { "type": "text" } },
+  "reads": { "one": { "op": "projects.show", "input": { "project": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "fold",
+      "title": "つなぐリポを決める",
+      "body": [
+        {
+          "type": "form",
+          "fields": [{ "name": "anatomia_repo", "label": "リポの名前", "input": "text", "value": "{$reads.one.project.anatomiaRepo}", "blank": null, "hint": "空にすると、つながりを外します。" }],
+          "submit": {
+            "label": "決める",
+            "op": "projects.repo",
+            "input": { "project": "{$props.project}" },
+            "confirm": "コード解析のつなぐ先を「{$input.anatomia_repo|or:なし}」にします。ドメインの照らし合わせ、シーンの候補、関わるコードが、このリポの物になります。",
+            "done": "決めました。",
+            "screen": "/projects/{$props.project}/flow"
+          }
+        }
+      ]
+    }
+  ]
+}

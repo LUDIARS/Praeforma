@@ -1,0 +1,187 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "screen-parts",
+  "title": "画面の部品と遷移",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "talk": ["kind", "id", "name"], "send": ["kind", "id", "name"] },
+  "reads": { "model": { "op": "flow.model", "input": { "project": "{$props.project}" } } },
+  "state": { "how": "plain" },
+  "words": {
+    "trigger": { "tap": "押す", "submit": "送る", "timeout": "時間が来る" },
+    "widget": { "button": "ボタン", "label": "文字", "list": "一覧", "input": "入力欄", "image": "画像", "tab": "タブ", "modal": "重ねる画面", "custom": "そのほか" },
+    "waction": { "navigate": "移る", "submit": "送る", "toggle": "切り替える", "none": "何もしない" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.model.screens",
+      "key": "id",
+      "title": "{name}",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "この画面は見つかりません。",
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }],
+      "body": [
+        {
+          "type": "section",
+          "title": "部品",
+          "body": [
+            {
+              "type": "list",
+              "from": "widgets",
+              "key": "placementId",
+              "title": "{label??name}",
+              "empty": "部品はまだありません。",
+              "badges": [
+                { "value": "{widget|words:widget}", "when": { "path": "widget", "empty": false } },
+                { "value": "{action|words:waction}", "when": { "path": "action", "empty": false } }
+              ],
+              "body": [{ "type": "link", "label": "この部品の仕様を話す", "emit": { "event": "talk", "with": { "kind": "object", "id": "{placementId}", "name": "{label??name}" } } }]
+            },
+            {
+              "type": "form",
+              "title": "部品を仮に置く",
+              "fields": [
+                {
+                  "name": "widget",
+                  "label": "種類",
+                  "input": "select",
+                  "required": true,
+                  "value": "button",
+                  "options": [
+                    { "value": "button", "label": "ボタン" },
+                    { "value": "label", "label": "文字" },
+                    { "value": "list", "label": "一覧" },
+                    { "value": "input", "label": "入力欄" },
+                    { "value": "image", "label": "画像" },
+                    { "value": "tab", "label": "タブ" },
+                    { "value": "modal", "label": "重ねる画面" },
+                    { "value": "custom", "label": "そのほか" }
+                  ]
+                },
+                { "name": "label", "label": "見せる文字", "input": "text", "required": true, "max": 200 },
+                {
+                  "name": "action",
+                  "label": "押した時",
+                  "input": "select",
+                  "required": true,
+                  "value": "navigate",
+                  "options": [
+                    { "value": "navigate", "label": "移る" },
+                    { "value": "submit", "label": "送る" },
+                    { "value": "toggle", "label": "切り替える" },
+                    { "value": "none", "label": "何もしない" }
+                  ]
+                }
+              ],
+              "submit": { "label": "置く", "op": "widgets.create", "input": { "project": "{$props.project}", "layout": "{id}" }, "done": "置きました。" }
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "この画面からの遷移",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.model.transitions",
+              "key": "id",
+              "title": "{label|or:名前は無い}",
+              "where": { "path": "fromLayoutId", "is": "{$up.id}" },
+              "empty": "遷移はまだありません。",
+              "lines": ["きっかけ: {trigger|words:trigger}", { "value": "条件: {condition}", "when": { "path": "condition", "empty": false } }],
+              "body": [
+                { "type": "list", "from": "$reads.model.screens", "key": "id", "title": "行き先: {name}", "where": { "path": "id", "is": "{$up.toLayoutId}" } },
+                { "type": "link", "label": "この遷移の仕様を話す", "emit": { "event": "talk", "with": { "kind": "transition", "id": "{id}", "name": "{label|or:遷移}" } } },
+                { "type": "link", "label": "この遷移の実装を頼む", "emit": { "event": "send", "with": { "kind": "transition", "id": "{id}", "name": "{label|or:遷移}" } } },
+                {
+                  "type": "action",
+                  "label": "消す",
+                  "op": "transitions.remove",
+                  "input": { "project": "{$props.project}", "id": "{id}" },
+                  "confirm": "きっかけ「{trigger|words:trigger}」の遷移を消します。元には戻せません。",
+                  "done": "消しました。",
+                  "look": "danger",
+                  "screen": "/projects/{$props.project}/flow"
+                }
+              ]
+            },
+            {
+              "type": "fold",
+              "title": "遷移を足す",
+              "body": [
+                { "type": "filter", "state": "how", "label": "きっかけ", "options": [{ "value": "plain", "label": "操作" }, { "value": "event", "label": "出来事" }] },
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "to_layout_id",
+                      "label": "行き先",
+                      "input": "select",
+                      "required": true,
+                      "optionsFrom": { "from": "$reads.model.screens", "value": "{id}", "label": "{name}" }
+                    },
+                    {
+                      "name": "source_object_id",
+                      "label": "元の部品",
+                      "input": "select",
+                      "optionsFrom": { "from": "widgets", "value": "{placementId}", "label": "{label??name}" },
+                      "hint": "選ばなければ、画面全体からの遷移です。"
+                    },
+                    {
+                      "name": "trigger",
+                      "label": "操作",
+                      "input": "select",
+                      "required": true,
+                      "value": "tap",
+                      "options": [{ "value": "tap", "label": "押す" }, { "value": "submit", "label": "送る" }, { "value": "timeout", "label": "時間が来る" }]
+                    },
+                    { "name": "condition", "label": "条件", "input": "text", "max": 500 }
+                  ],
+                  "submit": { "label": "足す", "op": "transitions.create", "input": { "project": "{$props.project}", "from_layout_id": "{id}" }, "done": "足しました。" },
+                  "when": { "path": "$state.how", "is": "plain" }
+                },
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "to_layout_id",
+                      "label": "行き先",
+                      "input": "select",
+                      "required": true,
+                      "optionsFrom": { "from": "$reads.model.screens", "value": "{id}", "label": "{name}" }
+                    },
+                    {
+                      "name": "source_object_id",
+                      "label": "元の部品",
+                      "input": "select",
+                      "optionsFrom": { "from": "widgets", "value": "{placementId}", "label": "{label??name}" },
+                      "hint": "選ばなければ、画面全体からの遷移です。"
+                    },
+                    { "name": "trigger", "label": "出来事の名前", "input": "text", "required": true, "max": 80, "hint": "英数字と . _ - だけ。" },
+                    { "name": "condition", "label": "条件", "input": "text", "max": 500 }
+                  ],
+                  "submit": {
+                    "label": "足す",
+                    "op": "transitions.create",
+                    "input": { "project": "{$props.project}", "from_layout_id": "{id}", "trigger": "event:{$input.trigger}" },
+                    "done": "足しました。"
+                  },
+                  "when": { "path": "$state.how", "is": "event" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "この画面の仕様を話す", "emit": { "event": "talk", "with": { "kind": "layout", "id": "{id}", "name": "{name}" } } },
+            { "type": "link", "label": "この画面の実装を頼む", "emit": { "event": "send", "with": { "kind": "layout", "id": "{id}", "name": "{name}" } } },
+            { "type": "link", "label": "シーンエディタで開く", "screen": "/projects/{$props.project}/layouts/{id}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

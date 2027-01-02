@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "revision",
+  "title": "指摘の中身",
+  "needs": [{ "part": "revision-head", "why": "指摘にだれがどう対応したかを決めて残す" }, { "part": "revision-shots", "why": "どの画面の、どこへの指摘かを見る" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "revision-head", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "part", "part": "revision-shots", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "section", "title": "動かした部品", "body": [{ "type": "part", "part": "revision-moves", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "link", "label": "仕様修正へ戻る", "go": "revisions", "with": { "project": "{$state.project}" } }
+  ]
+}

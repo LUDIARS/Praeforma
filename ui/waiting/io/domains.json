@@ -1,0 +1,65 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "domains",
+ "title": "ドメイン",
+ "about": "コアドメインは企画の核、ビジネスドメインはそれを支える仕事のまとまりです。",
+ "address": "#domains",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"domain-list","why":"企画の核と、それを支える仕事の分け方を見渡す"}],
+ "parts": ["domain-list","domain-new"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].definitionKind": {"type":["string","null"],"enum":["core","business",null],"text":"`core` `business` (空あり)","required":true},
+    "items[].definitionSceneIds": {"type":"array","text":"文字の並び","required":true},
+    "items[].definitionValue": {"type":"string","text":"文字","required":true},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].parentId": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "memberships": {"type":"array","text":"並び","required":true},
+    "memberships[].businessId": {"type":"string","text":"文字","required":true},
+    "memberships[].coreId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ドメインはまだありません。","まだ所属していません。","下のドメインはありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["domain-list","domain-new"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.create",
+   "level": "write",
+   "about": "ドメインを登録する",
+   "route": "POST /api/projects/:project/domains",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "description": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」"]},
+    "parent_id": {"type":["string","null"],"required":false,"from":["入力欄「上のドメイン」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {"domain.id":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "domain_required": "ドメインを 1 つ以上選んでください。",
+    "domain_not_available": "選んだドメインは、もう使えません。",
+    "domain_name_exists": "同じ名前のドメインがあります。"
+   },
+   "parts": ["domain-new"]
+  }
+ ],
+ "links": ["#code-domains","#domain","#domain-ideas","#project"]
+}

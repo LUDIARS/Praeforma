@@ -1,0 +1,157 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "revision",
+ "title": "指摘の中身",
+ "address": "#revision",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"revision-head","why":"指摘にだれがどう対応したかを決めて残す"},{"part":"revision-shots","why":"どの画面の、どこへの指摘かを見る"}],
+ "parts": ["revision-head","revision-moves","revision-shots"],
+ "reads": [
+  {
+   "op": "revisions.show",
+   "level": "read",
+   "about": "指摘 1 件と、撮った画面、画面ごとの注釈",
+   "route": "GET /api/projects/:project/revision-tasks/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "images": {"type":"array","text":"並び","required":true},
+    "images[].deletedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "images[].shotId": {"type":"string","text":"文字","required":true},
+    "payload.annotations": {"type":"array","text":"並び","required":true},
+    "payload.annotations[].id": {"type":"string","text":"文字","required":true},
+    "payload.annotations[].kind": {"type":"string","enum":["select","pen","layout"],"text":"`select` `pen` `layout`","required":true},
+    "payload.annotations[].note": {"type":"string","text":"文字","required":true},
+    "payload.annotations[].shotId": {"type":"string","text":"文字","required":true},
+    "payload.annotations[].target": {"type":"object","text":"組","required":false},
+    "payload.annotations[].target.attrs": {"type":"any","text":"形の決まらない値","required":false},
+    "payload.annotations[].target.id": {"type":"string","text":"文字","required":false},
+    "payload.annotations[].target.label": {"type":"string","text":"文字","required":false},
+    "payload.annotations[].target.path": {"type":"string","text":"文字","required":false},
+    "payload.shots[]": {"type":"object","text":"組","required":true},
+    "payload.shots[].id": {"type":"string","text":"文字","required":true},
+    "payload.shots[].paused": {"type":"boolean","text":"真偽","required":false},
+    "payload.shots[].scene.frameId": {"type":"string","text":"文字","required":false},
+    "payload.shots[].scene.layoutId": {"type":"string","text":"文字","required":false},
+    "payload.shots[].scene.name": {"type":"string","text":"文字","required":false},
+    "payload.shots[].viewport.height": {"type":"integer","text":"整数","required":true},
+    "payload.shots[].viewport.width": {"type":"integer","text":"整数","required":true},
+    "task.app.build": {"type":"string","text":"文字","required":false},
+    "task.app.name": {"type":"string","text":"文字","required":true},
+    "task.app.platform": {"type":"string","text":"文字","required":true},
+    "task.assignee": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "task.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "task.externalRef": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "task.fragmentId": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "task.resolutionNote": {"type":"string","text":"文字","required":true},
+    "task.resolvedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "task.revision": {"type":"integer","text":"整数","required":true},
+    "task.status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"text":"`open` `in_progress` `resolved` `rejected`","required":true},
+    "task.title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["撮った画面はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","revision_task_not_found":"この指摘は見つかりません。"},
+   "parts": ["revision-head","revision-shots"]
+  },
+  {
+   "op": "revisions.moves",
+   "level": "read",
+   "about": "指摘のうち、部品を動かす物。動かす前と後、シーンに反映できるか",
+   "route": "GET /api/projects/:project/revision-tasks/:id",
+   "planned": {"route":"GET /api/projects/:project/revision-tasks/:id","why":"今の口は、反映できるかを注釈の番号を名前にした組で返し、差も画面が計算している。並びにして返す。"},
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "canApply": {"type":"boolean","text":"真偽","required":true},
+    "items[].annotation": {"type":"string","text":"文字","required":true},
+    "items[].appliedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "items[].difference": {"type":"string","text":"文字","required":true},
+    "items[].from": {"type":"string","text":"文字","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "items[].sceneRevision": {"type":["integer","null"],"text":"整数 (空あり)","required":true},
+    "items[].state": {"type":"string","enum":["ready","applied","blocked"],"text":"`ready` `applied` `blocked`","required":true},
+    "items[].to": {"type":"string","text":"文字","required":true},
+    "items[].why": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "revision": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["部品を動かす指摘はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","revision_task_not_found":"この指摘は見つかりません。"},
+   "parts": ["revision-moves"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "revisions.update",
+   "level": "write",
+   "about": "指摘の状態、担当、外の番号、対応の覚えを変える",
+   "route": "PATCH /api/projects/:project/revision-tasks/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.task.revision}"]},
+    "status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"required":false,"from":["in_progress","resolved","rejected","open"]},
+    "assignee": {"type":["string","null"],"required":false,"from":["入力欄「担当」"]},
+    "externalRef": {"type":["string","null"],"required":false,"from":["入力欄「外の番号」"]},
+    "resolutionNote": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「対応の覚え」"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "revision_task_not_found": "この指摘は見つかりません。",
+    "revision_task_revision_conflict": "ほかの人が先にこの指摘を変えました。新しい中身を確かめてください。",
+    "revision_task_invalid_transition": "今の状態からは、その状態にできません。"
+   },
+   "parts": ["revision-head"]
+  },
+  {
+   "op": "revisions.erase",
+   "level": "human",
+   "about": "撮った画面の画像を消す。指摘の文は残る",
+   "route": "DELETE /api/projects/:project/revision-tasks/:id/images/:shot",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "shot": {"type":"string","maxLength":64,"required":true,"from":["{shotId}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","revision_task_not_found":"この指摘は見つかりません。","revision_task_image_not_found":"この画像は見つかりません。"},
+   "parts": ["revision-shots"]
+  },
+  {
+   "op": "revisions.apply",
+   "level": "human",
+   "about": "指摘で動かした先を、シーンの部品の位置にする",
+   "route": "POST /api/projects/:project/revision-tasks/:id/annotations/:annotation/apply-to-scene",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "annotation": {"type":"string","maxLength":64,"required":true,"from":["{annotation}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.moves.revision}"]},
+    "expectedSceneRevision": {"type":"integer","required":true,"from":["{sceneRevision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "revision_task_not_found": "この指摘は見つかりません。",
+    "revision_annotation_not_found": "この注釈は見つかりません。",
+    "revision_annotation_not_layout": "部品を動かす指摘ではありません。",
+    "revision_layout_not_linked": "シーンの部品と結び付いていません。",
+    "revision_layout_aspect_mismatch": "撮った画面とシーンの縦横の比が違います。",
+    "revision_layout_already_applied": "もうシーンに反映しています。",
+    "revision_task_revision_conflict": "ほかの人が先にこの指摘を変えました。新しい中身を確かめてください。",
+    "scene_revision_conflict": "シーンが先に変わりました。読み直してください。",
+    "invalid_scene": "動かした後のシーンが、保存の決まりに合いません。"
+   },
+   "parts": ["revision-moves"]
+  }
+ ],
+ "links": ["#revisions"]
+}

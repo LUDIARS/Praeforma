@@ -1,0 +1,147 @@
+{
+  "fragments.add": {
+    "level": "write",
+    "about": "断片を 1 つ残す",
+    "route": "POST /api/projects/:project/spec-fragments",
+    "why": "今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。",
+    "input": { "project": "text:40", "content": "text:20000" },
+    "output": { "fragment": { "id": "text" } },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_fragment", "fragment_event_conflict"]
+  },
+  "specs.measure": {
+    "level": "write",
+    "about": "仕様に、数で測る物を足す",
+    "route": "PATCH /api/projects/:project/specs/:id",
+    "why": "今の口は、計測の並びを丸ごと入れ替える。画面が前の並びに足して送っている。1 件ずつ足す操作にする。",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "prev_version": "integer",
+      "subject?": "text:200",
+      "metric": "text:200",
+      "unit": "text:50",
+      "method?": "text:2000",
+      "period?": "text:200",
+      "target?": "text:2000",
+      "observedValue?": "number",
+      "observedUnit?": "text:50",
+      "observedAt?": "text:40",
+      "observedRef?": "text:500"
+    },
+    "output": { "spec": { "id": "text", "version": "integer" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "not_found", "version_conflict"],
+    "note": "実測は、値と根拠がそろった時だけ残す。"
+  },
+  "specs.contract": {
+    "level": "write",
+    "about": "仕様に、条件と報酬を足す",
+    "route": "PATCH /api/projects/:project/specs/:id",
+    "why": "計測と同じ。契約の並びを、画面が組み立て直している。",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "prev_version": "integer",
+      "subject?": "text:200",
+      "condition?": "text:2000",
+      "judgement?": "text:2000",
+      "rewardContent?": "text:500",
+      "amount?": "number",
+      "rewardUnit?": "text:50",
+      "grantTiming?": "text:500",
+      "exceptions?": "text:2000"
+    },
+    "output": { "spec": { "id": "text", "version": "integer" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "not_found", "version_conflict"]
+  },
+  "specs.untie": {
+    "level": "write",
+    "about": "仕様から、計測か契約を 1 つ外す",
+    "route": "PATCH /api/projects/:project/specs/:id",
+    "why": "今は、外した後の並びを画面が作って送っている。",
+    "input": { "project": "text:40", "id": "text:40", "prev_version": "integer", "kind": "=measurement|contract", "term": "text:64" },
+    "output": { "spec": { "id": "text", "version": "integer" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "not_found", "version_conflict"]
+  },
+  "rebuilds.review": {
+    "level": "read",
+    "about": "スプリントの体系化の案を、変更ごとの採否と一緒に読む",
+    "route": "GET /api/projects/:project/spec-versions/reconstructions/:id",
+    "why": "今の口は、案と資料を別々に返し、何番目の変更かも、どれを採らないと決めたかも持たない。選んだ物は画面のメモリにだけある。",
+    "input": { "project": "text:40", "sprintId": "text:40" },
+    "output": {
+      "proposal": {
+        "?": true,
+        "id": "text",
+        "next_version": "text",
+        "accepted": "integer",
+        "declined": "integer",
+        "changes": [
+          {
+            "index": "integer",
+            "isNew": "flag",
+            "title": "text",
+            "description": "text",
+            "domain": "text?",
+            "before": "text?",
+            "rationale": "text",
+            "declined": "flag",
+            "reason": "text",
+            "fragments": [{ "id": "text", "content": "text" }]
+          }
+        ],
+        "deferred": [{ "fragmentId": "text", "content": "text", "reason": "text" }],
+        "rejected": [{ "fragmentId": "text", "content": "text", "reason": "text" }]
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "sprint_not_found"]
+  },
+  "rebuilds.mark": {
+    "level": "write",
+    "about": "体系化の案の変更 1 つを、採らない事にするか、採る事へ戻す",
+    "route": "POST /api/projects/:project/spec-versions/reconstructions/:id/marks",
+    "why": "上と同じ。採否を案の側に持たせる。",
+    "input": { "project": "text:40", "id": "text:40", "index": "integer", "declined": "flag", "reason?": "text:2000" },
+    "output": { "id": "text" },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "reconstruction_not_found", "reconstruction_already_confirmed", "invalid_reconstruction_decision"],
+    "note": "採らない時は理由が要る。"
+  },
+  "rebuilds.apply": {
+    "level": "human",
+    "about": "採否を決めた体系化の案を、仕様へ反映する",
+    "route": "POST /api/projects/:project/spec-versions/reconstructions/:id/decide",
+    "why": "今の口 (decide) は、採らない変更の番号と理由の並びを受ける。画面が並びを作らなくて済むように、印を付けた案の番号だけを受ける。",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": { "version": "text" },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "reconstruction_not_found",
+      "reconstruction_already_confirmed",
+      "reconstruction_source_changed",
+      "reconstruction_no_changes",
+      "spec_version_conflict"
+    ]
+  },
+  "specs.adopt": {
+    "level": "write",
+    "about": "AI が提案した仕様を登録する。番号はサービスが付ける",
+    "route": "POST /api/projects/:project/specs",
+    "why": "今は、番号を画面が乱数で作り、確かめる条件の形も画面が直して送っている。",
+    "input": {
+      "project": "text:40",
+      "target_kind": "=domain|scene",
+      "target_id": "text",
+      "domain?": "text",
+      "title": "text:200",
+      "description?": "text:20000",
+      "priority?": "=must|should|could|wont",
+      "category?": "=behavior|appearance|data|interaction",
+      "preconditions?": ["text"],
+      "postconditions?": ["text"],
+      "acceptance?": [{ "text": "text", "level": "text", "kind": "text", "expression?": "text?" }]
+    },
+    "output": { "spec": { "id": "text", "code": "text" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "domain_required", "domain_not_available"]
+  }
+}

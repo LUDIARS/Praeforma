@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sheet",
+  "title": "企画概要書の中身",
+  "needs": [{ "part": "sheet-body", "why": "企画の中身が 1 枚で伝わるかを、紙面で確かめる" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "sheet-progress", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "sheet-body",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": { "version": { "go": "sheet-old", "with": { "project": "{$state.project}", "id": "{$state.id}", "rv": "{$event.rv}" } } }
+    },
+    {
+      "type": "fold",
+      "title": "作り直す、消す",
+      "body": [
+        {
+          "type": "part",
+          "part": "sheet-desk",
+          "with": { "project": "{$state.project}", "id": "{$state.id}" },
+          "on": { "gone": { "go": "sheets", "with": { "project": "{$state.project}" } } }
+        }
+      ]
+    },
+    { "type": "link", "label": "印刷する、ファイルに残す (今までの画面)", "screen": "/projects/{$state.project}?tab=concept-sheets&sheet={$state.id}" },
+    { "type": "link", "label": "企画概要書の一覧へ戻る", "go": "sheets", "with": { "project": "{$state.project}" } }
+  ]
+}

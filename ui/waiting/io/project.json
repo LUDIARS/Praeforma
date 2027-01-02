@@ -1,0 +1,107 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "project",
+ "title": "ダッシュボード",
+ "address": "#project",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"waiting","why":"今、手を付ける物があるかを先に知る"},{"part":"events","why":"最近だれが何を変えたかを追う"}],
+ "parts": ["events","project-head","waiting"],
+ "reads": [
+  {
+   "op": "projects.show",
+   "level": "read",
+   "about": "プロジェクト 1 つ",
+   "route": "GET /api/projects/:project",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"project.description":{"type":["string","null"],"text":"文字 (空あり)","required":true},"project.name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["project-head"]
+  },
+  {
+   "op": "todos.fragments",
+   "level": "read",
+   "about": "まだ体系に入れていない断片の数",
+   "route": "GET /api/projects/:project/spec-fragments/cleanup-todo",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"canReconstruct":{"type":"boolean","text":"真偽","required":true},"pendingCount":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["waiting"]
+  },
+  {
+   "op": "revisions.list",
+   "level": "read",
+   "about": "動いている画面から送られた指摘。新しい順",
+   "route": "GET /api/projects/:project/revision-tasks",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"required":false,"from":["open"]},
+    "limit": {"type":"integer","required":false,"from":["1"]}
+   },
+   "output": {"counts.open":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_status": "状態の値が正しくありません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["waiting"]
+  },
+  {
+   "op": "events.list",
+   "level": "read",
+   "about": "最近の出来事。新しい順",
+   "route": "GET /api/projects/:project/events",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].actor": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].detail": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["fragment","systematize","scene","transition","spec","actor"],"text":"`fragment` `systematize` `scene` `transition` `spec` `actor`","required":true},
+    "items[].target.id": {"type":"string","text":"文字","required":false},
+    "items[].target.kind": {"type":"string","enum":["fragment","spec","layout","transition","object"],"text":"`fragment` `spec` `layout` `transition` `object`","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["まだ出来事はありません。断片を足すと、ここに出ます。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。"},
+   "parts": ["events"]
+  }
+ ],
+ "acts": [],
+ "links": [
+  "#about",
+  "#actors",
+  "#aim",
+  "#constraints",
+  "#data",
+  "#domains",
+  "#exports",
+  "#flow",
+  "#fragments",
+  "#handoff",
+  "#layouts",
+  "#manuals",
+  "#map",
+  "#review",
+  "#revisions",
+  "#scenarios",
+  "#sheets",
+  "#spec-book",
+  "#spec-map",
+  "#sprints",
+  "#studio",
+  "#talk",
+  "#versions",
+  "#visuals",
+  "/projects/{$props.project}/layouts/{target.id}"
+ ]
+}

@@ -1,0 +1,28 @@
+{
+  "revisions.moves": {
+    "level": "read",
+    "about": "指摘のうち、部品を動かす物。動かす前と後、シーンに反映できるか",
+    "route": "GET /api/projects/:project/revision-tasks/:id",
+    "why": "今の口は、反映できるかを注釈の番号を名前にした組で返し、差も画面が計算している。並びにして返す。",
+    "input": { "project": "text:40", "id": "text:40" },
+    "output": {
+      "revision": "integer",
+      "canApply": "flag",
+      "items": [
+        {
+          "annotation": "text",
+          "shot": "text",
+          "label": "text",
+          "from": "text",
+          "to": "text",
+          "difference": "text",
+          "state": "=ready|applied|blocked",
+          "why": "text?",
+          "sceneRevision": "integer?",
+          "appliedAt": "iso?"
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "revision_task_not_found"]
+  }
+}

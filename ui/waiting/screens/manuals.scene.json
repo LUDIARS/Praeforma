@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "manuals",
+  "title": "説明書",
+  "about": "仕様と実装の資料から作る、使う人のための説明書です。",
+  "needs": [{ "part": "manual-list", "why": "機能の使い方を、ふつうの言葉の説明書で読む" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "manual-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "manual", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    {
+      "type": "part",
+      "part": "manual-new",
+      "with": { "project": "{$state.project}" },
+      "on": { "made": { "go": "manual", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

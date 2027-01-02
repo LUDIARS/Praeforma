@@ -1,0 +1,166 @@
+{
+  "projects.find": {
+    "level": "read",
+    "about": "見てよいプロジェクトを、言葉とチームで探す。git の更新が新しい順",
+    "route": "GET /api/projects",
+    "at": "../native/src/pf/routes/read_core.cpp",
+    "input": { "q?": "text:200", "team?": "text:200", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "name": "text",
+          "description": "text?",
+          "orgId": "text",
+          "ownerUserId": "text",
+          "platforms": ["text"],
+          "anatomiaRepo": "text?",
+          "createdAt": "iso",
+          "updatedAt": "iso",
+          "gitUpdatedAt": "iso?"
+        }
+      ],
+      "total": "integer",
+      "teams": ["text"],
+      "limit": "integer",
+      "offset": "integer"
+    },
+    "errors": ["db_unavailable", "role_required", "invalid_limit", "invalid_offset"]
+  },
+  "projects.show": {
+    "level": "read",
+    "about": "プロジェクト 1 つ",
+    "route": "GET /api/projects/:project",
+    "at": "../native/src/pf/routes/read_core.cpp",
+    "find": "/api/projects",
+    "input": { "project": "text:40" },
+    "output": {
+      "project": {
+        "id": "text",
+        "name": "text",
+        "description": "text?",
+        "orgId": "text",
+        "ownerUserId": "text",
+        "platforms": ["text"],
+        "anatomiaRepo": "text?",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "not_found"]
+  },
+  "projects.create": {
+    "level": "write",
+    "about": "プロジェクトを作る。作った人がオーナーになる",
+    "route": "POST /api/projects",
+    "at": "../native/src/pf/areas/a01_auth_projects/projects.cpp",
+    "input": { "name": "text:200", "description?": "text:2000", "org_id": "text", "platforms?": ["text"] },
+    "output": {
+      "project": {
+        "id": "text",
+        "name": "text",
+        "description": "text?",
+        "orgId": "text",
+        "ownerUserId": "text",
+        "platforms": ["text"],
+        "anatomiaRepo": "text?",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body"]
+  },
+  "projects.repo": {
+    "level": "human",
+    "about": "プロジェクトにつなぐ、コード解析のリポを決める",
+    "route": "PATCH /api/projects/:project",
+    "at": "../native/src/pf/areas/a01_auth_projects/projects.cpp",
+    "find": "anatomia_repo",
+    "input": { "project": "text:40", "anatomia_repo?": "text?" },
+    "output": {
+      "project": {
+        "id": "text",
+        "name": "text",
+        "description": "text?",
+        "orgId": "text",
+        "ownerUserId": "text",
+        "platforms": ["text"],
+        "anatomiaRepo": "text?",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["db_unavailable", "role_required", "bad_body"],
+    "note": "同じ口で、名前、説明、動く所、初めのシーンも変えられる。今の画面で変えるのはリポだけ。"
+  },
+  "members.list": {
+    "level": "read",
+    "about": "メンバーと役割",
+    "route": "GET /api/projects/:project/members",
+    "at": "../native/src/pf/routes/read_core.cpp",
+    "input": { "project": "text:40" },
+    "output": { "items": [{ "id": "text", "userId": "text", "role": "=owner|planner|designer|programmer|reviewer|viewer", "displayName": "text?", "joinedAt": "iso" }] },
+    "errors": ["db_unavailable", "role_required"]
+  },
+  "events.list": {
+    "level": "read",
+    "about": "最近の出来事。新しい順",
+    "route": "GET /api/projects/:project/events",
+    "at": "../native/src/pf/areas/a08_management/project_events.cpp",
+    "input": { "project": "text:40", "limit?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "kind": "=fragment|systematize|scene|transition|spec|actor",
+          "at": "iso",
+          "title": "text",
+          "detail": "text?",
+          "actor": "text?",
+          "target": { "?": true, "kind": "=fragment|spec|layout|transition|object", "id": "text" }
+        }
+      ],
+      "limit": "integer"
+    },
+    "errors": ["db_unavailable", "role_required", "invalid_limit"]
+  },
+  "todos.domains": {
+    "level": "read",
+    "about": "コアドメインとビジネスドメインのつながりで、まだ決めていない所",
+    "route": "GET /api/projects/:project/ux-design/definition-todos",
+    "at": "../native/src/pf/routes/definition_todos.cpp",
+    "input": { "project": "text:40" },
+    "output": { "items": [{ "ref": "text", "kind": "=missing-core|unclassified-domain|unlinked-business|empty-core", "name": "text", "domainId": "text?", "evidence": "text" }] },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "todos.fragments": {
+    "level": "read",
+    "about": "まだ体系に入れていない断片の数",
+    "route": "GET /api/projects/:project/spec-fragments/cleanup-todo",
+    "at": "../native/src/pf/routes/fragment_core.cpp",
+    "input": { "project": "text:40" },
+    "output": { "pendingCount": "integer", "canReconstruct": "flag" },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "branches.list": {
+    "level": "read",
+    "about": "各ブランチにある設計データの写しと、いまの設計データの違い",
+    "route": "GET /api/projects/:project/branch-snapshot/branches",
+    "at": "../native/src/pf/areas/a10_acceptance_events/branch_snapshot.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "repoDir": "text",
+      "items": [
+        {
+          "name": "text",
+          "commit": "text",
+          "updatedAt": "iso",
+          "state": "=none|invalid|same|differs",
+          "branchSpecVersion": "text?",
+          "files": [{ "path": "text", "status": "=same|changed|missing_in_branch|only_in_branch" }]
+        }
+      ]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "repo_dir_not_found"]
+  }
+}

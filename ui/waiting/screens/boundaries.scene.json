@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "boundaries",
+  "title": "コアドメインの境界",
+  "about": "AI の案を、人が採用、却下、分割、統合します。",
+  "needs": [{ "part": "boundary-list", "why": "企画の核をどこで区切るかを、AI の案を見て人が決める" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "boundary-list",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": { "edit": { "go": "boundary", "with": { "project": "{$state.project}", "scenario": "{$state.id}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "シナリオへ戻る", "go": "scenario", "with": { "project": "{$state.project}", "id": "{$state.id}" } }
+  ]
+}

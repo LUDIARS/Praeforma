@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "all-sheets",
+  "title": "企画概要書の一覧",
+  "about": "全部のプロジェクトの、一番新しい版です。",
+  "needs": [{ "part": "all-sheets-list", "why": "どのプロジェクトがどんな企画かを、1 枚ずつ見比べる" }],
+  "body": [{ "type": "part", "part": "all-sheets-list", "on": { "open": { "go": "sheet", "with": { "project": "{$event.project}", "id": "{$event.id}" } } } }]
+}

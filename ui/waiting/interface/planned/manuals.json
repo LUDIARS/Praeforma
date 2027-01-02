@@ -1,0 +1,40 @@
+{
+  "manuals.make": {
+    "level": "human",
+    "about": "資料から、説明書の案を AI に作らせる。出している説明書は変わらない",
+    "route": "POST /api/projects/:project/manuals/generate",
+    "why": "今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。",
+    "input": { "project": "text:40", "id?": "text:40", "expectedRevision?": "integer", "spec": "text", "reference": "text:300", "version": "text:200", "content": "text:80000" },
+    "output": { "id": "text" },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "invalid_manual_source",
+      "manual_spec_not_found",
+      "manual_source_too_large",
+      "manual_insufficient_material",
+      "manual_quality_check_failed",
+      "manual_source_changed",
+      "manual_revision_conflict"
+    ]
+  },
+  "manuals.revise": {
+    "level": "write",
+    "about": "説明書の文を 1 か所だけ直す。直した物は案になる",
+    "route": "PUT /api/projects/:project/manuals/:id",
+    "why": "今の口は、説明書の全体を 1 度に受ける。画面が組み立てている。",
+    "input": {
+      "project": "text:40",
+      "id": "text:40",
+      "expectedRevision": "integer",
+      "place": "=title|purpose|section|caption|step",
+      "index?": "integer",
+      "heading?": "text:100",
+      "text": "text:1200"
+    },
+    "output": { "manual": { "id": "text" } },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "invalid_manual_document", "manual_not_found", "manual_revision_conflict"],
+    "note": "説明と図の段を足す、消す、条件を足す事は、今までの画面で行う。"
+  }
+}

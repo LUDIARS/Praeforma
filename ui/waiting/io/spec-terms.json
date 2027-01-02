@@ -1,0 +1,147 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "spec-terms",
+ "title": "仕様の計測と契約",
+ "address": "#spec-terms",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"spec-body","why":"仕様の本文と条件を読む"},{"part":"spec-measures","why":"何で測り、何を満たせば報酬になるかを決める"}],
+ "parts": ["spec-body","spec-measures"],
+ "reads": [
+  {
+   "op": "specs.read",
+   "level": "read",
+   "about": "仕様 1 件の計測、契約と、決まっていない所",
+   "route": "GET /api/projects/:project/specs/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "spec.category": {"type":"string","enum":["behavior","appearance","data","interaction"],"text":"`behavior` `appearance` `data` `interaction`","required":true},
+    "spec.code": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].condition": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].exceptions": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].grantTiming": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].id": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].judgement": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].reward.amount": {"type":["number","null"],"text":"数 (空あり)","required":true},
+    "spec.contracts[].reward.content": {"type":"string","text":"文字","required":true},
+    "spec.contracts[].reward.unit": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "spec.contracts[].subject": {"type":"string","text":"文字","required":true},
+    "spec.description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "spec.id": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].id": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].method": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].metric": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].observed": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "spec.measurements[].observed.ref": {"type":"string","text":"文字","required":false},
+    "spec.measurements[].observed.unit": {"type":"string","text":"文字","required":false},
+    "spec.measurements[].observed.value": {"type":"number","text":"数","required":false},
+    "spec.measurements[].period": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].subject": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].target": {"type":"string","text":"文字","required":true},
+    "spec.measurements[].unit": {"type":"string","text":"文字","required":true},
+    "spec.postconditions": {"type":"array","text":"文字の並び","required":true},
+    "spec.preconditions": {"type":"array","text":"文字の並び","required":true},
+    "spec.priority": {"type":"string","enum":["must","should","could","wont"],"text":"`must` `should` `could` `wont`","required":true},
+    "spec.status": {"type":"string","enum":["draft","review","approved","obsolete"],"text":"`draft` `review` `approved` `obsolete`","required":true},
+    "spec.title": {"type":"string","text":"文字","required":true},
+    "spec.version": {"type":"integer","text":"整数","required":true},
+    "term_issues": {"type":"array","text":"並び","required":true},
+    "term_issues[].message": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["測る物は書いていません。","契約は書いていません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","not_found":"見つかりません。ほかの人が消したかもしれません。"},
+   "parts": ["spec-body","spec-measures"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "specs.untie",
+   "level": "write",
+   "about": "仕様から、計測か契約を 1 つ外す",
+   "route": "PATCH /api/projects/:project/specs/:id",
+   "planned": {"route":"PATCH /api/projects/:project/specs/:id","why":"今は、外した後の並びを画面が作って送っている。"},
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$reads.one.spec.id}"]},
+    "prev_version": {"type":"integer","required":true,"from":["{$reads.one.spec.version}"]},
+    "kind": {"type":"string","enum":["measurement","contract"],"required":true,"from":["measurement","contract"]},
+    "term": {"type":"string","maxLength":64,"required":true,"from":["{id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "not_found": "見つかりません。ほかの人が消したかもしれません。",
+    "version_conflict": "ほかの人が先にこの仕様を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["spec-measures"]
+  },
+  {
+   "op": "specs.measure",
+   "level": "write",
+   "about": "仕様に、数で測る物を足す",
+   "route": "PATCH /api/projects/:project/specs/:id",
+   "planned": {"route":"PATCH /api/projects/:project/specs/:id","why":"今の口は、計測の並びを丸ごと入れ替える。画面が前の並びに足して送っている。1 件ずつ足す操作にする。"},
+   "input": {
+    "metric": {"type":"string","maxLength":200,"required":true,"from":["入力欄「何を測るか」"]},
+    "unit": {"type":"string","maxLength":50,"required":true,"from":["入力欄「単位」"]},
+    "subject": {"type":"string","maxLength":200,"required":false,"from":["入力欄「対象」"]},
+    "method": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「測り方」"]},
+    "period": {"type":"string","maxLength":200,"required":false,"from":["入力欄「期間とまとめ方」"]},
+    "target": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「目標や判定」"]},
+    "observedValue": {"type":"number","required":false,"from":["入力欄「実測の値」"]},
+    "observedUnit": {"type":"string","maxLength":50,"required":false,"from":["入力欄「実測の単位」"]},
+    "observedAt": {"type":"string","maxLength":40,"required":false,"from":["入力欄「測った時」"]},
+    "observedRef": {"type":"string","maxLength":500,"required":false,"from":["入力欄「実測の根拠」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$reads.one.spec.id}"]},
+    "prev_version": {"type":"integer","required":true,"from":["{$reads.one.spec.version}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "not_found": "見つかりません。ほかの人が消したかもしれません。",
+    "version_conflict": "ほかの人が先にこの仕様を変えました。新しい中身を確かめてください。"
+   },
+   "note": "実測は、値と根拠がそろった時だけ残す。",
+   "parts": ["spec-measures"]
+  },
+  {
+   "op": "specs.contract",
+   "level": "write",
+   "about": "仕様に、条件と報酬を足す",
+   "route": "PATCH /api/projects/:project/specs/:id",
+   "planned": {"route":"PATCH /api/projects/:project/specs/:id","why":"計測と同じ。契約の並びを、画面が組み立て直している。"},
+   "input": {
+    "condition": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「成り立つ条件」"]},
+    "subject": {"type":"string","maxLength":200,"required":false,"from":["入力欄「対象」"]},
+    "judgement": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「判定の仕方と根拠」"]},
+    "rewardContent": {"type":"string","maxLength":500,"required":false,"from":["入力欄「報酬の中身」"]},
+    "amount": {"type":"number","required":false,"from":["入力欄「報酬の量」"]},
+    "rewardUnit": {"type":"string","maxLength":50,"required":false,"from":["入力欄「報酬の単位」"]},
+    "grantTiming": {"type":"string","maxLength":500,"required":false,"from":["入力欄「渡す時」"]},
+    "exceptions": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「例外と取り消し」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$reads.one.spec.id}"]},
+    "prev_version": {"type":"integer","required":true,"from":["{$reads.one.spec.version}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "not_found": "見つかりません。ほかの人が消したかもしれません。",
+    "version_conflict": "ほかの人が先にこの仕様を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["spec-measures"]
+  }
+ ],
+ "links": ["#spec-book","/ui/#spec?project={$state.project}&id={$state.id}"]
+}

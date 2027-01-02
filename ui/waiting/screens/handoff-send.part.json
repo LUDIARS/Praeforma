@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "handoff-send",
+  "title": "実装を頼む",
+  "props": { "project": { "type": "text" }, "kind": { "type": "text", "default": "" }, "id": { "type": "text", "default": "" }, "name": { "type": "text", "default": "" } },
+  "words": { "hkind": { "layout": "画面", "transition": "遷移", "spec": "仕様" } },
+  "body": [
+    {
+      "type": "form",
+      "title": "{$props.name|or:選んだ物} の実装を頼む",
+      "fields": [{ "name": "note", "label": "相手に伝える事", "input": "textarea", "max": 4000 }],
+      "submit": {
+        "label": "頼む",
+        "op": "handoff.send",
+        "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" },
+        "confirm": "{$props.kind|words:hkind}「{$props.name}」の実装を、AI の作業として頼みます。作業が始まり、AI の使用量を使います。\n{$input.note}",
+        "done": "頼みました。",
+        "screen": "/projects/{$props.project}/flow"
+      },
+      "when": { "path": "$props.kind", "in": ["layout", "transition", "spec"] }
+    },
+    { "type": "text", "value": "画面か遷移を選ぶと、実装を頼めます。画面と遷移から選んでください。", "tone": "soft", "when": { "path": "$props.kind", "notIn": ["layout", "transition", "spec"] } }
+  ]
+}

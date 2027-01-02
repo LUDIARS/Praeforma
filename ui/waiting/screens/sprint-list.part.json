@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-list",
+  "title": "スプリントの一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "sprints.list", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "stage": { "empty": "断片がまだ無い", "checking": "確かめている", "ready": "体系化できる", "structured": "体系化した" },
+    "stageTone": { "empty": "soft", "checking": "warn", "ready": "good", "structured": "soft" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "スプリントはありません。",
+      "badges": [{ "value": "{stage|words:stage}", "tone": "{stage|words:stageTone}" }],
+      "lines": [{ "value": "{goal}", "when": { "path": "goal", "empty": false } }, "断片 {counts.total} 件のうち、実装済み {counts.implemented}、体系化した {counts.reconstructed}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    {
+      "type": "fold",
+      "title": "新しいスプリント",
+      "body": [
+        {
+          "type": "form",
+          "fields": [{ "name": "title", "label": "名前", "input": "text", "required": true, "max": 200 }, { "name": "goal", "label": "ねらい", "input": "textarea", "max": 2000 }],
+          "submit": { "label": "作る", "op": "sprints.create", "input": { "project": "{$props.project}" }, "done": "作りました。開いて断片を入れてください。" }
+        }
+      ],
+      "when": { "path": "$reads.all.canEdit", "is": true }
+    }
+  ]
+}

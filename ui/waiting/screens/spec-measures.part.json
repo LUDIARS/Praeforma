@@ -1,0 +1,128 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-measures",
+  "title": "計測と契約",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "specs.read", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "body": [
+    { "type": "text", "value": "書き残すだけです。実際に測ったり、報酬を渡したりはしません。", "tone": "soft" },
+    {
+      "type": "section",
+      "title": "まだ決まっていない所",
+      "body": [{ "type": "list", "from": "$reads.one.term_issues", "key": "message", "title": "{message}" }],
+      "when": { "path": "$reads.one.term_issues", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "数で測る物",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.one.spec.measurements",
+          "key": "id",
+          "title": "{metric} ({unit})",
+          "empty": "測る物は書いていません。",
+          "lines": [
+            "対象 {subject|or:この仕様}、方法 {method|or:決めていない}",
+            "期間 {period|or:決めていない}、目標 {target|or:決めていない}",
+            { "value": "実測 {observed.value} {observed.unit} ({observed.ref})", "when": { "path": "observed", "empty": false } },
+            { "value": "まだ測っていない", "when": { "path": "observed", "empty": true } }
+          ],
+          "body": [
+            {
+              "type": "action",
+              "label": "外す",
+              "op": "specs.untie",
+              "input": { "project": "{$props.project}", "id": "{$reads.one.spec.id}", "prev_version": "{$reads.one.spec.version}", "kind": "measurement", "term": "{id}" },
+              "confirm": "「{metric}」を、この仕様から外します。書いた中身は戻せません。",
+              "done": "外しました。",
+              "look": "danger"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "測る物を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "metric", "label": "何を測るか", "input": "text", "required": true, "max": 200 },
+                { "name": "unit", "label": "単位", "input": "text", "required": true, "max": 50 },
+                { "name": "subject", "label": "対象", "input": "text", "max": 200, "hint": "空なら、この仕様です。" },
+                { "name": "method", "label": "測り方", "input": "textarea", "max": 2000 },
+                { "name": "period", "label": "期間とまとめ方", "input": "text", "max": 200 },
+                { "name": "target", "label": "目標や判定", "input": "textarea", "max": 2000 },
+                { "name": "observedValue", "label": "実測の値", "input": "number", "hint": "まだなら空のままにします。" },
+                { "name": "observedUnit", "label": "実測の単位", "input": "text", "max": 50 },
+                { "name": "observedAt", "label": "測った時", "input": "text", "max": 40 },
+                { "name": "observedRef", "label": "実測の根拠", "input": "text", "max": 500, "hint": "値を入れる時は必ず書きます。" }
+              ],
+              "submit": {
+                "label": "足す",
+                "op": "specs.measure",
+                "input": { "project": "{$props.project}", "id": "{$reads.one.spec.id}", "prev_version": "{$reads.one.spec.version}" },
+                "done": "足しました。"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "契約 (条件と報酬)",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.one.spec.contracts",
+          "key": "id",
+          "title": "{condition|or:条件は決めていない}",
+          "empty": "契約は書いていません。",
+          "lines": [
+            "対象 {subject|or:この仕様}、判定 {judgement|or:決めていない}",
+            "報酬 {reward.content|or:決めていない} {reward.amount} {reward.unit}",
+            "渡す時 {grantTiming|or:決めていない}、例外 {exceptions|or:なし}"
+          ],
+          "body": [
+            {
+              "type": "action",
+              "label": "外す",
+              "op": "specs.untie",
+              "input": { "project": "{$props.project}", "id": "{$reads.one.spec.id}", "prev_version": "{$reads.one.spec.version}", "kind": "contract", "term": "{id}" },
+              "confirm": "契約「{condition|or:条件なし}」を、この仕様から外します。書いた中身は戻せません。",
+              "done": "外しました。",
+              "look": "danger"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "契約を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "condition", "label": "成り立つ条件", "input": "textarea", "max": 2000 },
+                { "name": "subject", "label": "対象", "input": "text", "max": 200, "hint": "空なら、この仕様です。" },
+                { "name": "judgement", "label": "判定の仕方と根拠", "input": "textarea", "max": 2000 },
+                { "name": "rewardContent", "label": "報酬の中身", "input": "text", "max": 500 },
+                { "name": "amount", "label": "報酬の量", "input": "number" },
+                { "name": "rewardUnit", "label": "報酬の単位", "input": "text", "max": 50 },
+                { "name": "grantTiming", "label": "渡す時", "input": "text", "max": 500 },
+                { "name": "exceptions", "label": "例外と取り消し", "input": "textarea", "max": 2000 }
+              ],
+              "submit": {
+                "label": "足す",
+                "op": "specs.contract",
+                "input": { "project": "{$props.project}", "id": "{$reads.one.spec.id}", "prev_version": "{$reads.one.spec.version}" },
+                "done": "足しました。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

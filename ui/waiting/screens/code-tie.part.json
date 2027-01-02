@@ -1,0 +1,82 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "code-tie",
+  "title": "コードのドメインとのつながり",
+  "props": { "project": { "type": "text" } },
+  "reads": { "code": { "op": "domains.code", "input": { "project": "{$props.project}" } } },
+  "body": [
+    { "type": "text", "value": "つないでいるコードのリポ: {$reads.code.repo}", "tone": "soft" },
+    {
+      "type": "action",
+      "label": "同じ名前の物を、まとめてつなぐ",
+      "op": "domains.match",
+      "input": { "project": "{$props.project}" },
+      "confirm": "名前が同じドメインを、コード側のドメインへつなぎます。つないだ後に、1 つずつ外せます。",
+      "done": "つなぎました。",
+      "show": [{ "type": "text", "value": "{$result.linked|count} 件をつなぎました。" }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.code.matches",
+      "key": "domain_id",
+      "title": "{name}",
+      "empty": "ドメインがありません。",
+      "badges": [{ "value": "つないだ", "tone": "good", "when": { "path": "linked", "is": true } }, { "value": "まだ", "tone": "warn", "when": { "path": "linked", "is": false } }],
+      "lines": [
+        { "value": "コード側: {anatomia_domain}", "when": { "path": "anatomia_domain", "empty": false } },
+        { "value": "同じ名前: {exact}", "when": [{ "path": "exact", "empty": false }, { "path": "linked", "is": false }] },
+        { "value": "近い名前: {candidates|join}", "when": { "path": "candidates", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "action",
+          "label": "同じ名前につなぐ",
+          "op": "domains.tie",
+          "input": { "project": "{$props.project}", "id": "{domain_id}", "anatomia_domain": "{exact}" },
+          "done": "つなぎました。",
+          "when": [{ "path": "exact", "empty": false }, { "path": "linked", "is": false }]
+        },
+        {
+          "type": "action",
+          "label": "つながりを外す",
+          "op": "domains.tie",
+          "input": { "project": "{$props.project}", "id": "{domain_id}", "anatomia_domain": null },
+          "done": "外しました。",
+          "when": { "path": "linked", "is": true }
+        },
+        {
+          "type": "fold",
+          "title": "選んでつなぐ",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "anatomia_domain",
+                  "label": "コード側のドメイン",
+                  "input": "select",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.code.catalog", "value": "{name}", "label": "{name}" }
+                }
+              ],
+              "submit": { "label": "つなぐ", "op": "domains.tie", "input": { "project": "{$props.project}", "id": "{domain_id}" }, "done": "つなぎました。" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "コードにあるドメイン ({$reads.code.catalog|count})",
+      "body": [
+        {
+          "type": "table",
+          "from": "$reads.code.catalog",
+          "key": "name",
+          "columns": [{ "label": "名前", "value": "{name}" }, { "label": "説明", "value": "{description}" }, { "label": "実装の数", "value": "{implementorCount|number}" }]
+        }
+      ]
+    }
+  ]
+}

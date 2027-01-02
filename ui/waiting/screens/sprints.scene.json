@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sprints",
+  "title": "スプリント",
+  "about": "断片をまとめて実装を確かめ、まとまった物だけを体系へ整理します。",
+  "needs": [{ "part": "sprint-list", "why": "断片のまとまりごとに、実装の進みを見比べる" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "sprint-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "sprint", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "data-sets",
+  "title": "データの集まり",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "data": { "op": "data.show", "input": { "project": "{$props.project}" } } },
+  "words": { "setkind": { "user": "人のデータ", "master": "元になるデータ" }, "rows": { "per_user": "1 人に 1 行", "collection": "何行でも" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.data.snapshot.definition.datasets",
+      "key": "id",
+      "title": "{label??name}",
+      "empty": "データの集まりはまだありません。何を残すかを、項目から決めます。",
+      "badges": [{ "value": "{kind|words:setkind}" }, { "value": "{cardinality|words:rows}" }],
+      "lines": [{ "value": "{purpose}", "when": { "path": "purpose", "empty": false } }, "項目 {fields|count} 個"],
+      "body": [{ "type": "link", "label": "項目を見る、直す", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    {
+      "type": "fold",
+      "title": "データの集まりを足す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "label", "label": "見せる名前", "input": "text", "max": 200 },
+            { "name": "name", "label": "名前 (英数字)", "input": "text", "required": true, "max": 63 },
+            { "name": "purpose", "label": "何のためか", "input": "textarea", "max": 4000 },
+            {
+              "name": "kind",
+              "label": "分類",
+              "input": "select",
+              "required": true,
+              "value": "user",
+              "options": [{ "value": "user", "label": "人のデータ" }, { "value": "master", "label": "元になるデータ" }]
+            },
+            {
+              "name": "cardinality",
+              "label": "行の数",
+              "input": "select",
+              "required": true,
+              "value": "per_user",
+              "options": [{ "value": "per_user", "label": "1 人に 1 行" }, { "value": "collection", "label": "何行でも" }]
+            },
+            { "name": "authority", "label": "だれが正しい値を持つか", "input": "text", "max": 500 }
+          ],
+          "submit": { "label": "足す", "op": "data.sets-save", "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}" }, "done": "足しました。" }
+        }
+      ],
+      "when": { "path": "$reads.data.canEdit", "is": true }
+    }
+  ]
+}

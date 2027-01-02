@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sheet-body",
+  "title": "企画概要書の紙面",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "emits": { "version": ["rv"] },
+  "reads": { "one": { "op": "sheets.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "made": { "create": "作成", "regenerate": "作り直し", "auto": "自動の作り直し", "migrated": "引き継ぎ" } },
+  "body": [
+    { "type": "text", "value": "作った後に、UX の狙いか、仕様か、画像が変わっています。", "tone": "warn", "when": { "path": "$reads.one.sheet.freshness", "is": "outdated" } },
+    { "type": "text", "value": "{$reads.one.sheet.design.title}", "tone": "accent" },
+    {
+      "type": "custom",
+      "draw": "sheet-paper",
+      "with": { "html": "{$reads.one.sheet.design.html}", "images": "{$reads.one.sheet.images}", "title": "{$reads.one.sheet.design.title}" }
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "版", "value": "{$reads.one.sheet.rv} ({$reads.one.sheet.kind|words:made}、{$reads.one.sheet.createdAt|date})" },
+        { "label": "伝える事", "value": "{$reads.one.sheet.design.concept}" },
+        { "label": "選んだ画面", "value": "{$reads.one.sheet.design.scene.label}" },
+        { "label": "選んだ訳", "value": "{$reads.one.sheet.design.scene.reason}" },
+        { "label": "載せた項目", "value": "{$reads.one.sheet.design.sections|join}" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "前の版",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.one.versions",
+          "key": "rv",
+          "title": "版 {rv}",
+          "badges": [{ "value": "{kind|words:made}" }],
+          "lines": ["{createdAt|datetime}"],
+          "body": [{ "type": "link", "label": "この版を見る", "emit": { "event": "version", "with": { "rv": "{rv}" } } }]
+        }
+      ]
+    }
+  ]
+}

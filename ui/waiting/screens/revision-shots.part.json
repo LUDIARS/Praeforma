@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "revision-shots",
+  "title": "撮った画面と指摘",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "one": { "op": "revisions.show", "input": { "project": "{$props.project}", "id": "{$props.id}" } } },
+  "words": { "akind": { "select": "選んだ所", "pen": "赤ペン", "layout": "動かした" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.one.payload.shots",
+      "key": "id",
+      "title": "{scene.name??scene.layoutId??scene.frameId}",
+      "empty": "撮った画面はありません。",
+      "badges": [{ "value": "止めていた", "when": { "path": "paused", "is": true } }],
+      "lines": ["{viewport.width}×{viewport.height}"],
+      "body": [
+        { "type": "custom", "draw": "revision-shot", "with": { "shot": "{$item}", "annotations": "{$reads.one.payload.annotations}", "images": "{$reads.one.images}" } },
+        {
+          "type": "list",
+          "from": "$reads.one.images",
+          "key": "shotId",
+          "title": "",
+          "where": { "path": "shotId", "is": "{$up.id}" },
+          "lines": [{ "value": "画像は {deletedAt|datetime} に消しました。", "when": { "path": "deletedAt", "empty": false } }],
+          "body": [
+            {
+              "type": "action",
+              "label": "この画像を消す",
+              "op": "revisions.erase",
+              "input": { "project": "{$props.project}", "id": "{$props.id}", "shot": "{shotId}" },
+              "confirm": "撮った画面の画像を消します。戻せません。指摘の文は残ります。",
+              "done": "消しました。",
+              "look": "danger",
+              "screen": "/projects/{$props.project}?tab=revision-tasks",
+              "when": [{ "path": "deletedAt", "empty": true }, { "path": "$reads.one.canEdit", "is": true }]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "$reads.one.payload.annotations",
+          "key": "id",
+          "title": "{note|or:文はない}",
+          "where": { "path": "shotId", "is": "{$up.id}" },
+          "badges": [{ "value": "{kind|words:akind}" }],
+          "lines": [{ "value": "対象 {target.label??target.path??target.id}", "when": { "path": "target", "empty": false } }],
+          "body": [{ "type": "fold", "title": "対象の細かい値", "when": { "path": "target.attrs", "empty": false }, "body": [{ "type": "text", "value": "{target.attrs|json}" }] }]
+        }
+      ]
+    }
+  ]
+}

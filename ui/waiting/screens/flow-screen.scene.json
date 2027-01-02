@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "flow-screen",
+  "title": "画面の部品と遷移",
+  "needs": [{ "part": "screen-parts", "why": "画面に置く物と、押した時にどこへ行くかを決める" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "screen-parts",
+      "with": { "project": "{$state.project}", "id": "{$state.id}" },
+      "on": {
+        "talk": { "go": "talk", "with": { "project": "{$state.project}", "kind": "{$event.kind}", "id": "{$event.id}", "name": "{$event.name}" } },
+        "send": { "go": "handoff", "with": { "project": "{$state.project}", "kind": "{$event.kind}", "id": "{$event.id}", "name": "{$event.name}" } }
+      }
+    },
+    { "type": "link", "label": "画面の一覧へ戻る", "go": "flow", "with": { "project": "{$state.project}" } }
+  ]
+}

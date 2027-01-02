@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "data-issues",
+  "title": "確かめる所",
+  "props": { "project": { "type": "text" } },
+  "reads": { "data": { "op": "data.show", "input": { "project": "{$props.project}" } } },
+  "words": { "sev": { "error": "直す", "warning": "確かめる" }, "sevTone": { "error": "bad", "warning": "warn" } },
+  "body": [
+    {
+      "type": "detail",
+      "rows": [{ "label": "設計の版", "value": "{$reads.data.snapshot.revision}" }, { "label": "最後に直した時", "value": "{$reads.data.snapshot.updatedAt|datetime|or:まだ}" }]
+    },
+    { "type": "text", "value": "見るだけの役割です。", "tone": "soft", "when": { "path": "$reads.data.canEdit", "is": false } },
+    {
+      "type": "list",
+      "from": "$reads.data.issues",
+      "key": "path",
+      "title": "{message}",
+      "empty": "直す所は見つかりませんでした。",
+      "badges": [{ "value": "{severity|words:sev}", "tone": "{severity|words:sevTone}" }],
+      "lines": ["{path}"]
+    }
+  ]
+}

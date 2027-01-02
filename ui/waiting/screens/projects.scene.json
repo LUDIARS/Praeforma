@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "projects",
+  "title": "プロジェクト",
+  "about": "企画と仕様を持つプロジェクトです。",
+  "needs": [{ "part": "project-finder", "why": "仕事をするプロジェクトを、名前やチームから見つけて開く" }],
+  "body": [
+    { "type": "part", "part": "project-finder", "on": { "open": { "go": "project", "with": { "project": "{$event.id}" } } } },
+    { "type": "part", "part": "project-new", "on": { "made": { "go": "project", "with": { "project": "{$event.id}" } } } }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "studio-target",
+  "title": "仕様を具体にする",
+  "needs": [{ "part": "studio-suggest", "why": "抜けている仕様を、提案の中から選んで足す" }, { "part": "code-graph", "why": "決めた仕様が、今のコードのどこに関わるかを知る" }],
+  "state": { "project": "", "kind": "domain", "id": "", "name": "" },
+  "body": [
+    { "type": "part", "part": "studio-suggest", "with": { "project": "{$state.project}", "kind": "{$state.kind}", "id": "{$state.id}", "name": "{$state.name}" } },
+    {
+      "type": "section",
+      "title": "関わるコード",
+      "body": [{ "type": "part", "part": "code-graph", "with": { "project": "{$state.project}", "kind": "{$state.kind}", "id": "{$state.id}", "name": "{$state.name}" } }]
+    },
+    { "type": "link", "label": "登録した仕様を見る", "go": "spec-book", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "要件定義へ戻る", "go": "studio", "with": { "project": "{$state.project}" } }
+  ]
+}

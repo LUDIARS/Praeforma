@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "all-sheets-list",
+  "title": "全部の企画概要書",
+  "emits": { "open": ["project", "id"] },
+  "reads": { "all": { "op": "sheets.all" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.failures",
+      "key": "project",
+      "title": "{projectName} は読めませんでした",
+      "when": { "path": "$reads.all.failures", "empty": false },
+      "lines": ["{error}"]
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{catchcopy??title}",
+      "empty": "企画概要書はまだありません。",
+      "badges": [
+        { "value": "版 {rv}" },
+        { "value": "UX などが変わった", "tone": "warn", "when": { "path": "freshness", "is": "outdated" } },
+        { "value": "自動の作り直しは止めている", "when": { "path": "autoUpdate", "is": false } }
+      ],
+      "lines": ["{projectName}、{title}", "{updatedAt|date}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "project": "{project}", "id": "{id}" } } }]
+    }
+  ]
+}

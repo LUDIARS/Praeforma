@@ -1,0 +1,70 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "data",
+ "title": "データ設計",
+ "about": "残すデータの項目、保存先、守り方を決めます。本物のデータは入れません。",
+ "address": "#data",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"data-issues","why":"設計の誤りと、個人の情報の守り忘れに気づく"},{"part":"data-sets","why":"何をどこに残すかを、まとまりごとに決める"}],
+ "parts": ["data-issues","data-sets"],
+ "reads": [
+  {
+   "op": "data.show",
+   "level": "read",
+   "about": "データの設計と、確かめる所",
+   "route": "GET /api/projects/:project/data-design",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "issues[].message": {"type":"string","text":"文字","required":true},
+    "issues[].path": {"type":"string","text":"文字","required":true},
+    "issues[].severity": {"type":"string","enum":["error","warning"],"text":"`error` `warning`","required":true},
+    "snapshot.definition.datasets[].cardinality": {"type":"string","enum":["per_user","collection"],"text":"`per_user` `collection`","required":true},
+    "snapshot.definition.datasets[].fields": {"type":"array","text":"並び","required":true},
+    "snapshot.definition.datasets[].id": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].kind": {"type":"string","enum":["master","user"],"text":"`master` `user`","required":true},
+    "snapshot.definition.datasets[].label": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].name": {"type":"string","text":"文字","required":true},
+    "snapshot.definition.datasets[].purpose": {"type":"string","text":"文字","required":true},
+    "snapshot.revision": {"type":"integer","text":"整数","required":true},
+    "snapshot.updatedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true}
+   },
+   "empty": ["直す所は見つかりませんでした。","データの集まりはまだありません。何を残すかを、項目から決めます。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","data_design_invalid_storage":"残っている設計が読めません。"},
+   "parts": ["data-issues","data-sets"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "data.sets-save",
+   "level": "write",
+   "about": "データの集まりを足すか直す",
+   "route": "PUT /api/projects/:project/data-design",
+   "planned": {"route":"PUT /api/projects/:project/data-design","why":"今の口は、設計の全体を 1 度に入れ替える。画面が組み立て、確かめてから送っている。"},
+   "input": {
+    "label": {"type":"string","maxLength":200,"required":false,"from":["入力欄「見せる名前」"]},
+    "name": {"type":"string","maxLength":63,"required":true,"from":["入力欄「名前 (英数字)」"]},
+    "purpose": {"type":"string","maxLength":4000,"required":false,"from":["入力欄「何のためか」"]},
+    "kind": {"type":"string","enum":["master","user"],"required":true,"from":["入力欄「分類」"]},
+    "cardinality": {"type":"string","enum":["per_user","collection"],"required":true,"from":["入力欄「行の数」"]},
+    "authority": {"type":"string","maxLength":500,"required":false,"from":["入力欄「だれが正しい値を持つか」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.data.snapshot.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_data_design": "設計の値を確かめてください。名前は英小文字、数字、_ だけです。",
+    "data_design_revision_conflict": "ほかの人が先に設計を変えました。新しい中身を確かめてください。",
+    "dataset_not_found": "このデータの集まりは見つかりません。"
+   },
+   "parts": ["data-sets"]
+  }
+ ],
+ "links": ["#data-set","#exports","#project"]
+}

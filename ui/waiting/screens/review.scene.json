@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "review",
+  "title": "仕様確認",
+  "about": "仕様を読んで確かめる画面です。登録と整理は、ほかの画面で行います。",
+  "needs": [
+    { "part": "review-counts", "why": "断片が体系へどれだけ整理されたかを知る" },
+    { "part": "spec-book-list", "why": "今の版の仕様を、分類ごとに読む" },
+    { "part": "fragment-pile", "why": "整理していない断片と、却下した訳を確かめる" }
+  ],
+  "state": { "project": "", "kind": "structured" },
+  "body": [
+    {
+      "type": "part",
+      "part": "review-counts",
+      "with": { "project": "{$state.project}", "now": "{$state.kind}" },
+      "on": { "pick": { "go": "review", "with": { "project": "{$state.project}", "kind": "{$event.kind}" } } }
+    },
+    {
+      "type": "part",
+      "part": "spec-book-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "spec-terms", "with": { "project": "{$state.project}", "id": "{$event.id}" } } },
+      "when": { "path": "$state.kind", "is": "structured" }
+    },
+    {
+      "type": "part",
+      "part": "fragment-pile",
+      "with": { "project": "{$state.project}", "only": "{$state.kind}" },
+      "when": { "path": "$state.kind", "not": "structured" }
+    },
+    { "type": "link", "label": "体系を登録する", "go": "spec-book", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "断片を登録する、直す", "go": "fragments", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

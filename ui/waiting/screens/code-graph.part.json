@@ -1,0 +1,82 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "code-graph",
+  "title": "関わるコード",
+  "props": { "project": { "type": "text" }, "kind": { "type": "text" }, "id": { "type": "text" }, "name": { "type": "text", "default": "" } },
+  "reads": { "graph": { "op": "studio.graph", "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" } } },
+  "words": {
+    "ntype": { "symbol": "関数や型", "file": "ファイル", "domain": "ドメイン", "spec": "仕様", "external": "外の物" },
+    "nstatus": { "linked": "関わる", "candidate": "候補", "dismissed": "外した" },
+    "nstatusTone": { "linked": "good", "candidate": "warn", "dismissed": "soft" },
+    "rel": { "calls": "呼ぶ", "depends": "頼る", "implements": "実装する", "related": "関わる" }
+  },
+  "body": [
+    {
+      "type": "form",
+      "title": "コードを探す",
+      "fields": [{ "name": "query", "label": "探す言葉", "input": "text", "max": 2000, "hint": "空なら、名前で探します。" }],
+      "submit": {
+        "label": "探す",
+        "op": "studio.search",
+        "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" },
+        "confirm": "「{$props.name}」に関わるコードを探します。前に見つけた候補は、新しい結果に入れ替わります。",
+        "done": "探しました。",
+        "screen": "/projects/{$props.project}/studio"
+      }
+    },
+    { "type": "text", "value": "前に探した結果: {$reads.graph.latest_run.summary|or:まとめは無い}", "tone": "soft", "when": { "path": "$reads.graph.latest_run", "empty": false } },
+    { "type": "custom", "draw": "code-graph", "with": { "nodes": "{$reads.graph.nodes}", "edges": "{$reads.graph.edges}" } },
+    {
+      "type": "list",
+      "from": "$reads.graph.nodes",
+      "key": "id",
+      "title": "{label}",
+      "empty": "まだ見つけていません。",
+      "sort": [{ "by": "status", "order": ["candidate", "linked", "dismissed"] }],
+      "badges": [{ "value": "{status|words:nstatus}", "tone": "{status|words:nstatusTone}" }, { "value": "{node_type|words:ntype}" }],
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.graph.edges",
+          "key": "id",
+          "title": "{relation|words:rel}",
+          "empty": "ここからのつながりはありません。",
+          "where": { "path": "from_node", "is": "{$up.id}" },
+          "body": [{ "type": "list", "from": "$reads.graph.nodes", "key": "id", "title": "{label}", "where": { "path": "id", "is": "{$up.to_node}" } }]
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "関わる物にする",
+              "op": "studio.mark",
+              "input": { "project": "{$props.project}", "id": "{id}", "status": "linked" },
+              "done": "関わる物にしました。",
+              "when": { "path": "status", "not": "linked" }
+            },
+            {
+              "type": "action",
+              "label": "外す",
+              "op": "studio.mark",
+              "input": { "project": "{$props.project}", "id": "{id}", "status": "dismissed" },
+              "done": "外しました。",
+              "when": { "path": "status", "not": "dismissed" }
+            },
+            {
+              "type": "action",
+              "label": "図から消す",
+              "op": "studio.forget",
+              "input": { "project": "{$props.project}", "id": "{id}" },
+              "confirm": "「{label}」を図から消します。つながりも消えます。コードは変わりません。",
+              "done": "消しました。",
+              "look": "danger",
+              "screen": "/projects/{$props.project}/studio"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

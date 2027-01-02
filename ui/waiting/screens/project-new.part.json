@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-new",
+  "title": "プロジェクトを作る",
+  "emits": { "made": ["id"] },
+  "body": [
+    {
+      "type": "fold",
+      "title": "新しいプロジェクト",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "プロジェクトの名前", "input": "text", "required": true, "max": 200 },
+            { "name": "org_id", "label": "チームの番号", "input": "text", "required": true, "hint": "組織の番号です。個人用は local。" }
+          ],
+          "submit": {
+            "label": "作る",
+            "op": "projects.create",
+            "input": { "platforms": ["web", "unity"] },
+            "done": "作りました。一覧に出ます。",
+            "emit": { "event": "made", "with": { "id": "{$result.project.id}" } }
+          }
+        }
+      ]
+    }
+  ]
+}

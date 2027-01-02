@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spec-book",
+  "title": "体系",
+  "about": "番号とドメインを付けて管理する仕様です。",
+  "needs": [{ "part": "spec-new", "why": "決まった仕様を、ドメインを付けて体系に加える" }, { "part": "spec-book-list", "why": "登録した仕様を分類ごとに見渡す" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "spec-new", "with": { "project": "{$state.project}" } },
+    {
+      "type": "part",
+      "part": "spec-book-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "spec-terms", "with": { "project": "{$state.project}", "id": "{$event.id}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

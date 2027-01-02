@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "fragment-new",
+  "title": "断片を残す",
+  "props": { "project": { "type": "text" } },
+  "body": [
+    { "type": "text", "value": "指示や思いつきを、そのまま残せます。数の目標、測り方、条件、報酬も自由に書けます。", "tone": "soft" },
+    {
+      "type": "form",
+      "fields": [{ "name": "content", "label": "断片", "input": "textarea", "required": true, "max": 20000 }],
+      "submit": { "label": "残す", "op": "fragments.add", "input": { "project": "{$props.project}" }, "done": "残しました。" }
+    }
+  ]
+}

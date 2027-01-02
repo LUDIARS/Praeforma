@@ -1,0 +1,57 @@
+{
+  "notion.show": {
+    "level": "read",
+    "about": "Notion のタスクボードとの同期の設定と、前の結果",
+    "route": "GET /api/projects/:project/notion-sync",
+    "at": "../native/src/pf/areas/a04_notion_sync/area.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "config": { "?": true, "dataSourceId": "text", "team": "text", "autoSync": "flag" },
+      "tokenConfigured": "flag",
+      "periodicEnabled": "flag",
+      "lastStatus": "text",
+      "lastRunAt": "iso?",
+      "retryAt": "iso?",
+      "uncertain": [{ "kind": "=spec|sprint|disposition", "entityId": "text", "sourceUrl": "text?", "pageId": "text?" }]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found", "spec_version_conflict"],
+    "note": "オーナーとプランナーだけが読める。"
+  },
+  "notion.save": {
+    "level": "human",
+    "about": "同期する相手のボードとチームを決める",
+    "route": "PUT /api/projects/:project/notion-sync",
+    "at": "../native/src/pf/areas/a04_notion_sync/area.cpp",
+    "input": { "project": "text:40", "dataSourceId": "text", "team": "text:100", "autoSync": "flag" },
+    "output": {
+      "config": { "?": true, "dataSourceId": "text", "team": "text", "autoSync": "flag" },
+      "tokenConfigured": "flag",
+      "periodicEnabled": "flag",
+      "lastStatus": "text",
+      "lastRunAt": "iso?",
+      "retryAt": "iso?",
+      "uncertain": [{ "kind": "=spec|sprint|disposition", "entityId": "text", "sourceUrl": "text?", "pageId": "text?" }]
+    },
+    "errors": ["db_unavailable", "role_required", "invalid_notion_settings", "notion_board_team_in_use", "project_not_found"]
+  },
+  "notion.run": {
+    "level": "human",
+    "about": "Notion との同期を今すぐ行う。Notion に書き込む",
+    "route": "POST /api/projects/:project/notion-sync/run",
+    "at": "../native/src/pf/areas/a04_notion_sync/area.cpp",
+    "input": { "project": "text:40" },
+    "output": { "?": true, "imported": "integer", "published": "integer", "reported": "integer", "held": "integer", "rejectedStatus": "integer?" },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "notion_board_unconfigured",
+      "notion_token_unconfigured",
+      "notion_sync_busy",
+      "notion_rate_limited",
+      "notion_rejected",
+      "notion_outcome_uncertain",
+      "notion_sync_failed",
+      "project_not_found"
+    ]
+  }
+}

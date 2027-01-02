@@ -1,0 +1,101 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "studio",
+ "title": "要件定義",
+ "about": "ドメインかシーンを選び、AI の助けで仕様を具体にし、関わるコードまでたどります。",
+ "address": "#studio",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"studio-start","why":"仕様を決める相手を選ぶ、無ければ作る"}],
+ "parts": ["studio-ingest","studio-start"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"items[].definitionValue":{"type":"string","text":"文字","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": ["ドメインはまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["studio-start"]
+  },
+  {
+   "op": "layouts.list",
+   "level": "read",
+   "about": "登録したシーン",
+   "route": "GET /api/projects/:project/layouts",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": ["シーンはまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。"},
+   "parts": ["studio-start"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.create",
+   "level": "write",
+   "about": "ドメインを登録する",
+   "route": "POST /api/projects/:project/domains",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「ドメインの名前」","{name}"]},
+    "description": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」","{description}"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {"domain.id":{"type":"string","text":"文字","required":true},"domain.name":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "domain_required": "ドメインを 1 つ以上選んでください。",
+    "domain_not_available": "選んだドメインは、もう使えません。",
+    "domain_name_exists": "同じ名前のドメインがあります。"
+   },
+   "parts": ["studio-ingest","studio-start"]
+  },
+  {
+   "op": "layouts.create",
+   "level": "write",
+   "about": "シーンを登録する。解析で見つけた候補から登録する時は、その番号も渡す",
+   "route": "POST /api/projects/:project/layouts",
+   "input": {"name":{"type":"string","maxLength":200,"required":true,"from":["入力欄「シーンの名前」","{name}"]},"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": false,
+   "output": {"layout.id":{"type":"string","text":"文字","required":true},"layout.name":{"type":"string","text":"文字","required":true}},
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","bad_body":"書いた中身を確かめてください。足りない所か、長すぎる所があります。","anatomia_scene_already_registered":"このシーンは、もう登録されています。"},
+   "parts": ["studio-ingest","studio-start"]
+  },
+  {
+   "op": "studio.ingest",
+   "level": "human",
+   "about": "資料の文から、ドメインとシーンの下書きを AI に作らせる。まだ登録はしない",
+   "route": "POST /api/projects/:project/studio/ingest",
+   "input": {
+    "material": {"type":"string","maxLength":50000,"required":true,"from":["入力欄「資料の文」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["spec-doc","screen-list","anatomia-result","other"],"required":false,"from":["spec-doc"]}
+   },
+   "confirm": true,
+   "output": {
+    "proposal.domains[].description": {"type":"string","text":"文字","required":true},
+    "proposal.domains[].name": {"type":"string","text":"文字","required":true},
+    "proposal.scenes[].description": {"type":"string","text":"文字","required":true},
+    "proposal.scenes[].name": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "llm_unavailable": "AI を呼べませんでした。",
+    "llm_failed": "AI が途中で止まりました。",
+    "llm_timeout": "AI の返事が、時間の中に来ませんでした。",
+    "llm_no_json": "AI の返事が読めませんでした。もう一度行ってください。",
+    "llm_bad_json": "AI の返事が読めませんでした。もう一度行ってください。"
+   },
+   "parts": ["studio-ingest"]
+  }
+ ],
+ "links": ["#project","#studio-target"]
+}

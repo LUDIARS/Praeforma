@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "waiting",
+  "title": "手を付ける物",
+  "props": { "project": { "type": "text" } },
+  "emits": { "rebuild": [], "revisions": [] },
+  "reads": {
+    "fragments": { "op": "todos.fragments", "input": { "project": "{$props.project}" } },
+    "revisions": { "op": "revisions.list", "input": { "project": "{$props.project}", "status": "open", "limit": 1 } }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "未整理の断片", "value": "{$reads.fragments.pendingCount}" },
+        { "type": "stat", "label": "未対応の指摘", "value": "{$reads.revisions.counts.open}" }
+      ]
+    },
+    { "type": "link", "label": "未整理の断片を、体系へ整理する", "emit": { "event": "rebuild" }, "when": { "path": "$reads.fragments.pendingCount", "not": 0 } },
+    { "type": "link", "label": "指摘を見る", "emit": { "event": "revisions" }, "when": { "path": "$reads.revisions.counts.open", "not": 0 } },
+    {
+      "type": "text",
+      "value": "体系へ整理するのは、オーナーかプランナーです。",
+      "tone": "soft",
+      "when": [{ "path": "$reads.fragments.canReconstruct", "is": false }, { "path": "$reads.fragments.pendingCount", "not": 0 }]
+    }
+  ]
+}

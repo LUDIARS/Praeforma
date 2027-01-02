@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "revision-list",
+  "title": "指摘の一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "revisions.list", "input": { "project": "{$props.project}", "status": "{$state.status}", "limit": 200 } } },
+  "state": { "status": "open" },
+  "words": {
+    "rstatus": { "open": "未対応", "in_progress": "対応中", "resolved": "対応済み", "rejected": "却下" },
+    "rstatusTone": { "open": "warn", "in_progress": "accent", "resolved": "good", "rejected": "soft" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "未対応", "value": "{$reads.all.counts.open}" },
+        { "type": "stat", "label": "対応中", "value": "{$reads.all.counts.in_progress}" },
+        { "type": "stat", "label": "対応済み", "value": "{$reads.all.counts.resolved}" },
+        { "type": "stat", "label": "却下", "value": "{$reads.all.counts.rejected}" }
+      ]
+    },
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "状態",
+      "options": [{ "value": "open", "label": "未対応" }, { "value": "in_progress", "label": "対応中" }, { "value": "resolved", "label": "対応済み" }, { "value": "rejected", "label": "却下" }],
+      "all": "すべて"
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "当てはまる指摘はありません。",
+      "badges": [{ "value": "{status|words:rstatus}", "tone": "{status|words:rstatusTone}" }],
+      "lines": [
+        "シーン {sceneName|or:分からない}、指摘 {annotationCount} 件、{createdAt|datetime}",
+        { "value": "担当 {assignee}", "when": { "path": "assignee", "empty": false } },
+        { "value": "外の番号 {externalRef}", "when": { "path": "externalRef", "empty": false } }
+      ],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    { "type": "text", "value": "これより古い指摘もあります。状態で絞ってください。", "tone": "soft", "when": { "path": "$reads.all.hasMore", "is": true } }
+  ]
+}

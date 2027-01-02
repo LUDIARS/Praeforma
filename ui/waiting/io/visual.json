@@ -1,0 +1,83 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "visual",
+ "title": "画像",
+ "address": "#visual",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"visual-body","why":"画像を大きく見て、名前と一押しを決める"}],
+ "parts": ["visual-body"],
+ "reads": [
+  {
+   "op": "visuals.show",
+   "level": "read",
+   "about": "画像 1 枚。画像そのものも入る",
+   "route": "GET /api/projects/:project/visuals/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "visual.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "visual.dataUrl": {"type":"string","text":"文字","required":true},
+    "visual.featured": {"type":"boolean","text":"真偽","required":true},
+    "visual.kind": {"type":"string","enum":["key_visual","concept_art","screenshot"],"text":"`key_visual` `concept_art` `screenshot`","required":true},
+    "visual.label": {"type":"string","text":"文字","required":true},
+    "visual.note": {"type":"string","text":"文字","required":true},
+    "visual.revision": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","visual_not_found":"この画像は見つかりません。"},
+   "parts": ["visual-body"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "visuals.update",
+   "level": "write",
+   "about": "画像の名前、種類、メモ、一押しの印を直す",
+   "route": "PUT /api/projects/:project/visuals/:id",
+   "input": {
+    "kind": {"type":"string","enum":["key_visual","concept_art","screenshot"],"required":true,"from":["入力欄「種類」"]},
+    "label": {"type":"string","maxLength":60,"required":true,"from":["入力欄「名前」"]},
+    "note": {"type":"string","maxLength":1000,"required":false,"from":["入力欄「メモ」"]},
+    "featured": {"type":"boolean","required":true,"from":["入力欄「一押し」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.visual.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_visual": "名前は 1 行で 60 文字まで、メモは 1000 文字までです。",
+    "visual_not_found": "この画像は見つかりません。",
+    "visual_revision_conflict": "ほかの人が先にこの画像を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["visual-body"]
+  },
+  {
+   "op": "visuals.remove",
+   "level": "human",
+   "about": "画像を消す。企画概要書の前の版で使った物は、その版のために残る",
+   "route": "DELETE /api/projects/:project/visuals/:id",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$reads.one.visual.revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "visual_not_found": "この画像は見つかりません。",
+    "visual_revision_conflict": "ほかの人が先にこの画像を変えました。新しい中身を確かめてください。",
+    "expected_revision_required": "どの版を変えるのかが分かりません。読み直してください。"
+   },
+   "parts": ["visual-body"]
+  }
+ ],
+ "links": ["#visuals"]
+}

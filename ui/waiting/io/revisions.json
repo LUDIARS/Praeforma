@@ -1,0 +1,53 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "revisions",
+ "title": "仕様修正",
+ "about": "動いているアプリの画面から送られた指摘です。",
+ "address": "#revisions",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"revision-list","why":"動いている画面から届いた指摘を、未対応の物から片づける"}],
+ "parts": ["revision-list"],
+ "reads": [
+  {
+   "op": "revisions.list",
+   "level": "read",
+   "about": "動いている画面から送られた指摘。新しい順",
+   "route": "GET /api/projects/:project/revision-tasks",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"required":false,"from":["{$state.status}"]},
+    "limit": {"type":"integer","required":false,"from":["200"]}
+   },
+   "output": {
+    "counts.in_progress": {"type":"integer","text":"整数","required":true},
+    "counts.open": {"type":"integer","text":"整数","required":true},
+    "counts.rejected": {"type":"integer","text":"整数","required":true},
+    "counts.resolved": {"type":"integer","text":"整数","required":true},
+    "hasMore": {"type":"boolean","text":"真偽","required":true},
+    "items[].annotationCount": {"type":"integer","text":"整数","required":true},
+    "items[].assignee": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].externalRef": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].sceneName": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"text":"`open` `in_progress` `resolved` `rejected`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["当てはまる指摘はありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_status": "状態の値が正しくありません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["revision-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#project","#revision"]
+}

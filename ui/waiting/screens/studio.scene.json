@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "studio",
+  "title": "要件定義",
+  "about": "ドメインかシーンを選び、AI の助けで仕様を具体にし、関わるコードまでたどります。",
+  "needs": [{ "part": "studio-start", "why": "仕様を決める相手を選ぶ、無ければ作る" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "studio-start",
+      "with": { "project": "{$state.project}" },
+      "on": { "pick": { "go": "studio-target", "with": { "project": "{$state.project}", "kind": "{$event.kind}", "id": "{$event.id}", "name": "{$event.name}" } } }
+    },
+    { "type": "fold", "title": "資料から下書きを作る", "body": [{ "type": "part", "part": "studio-ingest", "with": { "project": "{$state.project}" } }] },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "branches",
+ "title": "ブランチの設計データ",
+ "address": "#branches",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"branch-list","why":"作業中のブランチが、今の設計とずれていないかを見つける"}],
+ "parts": ["branch-list"],
+ "reads": [
+  {
+   "op": "branches.list",
+   "level": "read",
+   "about": "各ブランチにある設計データの写しと、いまの設計データの違い",
+   "route": "GET /api/projects/:project/branch-snapshot/branches",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "items[].branchSpecVersion": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].commit": {"type":"string","text":"文字","required":true},
+    "items[].files": {"type":"array","text":"並び","required":true},
+    "items[].files[].path": {"type":"string","text":"文字","required":true},
+    "items[].files[].status": {"type":"string","enum":["same","changed","missing_in_branch","only_in_branch"],"text":"`same` `changed` `missing_in_branch` `only_in_branch`","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].state": {"type":"string","enum":["none","invalid","same","differs"],"text":"`none` `invalid` `same` `differs`","required":true},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "repoDir": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ブランチがありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","repo_dir_not_found":"このプロジェクトのリポが見つかりません。フォルダの名前を設定してください。"},
+   "parts": ["branch-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#aim","#project"]
+}

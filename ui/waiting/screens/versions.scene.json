@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "versions",
+  "title": "版と再構築",
+  "needs": [
+    { "part": "version-now", "why": "今の仕様の版と、リリースの記録を確かめる" },
+    { "part": "rebuild-plan", "why": "たまった断片を、確かめてから仕様へ反映する" },
+    { "part": "version-log", "why": "いつ何が変わって今の仕様になったかをたどる" }
+  ],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "version-now", "with": { "project": "{$state.project}" } },
+    {
+      "type": "section",
+      "title": "断片を体系へ整理する",
+      "body": [
+        { "type": "part", "part": "rebuild-plan", "with": { "project": "{$state.project}" } },
+        { "type": "link", "label": "足すとよいドメインを調べる", "go": "domain-ideas", "with": { "project": "{$state.project}" } }
+      ]
+    },
+    { "type": "section", "title": "版の記録", "body": [{ "type": "part", "part": "version-log", "with": { "project": "{$state.project}" } }] },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

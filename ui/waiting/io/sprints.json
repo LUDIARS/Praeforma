@@ -1,0 +1,60 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "sprints",
+ "title": "スプリント",
+ "about": "断片をまとめて実装を確かめ、まとまった物だけを体系へ整理します。",
+ "address": "#sprints",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"sprint-list","why":"断片のまとまりごとに、実装の進みを見比べる"}],
+ "parts": ["sprint-list"],
+ "reads": [
+  {
+   "op": "sprints.list",
+   "level": "read",
+   "about": "断片をまとめたスプリント。新しい順に 100 件まで",
+   "route": "GET /api/projects/:project/spec-sprints",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "items[].counts.implemented": {"type":"integer","text":"整数","required":true},
+    "items[].counts.reconstructed": {"type":"integer","text":"整数","required":true},
+    "items[].counts.total": {"type":"integer","text":"整数","required":true},
+    "items[].goal": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].stage": {"type":"string","enum":["empty","checking","ready","structured"],"text":"`empty` `checking` `ready` `structured`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["スプリントはありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sprint-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "sprints.create",
+   "level": "write",
+   "about": "スプリントを作る",
+   "route": "POST /api/projects/:project/spec-sprints",
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "goal": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「ねらい」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_sprint": "スプリントの名前を書いてください。",
+    "fragment_not_found": "この断片は見つかりません。",
+    "fragment_in_other_sprint": "ほかのスプリントに入っている断片があります。",
+    "spec_version_conflict": "ほかの人が先に仕様を変えました。新しい中身を確かめてから、もう一度行ってください。"
+   },
+   "parts": ["sprint-list"]
+  }
+ ],
+ "links": ["#project","#sprint"]
+}

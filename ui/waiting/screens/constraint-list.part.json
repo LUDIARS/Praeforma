@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "constraint-list",
+  "title": "制約",
+  "props": { "project": { "type": "text" }, "only": { "type": "text", "default": "" }, "edit": { "type": "flag", "default": false } },
+  "reads": { "all": { "op": "constraints.list", "input": { "project": "{$props.project}" } } },
+  "words": { "ckind": { "planning": "企画", "technical": "技術", "other": "運用、その他" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{title}",
+      "where": { "path": "kind", "is": "{$props.only}" },
+      "group": { "by": "{kind}", "title": "{group|words:ckind} ({size})", "order": ["planning", "technical", "other"] },
+      "empty": "制約はまだありません。",
+      "lines": [{ "value": "{detail}", "when": { "path": "detail", "empty": false } }],
+      "body": [
+        {
+          "type": "fold",
+          "title": "直す、消す",
+          "when": [{ "path": "$props.edit", "is": true }, { "path": "$reads.all.canEdit", "is": true }],
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "kind",
+                  "label": "種類",
+                  "input": "select",
+                  "required": true,
+                  "value": "{kind}",
+                  "options": [{ "value": "planning", "label": "企画" }, { "value": "technical", "label": "技術" }, { "value": "other", "label": "運用、その他" }]
+                },
+                { "name": "title", "label": "見出し", "input": "text", "required": true, "max": 80, "value": "{title}" },
+                { "name": "detail", "label": "説明", "input": "textarea", "max": 4000, "value": "{detail}", "blank": "" }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "constraints.update",
+                "input": { "project": "{$props.project}", "id": "{id}", "expectedRevision": "{revision}" },
+                "done": "保存しました。"
+              }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "constraints.remove",
+              "input": { "project": "{$props.project}", "id": "{id}", "expectedRevision": "{revision}" },
+              "confirm": "制約「{title}」を消します。元には戻せません。",
+              "done": "消しました。",
+              "look": "danger",
+              "screen": "/projects/{$props.project}?tab=constraints"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

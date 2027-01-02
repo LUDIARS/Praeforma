@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "events",
+  "title": "最近の出来事",
+  "props": { "project": { "type": "text" } },
+  "emits": { "map": [], "review": [] },
+  "reads": { "recent": { "op": "events.list", "input": { "project": "{$props.project}" } } },
+  "words": { "kind": { "fragment": "断片", "systematize": "体系化", "scene": "シーン", "transition": "遷移", "spec": "仕様", "actor": "アクター" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.recent.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "まだ出来事はありません。断片を足すと、ここに出ます。",
+      "group": { "by": "{at|date}", "title": "{group}" },
+      "badges": [{ "value": "{kind|words:kind}" }],
+      "lines": ["{at|time}", { "value": "{detail}", "when": { "path": "detail", "empty": false } }, { "value": "{actor}", "when": { "path": "actor", "empty": false } }],
+      "body": [
+        { "type": "link", "label": "遷移図で見る", "emit": { "event": "map" }, "when": { "path": "kind", "is": "transition" } },
+        { "type": "link", "label": "仕様確認で見る", "emit": { "event": "review" }, "when": { "path": "kind", "in": ["fragment", "systematize", "spec"] } },
+        {
+          "type": "link",
+          "label": "シーンを開く",
+          "screen": "/projects/{$props.project}/layouts/{target.id}",
+          "when": [{ "path": "target.kind", "is": "layout" }, { "path": "title", "not": "シーンを削除" }]
+        }
+      ]
+    }
+  ]
+}

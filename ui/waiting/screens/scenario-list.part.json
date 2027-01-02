@@ -1,0 +1,71 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "scenario-list",
+  "title": "シナリオの一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "scenarios.list", "input": { "project": "{$props.project}" } } },
+  "state": { "category": "" },
+  "words": { "scategory": { "gameplay": "ゲームプレイ", "expression": "表現" }, "sstatus": { "draft": "下書き", "reviewed": "確認済み" }, "sstatusTone": { "draft": "soft", "reviewed": "good" } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "category",
+      "label": "分け方",
+      "options": [{ "value": "gameplay", "label": "ゲームプレイ" }, { "value": "expression", "label": "表現" }],
+      "all": "すべて"
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{name}",
+      "where": { "path": "category", "is": "{$state.category}" },
+      "empty": "シナリオはまだありません。",
+      "badges": [{ "value": "{category|words:scategory}" }, { "value": "{status|words:sstatus}", "tone": "{status|words:sstatusTone}" }],
+      "lines": ["{actor} が {goal|truncate:120}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    {
+      "type": "fold",
+      "title": "新しいシナリオ",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "category",
+              "label": "分け方",
+              "input": "select",
+              "required": true,
+              "value": "gameplay",
+              "options": [{ "value": "gameplay", "label": "ゲームプレイ" }, { "value": "expression", "label": "表現" }]
+            },
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+            { "name": "actor", "label": "体験する人", "input": "text", "required": true, "max": 500 },
+            { "name": "context", "label": "どんな時に", "input": "textarea", "max": 4000, "blank": "" },
+            { "name": "goal", "label": "やりたい事 (流れに沿って)", "input": "textarea", "required": true, "max": 4000 },
+            { "name": "experience", "label": "つながる体験", "input": "textarea", "required": true, "max": 4000 },
+            { "name": "successOutcome", "label": "どうなれば成功か", "input": "textarea", "required": true, "max": 4000 },
+            {
+              "name": "visualDirection",
+              "label": "シーン全体の表現の指示",
+              "input": "textarea",
+              "required": true,
+              "max": 16000,
+              "when": { "path": "$input.category", "is": "expression" }
+            }
+          ],
+          "submit": {
+            "label": "作る",
+            "op": "scenarios.create",
+            "input": { "project": "{$props.project}" },
+            "done": "作りました。",
+            "emit": { "event": "open", "with": { "id": "{$result.scenario.id}" } }
+          }
+        }
+      ]
+    }
+  ]
+}

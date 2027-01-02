@@ -1,0 +1,206 @@
+{
+  "domains.list": {
+    "level": "read",
+    "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+    "route": "GET /api/projects/:project/domain-definitions",
+    "at": "../native/src/pf/routes/domain_definitions.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "name": "text",
+          "description": "text?",
+          "parentId": "text?",
+          "definitionKind": "=core|business?",
+          "definitionValue": "text",
+          "definitionSceneIds": ["text"],
+          "definitionRevision": "integer",
+          "anatomiaDomain": "text?"
+        }
+      ],
+      "scenes": [{ "id": "text", "name": "text" }],
+      "requirements": [{ "id": "text", "code": "text", "title": "text" }],
+      "links": [{ "specId": "text", "domainId": "text" }],
+      "memberships": [{ "coreId": "text", "businessId": "text" }]
+    },
+    "errors": ["db_unavailable", "role_required", "project_not_found"]
+  },
+  "domains.create": {
+    "level": "write",
+    "about": "ドメインを登録する",
+    "route": "POST /api/projects/:project/domains",
+    "at": "../native/src/pf/routes/write_core.cpp",
+    "input": {
+      "project": "text:40",
+      "name": "text:200",
+      "description?": "text:2000",
+      "parent_id?": "text?",
+      "color?": "text",
+      "definition?": { "kind": "=core|business", "value": "text:4000" }
+    },
+    "output": { "domain": { "id": "text", "name": "text" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "domain_required", "domain_not_available", "domain_name_exists"]
+  },
+  "domains.define": {
+    "level": "write",
+    "about": "ドメインの分類、価値、露出するシーン、コード側のドメインを決める",
+    "route": "PUT /api/projects/:project/domain-definitions/:id",
+    "at": "../native/src/pf/areas/a07_anatomia/domain_definition_save.cpp",
+    "input": { "project": "text:40", "id": "text:40", "kind": "=core|business", "value": "text:4000", "sceneIds": ["text"], "anatomiaDomain": "text?", "expectedRevision": "integer" },
+    "output": { "revision": "integer" },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "bad_body",
+      "domain_not_found",
+      "domain_definition_revision_conflict",
+      "domain_definition_changed_or_scene_unavailable",
+      "scene_not_available",
+      "define_domain_before_anatomia_link",
+      "anatomia_repo_unset",
+      "anatomia_domain_not_found",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_failed"
+    ]
+  },
+  "domains.assign": {
+    "level": "write",
+    "about": "ビジネスドメインを、コアドメインに所属させる。100 件まで",
+    "route": "POST /api/projects/:project/domain-definitions/:id/business-domains",
+    "at": "../native/src/pf/routes/domain_definitions.cpp",
+    "input": { "project": "text:40", "id": "text:40", "businessIds": ["text:200"] },
+    "output": { "assigned": "flag" },
+    "errors": ["db_unavailable", "role_required", "business_selection_required", "project_not_found", "business_domain_not_available", "domain_relation_cycle"]
+  },
+  "domains.link": {
+    "level": "write",
+    "about": "仕様とドメインをつなぐか、外す",
+    "route": "PUT /api/projects/:project/domain-definitions/:id/requirements/:spec",
+    "at": "../native/src/pf/routes/domain_definitions.cpp",
+    "input": { "project": "text:40", "id": "text:40", "spec": "text:40", "linked": "flag" },
+    "output": { "linked": "flag" },
+    "errors": ["db_unavailable", "role_required", "linked_boolean_required", "domain_or_requirement_not_found", "define_domain_before_requirement_link"]
+  },
+  "domains.code": {
+    "level": "read",
+    "about": "コード解析で見つかったドメインと、登録したドメインとの照らし合わせ",
+    "route": "GET /api/projects/:project/anatomia/domains",
+    "at": "../native/src/pf/areas/a07_anatomia/anatomia_routes.cpp",
+    "input": { "project": "text:40" },
+    "output": {
+      "repo": "text",
+      "catalog": [{ "name": "text", "description": "text?", "implementorCount": "integer" }],
+      "matches": [{ "domain_id": "text", "name": "text", "anatomia_domain": "text?", "linked": "flag", "exact": "text?", "candidates": ["text"] }]
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "anatomia_repo_unset",
+      "bad_anatomia_repo",
+      "anatomia_project_not_found",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_failed",
+      "anatomia_bad_payload"
+    ]
+  },
+  "domains.scan": {
+    "level": "read",
+    "about": "仕様と断片を調べ、比べるコアドメインと、まだ登録していないドメインを出す",
+    "route": "GET /api/projects/:project/domain-proposals",
+    "at": "../native/src/pf/areas/a06_conversations/domain_proposals.cpp",
+    "input": { "project": "text:40", "includeAnatomia?": "text" },
+    "output": {
+      "material": {
+        "registered": [{ "id": "text", "name": "text", "kind": "=core|business?", "value": "text", "description": "text?", "anatomiaDomain": "text?" }],
+        "unregistered": [{ "name": "text", "description": "text?" }],
+        "sources": [{ "ref": "text", "content": "text" }],
+        "includesAnatomia": "flag"
+      }
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "anatomia_repo_unset",
+      "bad_anatomia_repo",
+      "anatomia_project_not_found",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_failed",
+      "anatomia_bad_payload"
+    ],
+    "note": "includeAnatomia は文字の true の時だけ、コード側も照らす。オーナーとプランナーだけが読める。"
+  },
+  "domains.propose": {
+    "level": "human",
+    "about": "AI に、足すとよいビジネスドメインの候補を作らせる",
+    "route": "POST /api/projects/:project/domain-proposals",
+    "at": "../native/src/pf/areas/a06_conversations/domain_proposals.cpp",
+    "input": { "project": "text:40", "includeAnatomia": "flag" },
+    "output": {
+      "material": {
+        "registered": [{ "id": "text", "name": "text", "kind": "=core|business?", "value": "text", "description": "text?", "anatomiaDomain": "text?" }],
+        "sources": [{ "ref": "text", "content": "text" }]
+      },
+      "candidates": [
+        {
+          "name": "text",
+          "responsibility": "text",
+          "value": "text",
+          "sourceRefs": ["text"],
+          "coreComparisons": [{ "coreId": "text", "relationship": "text", "difference": "text" }]
+        }
+      ]
+    },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "invalid_domain_proposal_input",
+      "domain_proposal_busy",
+      "core_domain_required",
+      "domain_material_too_large",
+      "invalid_domain_proposal",
+      "anatomia_repo_unset",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_failed"
+    ],
+    "note": "AI の側の断りの語は、頼み方 (モデルの道) で頭に付く語が変わるので、ここには書き切れていない。"
+  },
+  "domains.match": {
+    "level": "write",
+    "about": "名前が同じドメインを、コード側のドメインへまとめてつなぐ",
+    "route": "POST /api/projects/:project/anatomia/match",
+    "at": "../native/src/pf/areas/a07_anatomia/anatomia_routes.cpp",
+    "input": { "project": "text:40" },
+    "output": { "linked": [{ "domain_id": "text", "anatomia_domain": "text" }] },
+    "errors": [
+      "db_unavailable",
+      "role_required",
+      "project_not_found",
+      "anatomia_repo_unset",
+      "bad_anatomia_repo",
+      "anatomia_project_not_found",
+      "anatomia_unconfigured",
+      "anatomia_unreachable",
+      "anatomia_failed",
+      "anatomia_bad_payload"
+    ]
+  },
+  "domains.tie": {
+    "level": "write",
+    "about": "ドメイン 1 つを、コード側のドメインにつなぐか、外す",
+    "route": "PATCH /api/projects/:project/domains/:id",
+    "at": "../native/src/pf/routes/write_core.cpp",
+    "find": "/domains/{did}",
+    "input": { "project": "text:40", "id": "text:40", "anatomia_domain": "text?" },
+    "output": { "domain": { "id": "text", "anatomiaDomain": "text?" } },
+    "errors": ["db_unavailable", "role_required", "bad_body", "not_found"],
+    "note": "同じ口で、名前や色も変えられる。今の画面で変えるのは、コード側とのつながりだけ。"
+  }
+}

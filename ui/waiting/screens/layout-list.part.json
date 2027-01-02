@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "layout-list",
+  "title": "登録したシーン",
+  "props": { "project": { "type": "text" } },
+  "reads": { "all": { "op": "layouts.list", "input": { "project": "{$props.project}" } } },
+  "words": { "lkind": { "ui-2d": "UI (2D)", "world-2d": "ワールド (2D)", "world-3d": "ワールド (3D)", "screen": "画面" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{name}",
+      "empty": "シーンはまだありません。",
+      "badges": [{ "value": "{kind|words:lkind}" }, { "value": "初めのシーン", "tone": "accent", "when": { "path": "isDefault", "is": true } }],
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }],
+      "body": [{ "type": "link", "label": "シーンエディタで開く", "screen": "/projects/{$props.project}/layouts/{id}" }]
+    },
+    {
+      "type": "fold",
+      "title": "シーンを登録する",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "value": "ui-2d",
+              "options": [{ "value": "ui-2d", "label": "UI (2D)" }, { "value": "world-2d", "label": "ワールド (2D)" }, { "value": "world-3d", "label": "ワールド (3D)" }]
+            },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 2000 }
+          ],
+          "submit": { "label": "登録する", "op": "layouts.create", "input": { "project": "{$props.project}" }, "done": "登録しました。" }
+        }
+      ]
+    }
+  ]
+}

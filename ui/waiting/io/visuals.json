@@ -1,0 +1,39 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "visuals",
+ "title": "ビジュアル",
+ "about": "企画概要書は、ここの画像から候補を選んで作ります。",
+ "address": "#visuals",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"visual-list","why":"企画の絵と今の画面をそろえ、企画概要書に使える物を見分ける"}],
+ "parts": ["visual-list"],
+ "reads": [
+  {
+   "op": "visuals.list",
+   "level": "read",
+   "about": "登録した画像の名前と種類。画像そのものは入らない",
+   "route": "GET /api/projects/:project/visuals",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].featured": {"type":"boolean","text":"真偽","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["key_visual","concept_art","screenshot"],"text":"`key_visual` `concept_art` `screenshot`","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "items[].note": {"type":"string","text":"文字","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "max": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["画像はまだありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["visual-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#project","#visual","/projects/{$props.project}?tab=visuals"]
+}

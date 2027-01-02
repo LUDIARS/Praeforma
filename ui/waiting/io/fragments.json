@@ -1,0 +1,94 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "fragments",
+ "title": "断片",
+ "address": "#fragments",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"fragment-new","why":"決めた事や思いつきを、形を整えずにすぐ残す"},{"part":"fragment-pile","why":"残した断片と、実装されたかを見て直す"}],
+ "parts": ["fragment-mark","fragment-new","fragment-pile"],
+ "reads": [
+  {
+   "op": "fragments.find",
+   "level": "read",
+   "about": "仕様の断片を、整理の結果で絞って読む。新しい順",
+   "route": "GET /api/projects/:project/spec-fragments",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "disposition": {"type":"string","enum":["pending","integrated","rejected"],"required":false,"from":["{$props.only}"]},
+    "limit": {"type":"integer","required":false,"from":["{$state.limit|num}"]}
+   },
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "hasMore": {"type":"boolean","text":"真偽","required":true},
+    "items[].content": {"type":"string","text":"文字","required":true},
+    "items[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].disposition.reason": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].disposition.state": {"type":"string","enum":["pending","integrated","rejected"],"text":"`pending` `integrated` `rejected`","required":true},
+    "items[].disposition.version": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].implementationEvidence": {"type":"string","text":"文字","required":true},
+    "items[].implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"text":"`unverified` `unimplemented` `implemented`","required":true},
+    "items[].revision": {"type":"integer","text":"整数","required":true},
+    "items[].source": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ここに当たる断片はありません。"],
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_page": "続きの場所が正しくありません。",
+    "invalid_disposition": "絞り込みの値が正しくありません。",
+    "invalid_limit": "件数の決め方が正しくありません。",
+    "invalid_offset": "続きの場所が正しくありません。"
+   },
+   "parts": ["fragment-pile"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "fragments.add",
+   "level": "write",
+   "about": "断片を 1 つ残す",
+   "route": "POST /api/projects/:project/spec-fragments",
+   "planned": {"route":"POST /api/projects/:project/spec-fragments","why":"今の口は、画面が作った番号 (UUID) を必ず要る。入力欄では作れないので、画面の口の requestId から番号を作る操作にする。"},
+   "input": {"content":{"type":"string","maxLength":20000,"required":true,"from":["入力欄「断片」"]},"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_fragment": "断片の中身を書いてください。2 万文字までです。",
+    "fragment_event_conflict": "同じ番号の断片が、もうあります。もう一度送ってください。"
+   },
+   "parts": ["fragment-new"]
+  },
+  {
+   "op": "fragments.mark",
+   "level": "write",
+   "about": "断片が実装されているかを、根拠と一緒に決める",
+   "route": "PATCH /api/projects/:project/spec-fragments/:id/implementation",
+   "input": {
+    "implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"required":true,"from":["入力欄「実装の状態」"]},
+    "implementationEvidence": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「確かめた根拠」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.fragment.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$props.fragment.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_implementation_state": "実装済みにする時は、確かめた根拠を書いてください。",
+    "fragment_not_found": "この断片は見つかりません。",
+    "fragment_revision_conflict": "ほかの人が先にこの断片を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["fragment-mark"]
+  }
+ ],
+ "links": ["#project","#sprints","#versions"]
+}

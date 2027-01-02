@@ -1,0 +1,66 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-list",
+  "title": "ドメインの一覧",
+  "about": "下のドメインは、所属の組と、前からある親の番号の両方から出す",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "all": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "words": { "dkind": { "core": "コアドメイン", "business": "ビジネスドメイン" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{name}",
+      "group": { "by": "{definitionKind|words:dkind|or:分類していない}", "title": "{group} ({size})" },
+      "sort": [{ "by": "definitionKind", "order": ["core", "business"] }, { "by": "name" }],
+      "empty": "ドメインはまだありません。",
+      "lines": ["{description??definitionValue|or:説明はまだありません。}"],
+      "badges": [{ "value": "露出するシーンが無い", "tone": "warn", "when": [{ "path": "definitionKind", "is": "core" }, { "path": "definitionSceneIds", "empty": true }] }],
+      "body": [
+        {
+          "type": "fold",
+          "title": "所属するビジネスドメイン",
+          "when": { "path": "definitionKind", "is": "core" },
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.all.memberships",
+              "key": "businessId",
+              "title": "",
+              "where": { "path": "coreId", "is": "{$up.id}" },
+              "body": [
+                {
+                  "type": "list",
+                  "from": "$reads.all.items",
+                  "key": "id",
+                  "title": "{name}",
+                  "where": { "path": "id", "is": "{$up.businessId}" },
+                  "lines": ["{definitionValue}"]
+                }
+              ],
+              "empty": "まだ所属していません。"
+            },
+            {
+              "type": "list",
+              "from": "$reads.all.items",
+              "key": "id",
+              "title": "{name}",
+              "where": { "path": "parentId", "is": "{$up.id}" },
+              "empty": "下のドメインはありません。",
+              "lines": ["{definitionValue}"]
+            }
+          ]
+        },
+        { "type": "link", "label": "開く、決める", "emit": { "event": "open", "with": { "id": "{id}" } } }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "つながりの図",
+      "body": [{ "type": "custom", "draw": "domain-graph", "with": { "domains": "{$reads.all.items}", "memberships": "{$reads.all.memberships}" } }]
+    }
+  ]
+}

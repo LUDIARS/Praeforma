@@ -1,0 +1,235 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "sprint",
+ "title": "スプリントの中身",
+ "address": "#sprint",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","id":""},
+ "needs": [{"part":"sprint-body","why":"入れた断片が実装されたかを 1 つずつ確かめる"},{"part":"sprint-rebuild","why":"まとまった断片を、変更ごとに採るか決めて仕様にする"}],
+ "parts": ["fragment-mark","sprint-add","sprint-body","sprint-rebuild"],
+ "reads": [
+  {
+   "op": "sprints.show",
+   "level": "read",
+   "about": "スプリント 1 つと、中の断片",
+   "route": "GET /api/projects/:project/spec-sprints/:id",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "canEdit": {"type":"boolean","text":"真偽","required":true},
+    "fragments[].content": {"type":"string","text":"文字","required":true},
+    "fragments[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "fragments[].id": {"type":"string","text":"文字","required":true},
+    "fragments[].implementationEvidence": {"type":"string","text":"文字","required":true},
+    "fragments[].implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"text":"`unverified` `unimplemented` `implemented`","required":true},
+    "fragments[].reconstructed": {"type":"boolean","text":"真偽","required":true},
+    "fragments[].revision": {"type":"integer","text":"整数","required":true},
+    "fragments[].source": {"type":"string","text":"文字","required":true},
+    "sprint.counts.implemented": {"type":"integer","text":"整数","required":true},
+    "sprint.counts.reconstructed": {"type":"integer","text":"整数","required":true},
+    "sprint.counts.total": {"type":"integer","text":"整数","required":true},
+    "sprint.counts.unimplemented": {"type":"integer","text":"整数","required":true},
+    "sprint.counts.unverified": {"type":"integer","text":"整数","required":true},
+    "sprint.goal": {"type":"string","text":"文字","required":true},
+    "sprint.stage": {"type":"string","enum":["empty","checking","ready","structured"],"text":"`empty` `checking` `ready` `structured`","required":true},
+    "sprint.title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["このスプリントに断片はありません。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","sprint_not_found":"このスプリントは見つかりません。"},
+   "parts": ["sprint-body"]
+  },
+  {
+   "op": "sprints.unassigned",
+   "level": "read",
+   "about": "どのスプリントにも入っていない、未整理の断片。200 件まで",
+   "route": "GET /api/projects/:project/spec-sprints/unassigned",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].content":{"type":"string","text":"文字","required":true},"items[].id":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["sprint-add"]
+  },
+  {
+   "op": "rebuilds.review",
+   "level": "read",
+   "about": "スプリントの体系化の案を、変更ごとの採否と一緒に読む",
+   "route": "GET /api/projects/:project/spec-versions/reconstructions/:id",
+   "planned": {"route":"GET /api/projects/:project/spec-versions/reconstructions/:id","why":"今の口は、案と資料を別々に返し、何番目の変更かも、どれを採らないと決めたかも持たない。選んだ物は画面のメモリにだけある。"},
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"sprintId":{"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}},
+   "output": {
+    "proposal": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "proposal.accepted": {"type":"integer","text":"整数","required":false},
+    "proposal.changes[].before": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "proposal.changes[].declined": {"type":"boolean","text":"真偽","required":false},
+    "proposal.changes[].description": {"type":"string","text":"文字","required":false},
+    "proposal.changes[].domain": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "proposal.changes[].fragments": {"type":"array","text":"並び","required":false},
+    "proposal.changes[].fragments[].content": {"type":"string","text":"文字","required":false},
+    "proposal.changes[].fragments[].id": {"type":"string","text":"文字","required":false},
+    "proposal.changes[].index": {"type":"integer","text":"整数","required":false},
+    "proposal.changes[].isNew": {"type":"boolean","text":"真偽","required":false},
+    "proposal.changes[].rationale": {"type":"string","text":"文字","required":false},
+    "proposal.changes[].reason": {"type":"string","text":"文字","required":false},
+    "proposal.changes[].title": {"type":"string","text":"文字","required":false},
+    "proposal.declined": {"type":"integer","text":"整数","required":false},
+    "proposal.deferred": {"type":"array","text":"並び","required":false},
+    "proposal.deferred[].content": {"type":"string","text":"文字","required":false},
+    "proposal.deferred[].fragmentId": {"type":"string","text":"文字","required":false},
+    "proposal.deferred[].reason": {"type":"string","text":"文字","required":false},
+    "proposal.id": {"type":"string","text":"文字","required":false},
+    "proposal.next_version": {"type":"string","text":"文字","required":false},
+    "proposal.rejected": {"type":"array","text":"並び","required":false},
+    "proposal.rejected[].content": {"type":"string","text":"文字","required":false},
+    "proposal.rejected[].fragmentId": {"type":"string","text":"文字","required":false},
+    "proposal.rejected[].reason": {"type":"string","text":"文字","required":false}
+   },
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。","sprint_not_found":"このスプリントは見つかりません。"},
+   "parts": ["sprint-rebuild"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "fragments.mark",
+   "level": "write",
+   "about": "断片が実装されているかを、根拠と一緒に決める",
+   "route": "PATCH /api/projects/:project/spec-fragments/:id/implementation",
+   "input": {
+    "implementationState": {"type":"string","enum":["unverified","unimplemented","implemented"],"required":true,"from":["入力欄「実装の状態」"]},
+    "implementationEvidence": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「確かめた根拠」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.fragment.id}"]},
+    "expectedRevision": {"type":"integer","required":true,"from":["{$props.fragment.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_implementation_state": "実装済みにする時は、確かめた根拠を書いてください。",
+    "fragment_not_found": "この断片は見つかりません。",
+    "fragment_revision_conflict": "ほかの人が先にこの断片を変えました。新しい中身を確かめてください。"
+   },
+   "parts": ["fragment-mark"]
+  },
+  {
+   "op": "sprints.remove",
+   "level": "write",
+   "about": "断片をスプリントから外す。断片は消えない",
+   "route": "DELETE /api/projects/:project/spec-sprints/:id/fragments/:fragment",
+   "input": {
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]},
+    "fragment": {"type":"string","maxLength":40,"required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "sprint_not_found": "このスプリントは見つかりません。",
+    "fragment_not_in_sprint": "この断片は、スプリントに入っていません。",
+    "fragment_already_structured": "もう体系化した断片は外せません。",
+    "spec_version_conflict": "ほかの人が先に仕様を変えました。新しい中身を確かめてから、もう一度行ってください。"
+   },
+   "parts": ["sprint-body"]
+  },
+  {
+   "op": "sprints.add",
+   "level": "write",
+   "about": "断片をスプリントに入れる",
+   "route": "POST /api/projects/:project/spec-sprints/:id/fragments",
+   "input": {
+    "fragmentIds": {"type":"array","items":{"type":"string","maxLength":64},"required":true,"from":["入力欄「入れる断片」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$props.id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "invalid_sprint_fragments": "入れる断片を選んでください。200 件までです。",
+    "sprint_not_found": "このスプリントは見つかりません。",
+    "fragment_not_found": "この断片は見つかりません。",
+    "fragment_in_other_sprint": "ほかのスプリントに入っている断片があります。",
+    "spec_version_conflict": "ほかの人が先に仕様を変えました。新しい中身を確かめてから、もう一度行ってください。"
+   },
+   "parts": ["sprint-add"]
+  },
+  {
+   "op": "rebuilds.make",
+   "level": "human",
+   "about": "未整理の断片から、体系化の案を AI に作らせる。まだ反映はしない",
+   "route": "POST /api/projects/:project/spec-versions/reconstructions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"sprintId":{"type":"string","maxLength":40,"required":false,"from":["{$props.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "sprint_not_found": "このスプリントは見つかりません。",
+    "invalid_reconstruction_scope": "スプリントの指し方が正しくありません。",
+    "reconstruction_busy": "別の案を作っている途中です。終わってから行ってください。",
+    "reconstruction_material_too_large": "断片か仕様が多すぎます。スプリントに分けてください。",
+    "no_pending_fragments": "整理していない断片がありません。",
+    "domain_required": "ドメインを 1 つ以上選んでください。",
+    "invalid_reconstruction_response": "AI の返事が使えませんでした。もう一度作ってください。"
+   },
+   "note": "AI の側の断りの語は、頼み方で頭に付く語が変わるので、ここには書き切れていない。",
+   "parts": ["sprint-rebuild"]
+  },
+  {
+   "op": "rebuilds.mark",
+   "level": "write",
+   "about": "体系化の案の変更 1 つを、採らない事にするか、採る事へ戻す",
+   "route": "POST /api/projects/:project/spec-versions/reconstructions/:id/marks",
+   "planned": {"route":"POST /api/projects/:project/spec-versions/reconstructions/:id/marks","why":"上と同じ。採否を案の側に持たせる。"},
+   "input": {
+    "reason": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「採らない訳」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "id": {"type":"string","maxLength":40,"required":true,"from":["{$reads.now.proposal.id}"]},
+    "index": {"type":"integer","required":true,"from":["{index}"]},
+    "declined": {"type":"boolean","required":true,"from":["true","false"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "reconstruction_not_found": "この案は見つかりません。",
+    "reconstruction_already_confirmed": "この案は、もう反映されています。",
+    "invalid_reconstruction_decision": "採らない変更には、訳を書いてください。"
+   },
+   "note": "採らない時は理由が要る。",
+   "parts": ["sprint-rebuild"]
+  },
+  {
+   "op": "rebuilds.apply",
+   "level": "human",
+   "about": "採否を決めた体系化の案を、仕様へ反映する",
+   "route": "POST /api/projects/:project/spec-versions/reconstructions/:id/decide",
+   "planned": {"route":"POST /api/projects/:project/spec-versions/reconstructions/:id/decide","why":"今の口 (decide) は、採らない変更の番号と理由の並びを受ける。画面が並びを作らなくて済むように、印を付けた案の番号だけを受ける。"},
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"id":{"type":"string","maxLength":40,"required":true,"from":["{$reads.now.proposal.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "project_not_found": "このプロジェクトは見つかりません。",
+    "reconstruction_not_found": "この案は見つかりません。",
+    "reconstruction_already_confirmed": "この案は、もう反映されています。",
+    "reconstruction_source_changed": "案を作った後に、断片か仕様が変わりました。案を作り直してください。",
+    "reconstruction_no_changes": "反映する変更がありません。",
+    "spec_version_conflict": "ほかの人が先に仕様を変えました。新しい中身を確かめてから、もう一度行ってください。"
+   },
+   "parts": ["sprint-rebuild"]
+  }
+ ],
+ "links": ["#sprints"]
+}

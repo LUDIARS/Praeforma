@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "export-view",
+  "title": "書き出した文",
+  "props": { "project": { "type": "text" }, "now": { "type": "text" } },
+  "emits": { "pick": ["kind"] },
+  "reads": { "out": { "op": "exports.text", "input": { "project": "{$props.project}", "kind": "{$props.now}", "group": "{$state.group}" } } },
+  "state": { "kind": "{$props.now}", "group": "" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "kind",
+      "label": "書き出す物",
+      "options": [
+        { "value": "flow", "label": "画面の流れ図" },
+        { "value": "spec", "label": "仕様書" },
+        { "value": "spec-view", "label": "仕様のまとまり" },
+        { "value": "data-json", "label": "データの設計 (JSON)" },
+        { "value": "data-list", "label": "データの保存先" }
+      ],
+      "emit": { "event": "pick", "with": { "kind": "{$state.kind}" } },
+      "as": "select"
+    },
+    {
+      "type": "filter",
+      "state": "group",
+      "label": "まとめ方",
+      "options": [{ "value": "domain", "label": "ドメインごと" }],
+      "all": "まとめない",
+      "when": { "path": "$props.now", "is": "flow" }
+    },
+    { "type": "text", "value": "{$reads.out.name}", "tone": "soft" },
+    { "type": "text", "value": "{$reads.out.text|or:中身はありません。}" },
+    { "type": "custom", "draw": "save-text", "with": { "name": "{$reads.out.name}", "text": "{$reads.out.text}" } }
+  ]
+}

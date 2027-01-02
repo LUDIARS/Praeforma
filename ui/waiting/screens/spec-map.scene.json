@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spec-map",
+  "title": "仕様のまとまり",
+  "needs": [{ "part": "spec-groups", "why": "仕様の偏りと抜けを、状態や優先度のまとまりで見つける" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "part", "part": "spec-groups", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "この並びを書き出す", "go": "exports", "with": { "project": "{$state.project}", "kind": "spec-view" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

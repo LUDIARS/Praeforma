@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "studio-ingest",
+  "title": "資料から下書きを作る",
+  "props": { "project": { "type": "text" } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "material", "label": "資料の文", "input": "textarea", "required": true, "max": 50000, "hint": "仕様書、画面の一覧、解析の結果などを貼ります。" }],
+      "submit": {
+        "label": "AI に下書きを作らせる",
+        "op": "studio.ingest",
+        "input": { "project": "{$props.project}", "kind": "spec-doc" },
+        "confirm": "貼った文を AI に読ませ、ドメインとシーンの下書きを作らせます。AI の使用量を使います。まだ登録はしません。",
+        "done": "下書きができました。要る物だけ登録してください。",
+        "show": [
+          {
+            "type": "section",
+            "title": "ドメイン",
+            "body": [
+              {
+                "type": "list",
+                "from": "$result.proposal.domains",
+                "key": "name",
+                "title": "{name}",
+                "empty": "ありません。",
+                "lines": ["{description}"],
+                "body": [
+                  {
+                    "type": "action",
+                    "label": "このドメインを作る",
+                    "op": "domains.create",
+                    "input": { "project": "{$props.project}", "name": "{name}", "description": "{description}" },
+                    "done": "作りました。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "title": "シーン",
+            "body": [
+              {
+                "type": "list",
+                "from": "$result.proposal.scenes",
+                "key": "name",
+                "title": "{name}",
+                "empty": "ありません。",
+                "lines": ["{description}"],
+                "body": [{ "type": "action", "label": "このシーンを作る", "op": "layouts.create", "input": { "project": "{$props.project}", "name": "{name}" }, "done": "作りました。" }]
+              }
+            ]
+          }
+        ],
+        "screen": "/projects/{$props.project}/studio"
+      }
+    }
+  ]
+}

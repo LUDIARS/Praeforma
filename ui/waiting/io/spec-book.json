@@ -1,0 +1,82 @@
+{
+ "format": "praeforma-ui-io/1",
+ "scene": "spec-book",
+ "title": "体系",
+ "about": "番号とドメインを付けて管理する仕様です。",
+ "address": "#spec-book",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"spec-new","why":"決まった仕様を、ドメインを付けて体系に加える"},{"part":"spec-book-list","why":"登録した仕様を分類ごとに見渡す"}],
+ "parts": ["spec-book-list","spec-new"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "ドメインの定義と、つながり、露出するシーン、仕様",
+   "route": "GET /api/projects/:project/domain-definitions",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","project_not_found":"このプロジェクトは見つかりません。"},
+   "parts": ["spec-new"]
+  },
+  {
+   "op": "specs.find",
+   "level": "read",
+   "about": "体系の仕様を、計測と契約まで含めて読む",
+   "route": "GET /api/projects/:project/specs",
+   "input": {"project":{"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].category": {"type":"string","enum":["behavior","appearance","data","interaction"],"text":"`behavior` `appearance` `data` `interaction`","required":true},
+    "items[].code": {"type":"string","text":"文字","required":true},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].priority": {"type":"string","enum":["must","should","could","wont"],"text":"`must` `should` `could` `wont`","required":true},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].status": {"type":"string","enum":["draft","review","approved","obsolete"],"text":"`draft` `review` `approved` `obsolete`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].version": {"type":"integer","text":"整数","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["体系の仕様はまだありません。断片がまとまったら、体系へ整理します。"],
+   "errors": {"db_unavailable":"データベースにつながりません。","role_required":"この役割では行えません。","invalid_limit":"件数の決め方が正しくありません。","invalid_offset":"続きの場所が正しくありません。"},
+   "parts": ["spec-book-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "specs.create",
+   "level": "write",
+   "about": "体系の仕様を下書きで登録する。ドメインを 1 つ以上付ける",
+   "route": "POST /api/projects/:project/specs",
+   "input": {
+    "code": {"type":"string","maxLength":100,"required":true,"from":["入力欄「仕様の番号」"]},
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「題名」"]},
+    "description": {"type":"string","maxLength":20000,"required":false,"from":["入力欄「説明」"]},
+    "project": {"type":"string","maxLength":40,"required":true,"from":["{$props.project}"]},
+    "targets": {
+     "type": "array",
+     "items": {"type":"object","properties":{"kind":{"type":"string","enum":["object","domain","project","layout","transition"]},"ref_id":{"type":"string"}},"required":["kind","ref_id"]},
+     "required": true,
+     "from": ["[{\"kind\":\"domain\",\"ref_id\":\"{$state.domain}\"}]"]
+    }
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "db_unavailable": "データベースにつながりません。",
+    "role_required": "この役割では行えません。",
+    "bad_body": "書いた中身を確かめてください。足りない所か、長すぎる所があります。",
+    "domain_required": "ドメインを 1 つ以上選んでください。",
+    "domain_not_available": "選んだドメインは、もう使えません。",
+    "spec_code_exists": "その番号は、もう使われています。",
+    "target_duplicated": "同じ相手を 2 回選んでいます。"
+   },
+   "parts": ["spec-new"]
+  }
+ ],
+ "links": ["#project","#spec-terms"]
+}

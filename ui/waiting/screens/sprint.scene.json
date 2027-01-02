@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sprint",
+  "title": "スプリントの中身",
+  "needs": [{ "part": "sprint-body", "why": "入れた断片が実装されたかを 1 つずつ確かめる" }, { "part": "sprint-rebuild", "why": "まとまった断片を、変更ごとに採るか決めて仕様にする" }],
+  "state": { "project": "", "id": "" },
+  "body": [
+    { "type": "part", "part": "sprint-body", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "part", "part": "sprint-add", "with": { "project": "{$state.project}", "id": "{$state.id}" } },
+    { "type": "section", "title": "体系へ整理する", "body": [{ "type": "part", "part": "sprint-rebuild", "with": { "project": "{$state.project}", "id": "{$state.id}" } }] },
+    { "type": "link", "label": "スプリントの一覧へ戻る", "go": "sprints", "with": { "project": "{$state.project}" } }
+  ]
+}

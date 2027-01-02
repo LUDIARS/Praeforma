@@ -1,0 +1,272 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "data-set-body",
+  "title": "データの集まりの中身",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "data": { "op": "data.show", "input": { "project": "{$props.project}" } } },
+  "words": {
+    "setkind": { "user": "人のデータ", "master": "元になるデータ" },
+    "rows": { "per_user": "1 人に 1 行", "collection": "何行でも" },
+    "dtype": {
+      "text": "文字",
+      "integer": "整数",
+      "bigint": "大きな整数",
+      "decimal": "小数",
+      "boolean": "はい、いいえ",
+      "date": "日付",
+      "timestamp": "日時",
+      "json": "JSON",
+      "uuid": "番号 (UUID)",
+      "binary": "ファイルの中身"
+    },
+    "storage": { "unassigned": "決めていない", "cernere_profile": "共通のプロフィール", "cernere_project": "共通の個人データ", "service_db": "サービスのデータベース", "local": "手元の端末", "object_storage": "ファイル置き場" },
+    "protect": { "undecided": "決めていない", "required": "守る", "not_required": "守らなくてよい" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.data.snapshot.definition.datasets",
+      "key": "id",
+      "title": "{label??name}",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "このデータの集まりは見つかりません。",
+      "badges": [{ "value": "{kind|words:setkind}" }, { "value": "{cardinality|words:rows}" }],
+      "lines": [
+        "名前 {name}",
+        { "value": "{purpose}", "when": { "path": "purpose", "empty": false } },
+        { "value": "正しい値を持つのは {authority}", "when": { "path": "authority", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "この集まりを直す、消す",
+          "when": { "path": "$reads.data.canEdit", "is": true },
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "label", "label": "見せる名前", "input": "text", "max": 200, "value": "{label}", "blank": "" },
+                { "name": "name", "label": "名前 (英数字)", "input": "text", "required": true, "max": 63, "value": "{name}" },
+                { "name": "purpose", "label": "何のためか", "input": "textarea", "max": 4000, "value": "{purpose}", "blank": "" },
+                {
+                  "name": "kind",
+                  "label": "分類",
+                  "input": "select",
+                  "required": true,
+                  "value": "{kind}",
+                  "options": [{ "value": "user", "label": "人のデータ" }, { "value": "master", "label": "元になるデータ" }]
+                },
+                {
+                  "name": "cardinality",
+                  "label": "行の数",
+                  "input": "select",
+                  "required": true,
+                  "value": "{cardinality}",
+                  "options": [{ "value": "per_user", "label": "1 人に 1 行" }, { "value": "collection", "label": "何行でも" }]
+                },
+                { "name": "authority", "label": "だれが正しい値を持つか", "input": "text", "max": 500, "value": "{authority}", "blank": "" }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "data.sets-save",
+                "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}", "id": "{id}" },
+                "done": "保存しました。"
+              }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "data.sets-remove",
+              "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}", "id": "{id}" },
+              "confirm": "「{label??name}」を、項目 {fields|count} 個と一緒に設計から消します。ほかの項目からの参照も外れます。元には戻せません。",
+              "done": "消しました。",
+              "look": "danger",
+              "screen": "/projects/{$props.project}?tab=data-design"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "fields",
+          "key": "id",
+          "title": "{name}",
+          "empty": "項目はまだありません。",
+          "badges": [
+            { "value": "{type|words:dtype}" },
+            { "value": "必ず要る", "when": { "path": "required", "is": true } },
+            { "value": "行を見分ける", "tone": "accent", "when": { "path": "primaryKey", "is": true } },
+            { "value": "個人の情報", "tone": "warn", "when": { "path": "personalData", "is": true } }
+          ],
+          "lines": [
+            { "value": "{description}", "when": { "path": "description", "empty": false } },
+            "保存先 {storage.kind|words:storage} {storage.location??storage.field??storage.column}",
+            "守るか: {protection|words:protect}、読める人 {readAccess|or:決めていない}、書ける人 {writeAccess|or:決めていない}",
+            "残す長さ {retention|or:決めていない}",
+            { "value": "守り方 {protectionNote}", "when": { "path": "protectionNote", "empty": false } }
+          ],
+          "body": [
+            {
+              "type": "fold",
+              "title": "直す、消す",
+              "when": { "path": "$reads.data.canEdit", "is": true },
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    { "name": "name", "label": "項目の名前 (英数字)", "input": "text", "required": true, "max": 63, "value": "{name}" },
+                    {
+                      "name": "type",
+                      "label": "型",
+                      "input": "select",
+                      "required": true,
+                      "value": "{type}",
+                      "options": [
+                        { "value": "text", "label": "文字" },
+                        { "value": "integer", "label": "整数" },
+                        { "value": "bigint", "label": "大きな整数" },
+                        { "value": "decimal", "label": "小数" },
+                        { "value": "boolean", "label": "はい、いいえ" },
+                        { "value": "date", "label": "日付" },
+                        { "value": "timestamp", "label": "日時" },
+                        { "value": "json", "label": "JSON" },
+                        { "value": "uuid", "label": "番号 (UUID)" },
+                        { "value": "binary", "label": "ファイルの中身" }
+                      ]
+                    },
+                    { "name": "required", "label": "必ず要る", "input": "checkbox", "value": "{required}", "blank": false },
+                    { "name": "primaryKey", "label": "行を見分ける項目", "input": "checkbox", "value": "{primaryKey}", "blank": false },
+                    { "name": "description", "label": "説明", "input": "textarea", "max": 4000, "value": "{description}", "blank": "" },
+                    { "name": "personalData", "label": "その人の個人の情報", "input": "checkbox", "value": "{personalData}", "blank": false },
+                    {
+                      "name": "protection",
+                      "label": "守るか",
+                      "input": "select",
+                      "required": true,
+                      "value": "{protection}",
+                      "options": [{ "value": "undecided", "label": "決めていない" }, { "value": "required", "label": "守る" }, { "value": "not_required", "label": "守らなくてよい" }]
+                    },
+                    { "name": "protectionNote", "label": "守り方と訳", "input": "textarea", "max": 2000, "value": "{protectionNote}", "blank": "" },
+                    { "name": "readAccess", "label": "読める人", "input": "text", "max": 2000, "value": "{readAccess}", "blank": "" },
+                    { "name": "writeAccess", "label": "書ける人", "input": "text", "max": 2000, "value": "{writeAccess}", "blank": "" },
+                    { "name": "retention", "label": "残す長さと消し方", "input": "textarea", "max": 2000, "value": "{retention}", "blank": "" },
+                    {
+                      "name": "storageKind",
+                      "label": "保存先",
+                      "input": "select",
+                      "required": true,
+                      "value": "{storage.kind}",
+                      "options": [
+                        { "value": "unassigned", "label": "決めていない" },
+                        { "value": "cernere_profile", "label": "共通のプロフィール" },
+                        { "value": "cernere_project", "label": "共通の個人データ" },
+                        { "value": "service_db", "label": "サービスのデータベース" },
+                        { "value": "local", "label": "手元の端末" },
+                        { "value": "object_storage", "label": "ファイル置き場" }
+                      ]
+                    },
+                    {
+                      "name": "storagePlace",
+                      "label": "保存先の名前",
+                      "input": "text",
+                      "max": 500,
+                      "value": "{storage.location??storage.field??storage.column}",
+                      "hint": "表や列、置き場の名前。共通のプロフィールなら、その項目の名前。",
+                      "blank": ""
+                    }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "data.fields-save",
+                    "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}", "set": "{$up.id}", "id": "{id}" },
+                    "done": "保存しました。"
+                  }
+                },
+                {
+                  "type": "action",
+                  "label": "消す",
+                  "op": "data.fields-remove",
+                  "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}", "set": "{$up.id}", "id": "{id}" },
+                  "confirm": "項目「{name}」を設計から消します。ほかの項目からの参照も外れます。元には戻せません。",
+                  "done": "消しました。",
+                  "look": "danger",
+                  "screen": "/projects/{$props.project}?tab=data-design"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "項目を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "name", "label": "項目の名前 (英数字)", "input": "text", "required": true, "max": 63 },
+                {
+                  "name": "type",
+                  "label": "型",
+                  "input": "select",
+                  "required": true,
+                  "value": "text",
+                  "options": [
+                    { "value": "text", "label": "文字" },
+                    { "value": "integer", "label": "整数" },
+                    { "value": "bigint", "label": "大きな整数" },
+                    { "value": "decimal", "label": "小数" },
+                    { "value": "boolean", "label": "はい、いいえ" },
+                    { "value": "date", "label": "日付" },
+                    { "value": "timestamp", "label": "日時" },
+                    { "value": "json", "label": "JSON" },
+                    { "value": "uuid", "label": "番号 (UUID)" },
+                    { "value": "binary", "label": "ファイルの中身" }
+                  ]
+                },
+                { "name": "required", "label": "必ず要る", "input": "checkbox", "blank": false },
+                { "name": "primaryKey", "label": "行を見分ける項目", "input": "checkbox", "blank": false },
+                { "name": "description", "label": "説明", "input": "textarea", "max": 4000 },
+                { "name": "personalData", "label": "その人の個人の情報", "input": "checkbox", "blank": false },
+                {
+                  "name": "protection",
+                  "label": "守るか",
+                  "input": "select",
+                  "required": true,
+                  "value": "undecided",
+                  "options": [{ "value": "undecided", "label": "決めていない" }, { "value": "required", "label": "守る" }, { "value": "not_required", "label": "守らなくてよい" }]
+                },
+                { "name": "protectionNote", "label": "守り方と訳", "input": "textarea", "max": 2000 },
+                { "name": "readAccess", "label": "読める人", "input": "text", "max": 2000 },
+                { "name": "writeAccess", "label": "書ける人", "input": "text", "max": 2000 },
+                { "name": "retention", "label": "残す長さと消し方", "input": "textarea", "max": 2000 },
+                {
+                  "name": "storageKind",
+                  "label": "保存先",
+                  "input": "select",
+                  "required": true,
+                  "value": "unassigned",
+                  "options": [
+                    { "value": "unassigned", "label": "決めていない" },
+                    { "value": "cernere_profile", "label": "共通のプロフィール" },
+                    { "value": "cernere_project", "label": "共通の個人データ" },
+                    { "value": "service_db", "label": "サービスのデータベース" },
+                    { "value": "local", "label": "手元の端末" },
+                    { "value": "object_storage", "label": "ファイル置き場" }
+                  ]
+                },
+                { "name": "storagePlace", "label": "保存先の名前", "input": "text", "max": 500, "hint": "表や列、置き場の名前。共通のプロフィールなら、その項目の名前。" }
+              ],
+              "submit": {
+                "label": "足す",
+                "op": "data.fields-save",
+                "input": { "project": "{$props.project}", "expectedRevision": "{$reads.data.snapshot.revision}", "set": "{id}" },
+                "done": "足しました。"
+              }
+            }
+          ],
+          "when": { "path": "$reads.data.canEdit", "is": true }
+        }
+      ]
+    }
+  ]
+}

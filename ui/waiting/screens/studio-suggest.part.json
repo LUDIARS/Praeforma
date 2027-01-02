@@ -1,0 +1,76 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "studio-suggest",
+  "title": "仕様を提案させる",
+  "props": { "project": { "type": "text" }, "kind": { "type": "text" }, "id": { "type": "text" }, "name": { "type": "text", "default": "" } },
+  "reads": { "domains": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "state": { "domain": "" },
+  "words": {
+    "priority": { "must": "必ず", "should": "なるべく", "could": "できれば", "wont": "今回はしない" },
+    "category": { "behavior": "動き", "appearance": "見た目", "data": "データ", "interaction": "操作" }
+  },
+  "body": [
+    { "type": "text", "value": "「{$props.name}」の仕様を決めます。", "tone": "accent" },
+    {
+      "type": "filter",
+      "as": "select",
+      "state": "domain",
+      "label": "登録する時のドメイン",
+      "all": "選んでいない",
+      "when": { "path": "$props.kind", "is": "scene" },
+      "optionsFrom": { "from": "$reads.domains.items", "value": "{id}", "label": "{name}" }
+    },
+    {
+      "type": "text",
+      "value": "シーンの仕様にも、ドメインが要ります。登録する前に選んでください。",
+      "tone": "warn",
+      "when": [{ "path": "$props.kind", "is": "scene" }, { "path": "$state.domain", "empty": true }]
+    },
+    {
+      "type": "form",
+      "fields": [{ "name": "note", "label": "今やりたい事、気を付ける事", "input": "textarea", "max": 4000 }],
+      "submit": {
+        "label": "AI に提案させる",
+        "op": "studio.suggest",
+        "input": { "project": "{$props.project}", "target_kind": "{$props.kind}", "target_id": "{$props.id}" },
+        "confirm": "「{$props.name}」に要る仕様を AI に挙げさせます。AI の使用量を使います。まだ登録はしません。",
+        "done": "提案が来ました。要る物だけ登録してください。",
+        "show": [
+          {
+            "type": "list",
+            "from": "$result.requirements",
+            "key": "title",
+            "title": "{title}",
+            "empty": "提案はありませんでした。",
+            "badges": [{ "value": "{priority|words:priority}" }, { "value": "{category|words:category}" }],
+            "lines": ["{description}"],
+            "body": [
+              { "type": "list", "from": "acceptance", "key": "text", "title": "確かめる事: {text}", "when": { "path": "acceptance", "empty": false } },
+              {
+                "type": "action",
+                "label": "この仕様を登録する",
+                "op": "specs.adopt",
+                "input": {
+                  "project": "{$props.project}",
+                  "target_kind": "{$props.kind}",
+                  "target_id": "{$props.id}",
+                  "domain": "{$state.domain}",
+                  "title": "{title}",
+                  "description": "{description}",
+                  "priority": "{priority}",
+                  "category": "{category}",
+                  "preconditions": "{preconditions}",
+                  "postconditions": "{postconditions}",
+                  "acceptance": "{acceptance}"
+                },
+                "done": "登録しました。"
+              }
+            ]
+          }
+        ],
+        "screen": "/projects/{$props.project}/studio"
+      }
+    }
+  ]
+}

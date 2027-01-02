@@ -1,0 +1,92 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-define",
+  "title": "ドメインの定義",
+  "props": { "project": { "type": "text" }, "id": { "type": "text" } },
+  "reads": { "all": { "op": "domains.list", "input": { "project": "{$props.project}" } } },
+  "words": { "dkind": { "core": "コアドメイン", "business": "ビジネスドメイン" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "title": "{name}",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "このドメインは見つかりません。",
+      "badges": [{ "value": "{definitionKind|words:dkind|or:分類していない}" }],
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }, "出す価値: {definitionValue|or:まだ書いていない}", "コード側のドメイン: {anatomiaDomain|or:つないでいない}"],
+      "body": [
+        {
+          "type": "section",
+          "title": "露出するシーン",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.all.scenes",
+              "key": "id",
+              "title": "{name}",
+              "where": { "path": "$up.definitionSceneIds", "has": "{id}" },
+              "empty": "まだ選んでいません。コアドメインの価値は、どこかのシーンで見えるようにします。"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "定義を直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "kind",
+                  "label": "分類",
+                  "input": "select",
+                  "required": true,
+                  "value": "{definitionKind??definitionKind|or:business}",
+                  "options": [{ "value": "core", "label": "コアドメイン" }, { "value": "business", "label": "ビジネスドメイン" }]
+                },
+                { "name": "value", "label": "出す価値", "input": "textarea", "required": true, "max": 4000, "value": "{definitionValue}" },
+                {
+                  "name": "sceneIds",
+                  "label": "露出するシーン",
+                  "input": "checks",
+                  "blank": [],
+                  "value": "{definitionSceneIds}",
+                  "optionsFrom": { "from": "$reads.all.scenes", "value": "{id}", "label": "{name}" }
+                }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "domains.define",
+                "input": { "project": "{$props.project}", "id": "{id}", "anatomiaDomain": "{anatomiaDomain}", "expectedRevision": "{definitionRevision}" },
+                "done": "保存しました。"
+              }
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "ビジネスドメインを所属させる",
+          "body": [
+            { "type": "text", "value": "ほかのコアドメインに所属していても足せます。", "tone": "soft" },
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "businessIds",
+                  "label": "足すビジネスドメイン",
+                  "input": "checks",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.all.items", "value": "{id}", "label": "{name} ({definitionKind|words:dkind|or:分類していない})" }
+                }
+              ],
+              "submit": { "label": "所属させる", "op": "domains.assign", "input": { "project": "{$props.project}", "id": "{id}" }, "done": "所属させました。" }
+            }
+          ],
+          "when": { "path": "definitionKind", "is": "core" }
+        }
+      ]
+    }
+  ]
+}

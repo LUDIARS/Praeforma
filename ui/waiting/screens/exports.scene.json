@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "exports",
+  "title": "書き出し",
+  "needs": [{ "part": "export-view", "why": "設計を、ほかの道具や人へ渡せる文にする" }],
+  "state": { "project": "", "kind": "spec" },
+  "body": [
+    {
+      "type": "part",
+      "part": "export-view",
+      "with": { "project": "{$state.project}", "now": "{$state.kind}" },
+      "on": { "pick": { "go": "exports", "with": { "project": "{$state.project}", "kind": "{$event.kind}" } } }
+    },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}

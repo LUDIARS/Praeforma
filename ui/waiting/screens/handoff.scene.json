@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "handoff",
+  "title": "実装の依頼",
+  "needs": [{ "part": "handoff-list", "why": "頼んだ実装が終わったか、失敗していないかを知る" }],
+  "state": { "project": "", "kind": "", "id": "", "name": "" },
+  "body": [
+    { "type": "part", "part": "handoff-send", "with": { "project": "{$state.project}", "kind": "{$state.kind}", "id": "{$state.id}", "name": "{$state.name}" } },
+    { "type": "part", "part": "handoff-list", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "画面と遷移から選ぶ", "go": "flow", "with": { "project": "{$state.project}" } },
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "project", "with": { "project": "{$state.project}" } }
+  ]
+}
