@@ -46,6 +46,9 @@ try {
   const type = (label, text) => run(`const field = [...document.querySelectorAll("details[open] label.ui-field")].filter((one) => one.checkVisibility() && one.firstChild.textContent === ${JSON.stringify(label)}).at(-1), input = field.querySelector("input, textarea, select"); input.value = ${JSON.stringify(text)}; input.dispatchEvent(new Event(input.tagName === "SELECT" ? "change" : "input", { bubbles: true }));`);
 
   const spec = (code) => specs.find((one) => one.code === code).id, rule = (code) => rules.find((one) => one.code === code).id;
+  // 日本語の字形が無いと、幅の確かめが甘くなる
+  await page.go(`${base}/ui/`); await settle();
+  assert.ok(await run(`const pen = document.createElement("canvas").getContext("2d"); pen.font = "20px " + getComputedStyle(document.body).fontFamily; return pen.measureText("見本").width > 36;`), "日本語の字形が無い");
   await open("1-UX", "ux", ["感情曲線", "いちばん低い所", "原則 P1 決めた訳まで戻れる"]);
   await open("2-原則", `principle?project=${project}&id=${rule("P1")}`, ["根拠の場面", "SPEC-01"]);
   await open("3-仕様", "specs", ["原則と食い違う", "見直しが要る"]);

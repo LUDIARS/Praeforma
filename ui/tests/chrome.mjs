@@ -31,7 +31,7 @@ export async function openChrome(program, out) {
   async function settle() {
     let before = "";
     for (const end = Date.now() + 15_000; Date.now() < end; await rest(120)) {
-      const text = await run(`const frame = document.querySelector("iframe")?.contentDocument?.getElementById("root"); return document.getElementById("root")?.innerText + "\\n----\\n" + (document.querySelector("iframe") ? frame?.innerText || "読んでいます。" : "");`).catch(() => "");
+      const text = await run(`const frame = document.querySelector("iframe")?.contentDocument?.getElementById("root"); return (document.getElementById("bar")?.innerText ?? "") + document.getElementById("root")?.innerText + "\\n----\\n" + (document.querySelector("iframe") ? frame?.innerText || "読んでいます。" : "");`).catch(() => "");
       if (/に確かめました/.test(text) && !/読んでいます。|つないでいます/.test(text) && text === before) return text;
       before = text;
     }
@@ -90,7 +90,8 @@ export async function openChrome(program, out) {
     if (/undefined|NaN|\[object|Invalid Date/.test(text)) say(`値の入らなかった跡: ${/.{0,30}(undefined|NaN|\[object|Invalid Date).{0,30}/.exec(text)[0]}`);
     for (const one of must) if (!text.includes(one)) say(`「${one}」が出ない`);
     for (const [size, on] of [["PC", true], ["スマホ", false]]) {
-      await wide(on); await rest(250);
+      await wide(on); await send("Page.reload"); await rest(400);
+      try { await settle(); } catch (error) { say(`${size}: ${error.message}`); continue; }
       if (places) console.log(`::group::${name} ${size} の並び\n${await run(PLACES)}\n::endgroup::`);
       for (const theme of both ? ["light", "dark"] : ["light"]) { await dark(theme === "dark"); await rest(200); await settle(); for (const one of await run(LOOK)) say(`${size} ${theme}: ${one}`); if (theme === "light" || !on) await picture(`${name}-${size}${theme === "dark" ? "-暗い" : ""}`); }
     }

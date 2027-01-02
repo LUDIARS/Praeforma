@@ -12,7 +12,7 @@ const signed = (one) => (one > 0 ? `+${one}` : one < 0 ? `−${-one}` : "0");
 
 // 感情曲線。横に場面の順、縦に感情の値 (−5 から 5)。点を選ぶと、その場面の言葉を下に出す
 function drawEmotionCurve({ stages, drop }, { el }) {
-  const list = Array.isArray(stages) ? stages : [], step = Math.max(104, Math.min(170, 980 / Math.max(list.length, 1)));
+  const list = Array.isArray(stages) ? stages : [], step = matchMedia("(max-width: 767px)").matches ? 92 : Math.max(104, Math.min(170, 980 / Math.max(list.length, 1)));
   const L = 64, R = 24, T = 40, H = 220, W = L + step * list.length + R, BOTTOM = T + H;
   const x = (i) => L + step * (i + 0.5), y = (one) => T + ((5 - one) / 10) * H;
   const path = (points) => points.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`).join("");
