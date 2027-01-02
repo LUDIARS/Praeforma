@@ -171,6 +171,17 @@ std::optional<std::string> mismatch(const Json& schema, const Json& value, const
 	return std::nullopt;
 }
 
+//番号を名前にした組 ({ "0": …, "1": … } か { "*": … }) の、番号の欄 1 つ。画面の道は並びの番号と同じ書き方になる
+static const Json* numbered_property(const Json& schema) {
+	if (const auto properties = schema.find("properties"); properties != schema.end()) {
+		for (const auto& [name, each] : properties->items()) {
+			if (!name.empty() && name.find_first_not_of("0123456789") == std::string::npos) return &each;
+		}
+	}
+	const auto rest = schema.find("additionalProperties");
+	return rest != schema.end() && rest->is_object() ? &*rest : nullptr;
+}
+
 const Json* shape_at(const Json& schema, std::string_view path) {
 	const Json* here = &schema;
 	std::size_t from = 0;
@@ -194,6 +205,7 @@ const Json* shape_at(const Json& schema, std::string_view path) {
 		}
 		for (; lists > 0; --lists) {
 			if (const auto items = here->find("items"); items != here->end()) here = &*items;
+			else if (const Json* numbered = numbered_property(*here)) here = numbered;
 			else if (types_of(*here).empty()) return &empty_shape();
 			else return nullptr;
 		}
